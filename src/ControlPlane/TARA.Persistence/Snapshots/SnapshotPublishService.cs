@@ -1,0 +1,81 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using TARA.Application.Abstractions;
+using TARA.Application.Snapshots;
+using TARA.Common.Snapshots;
+using TARA.Contracts.Snapshots;
+using TARA.Persistence.Entities;
+
+namespace TARA.Persistence.Snapshots;
+
+public sealed class SnapshotPublishService(IClusterStore clusterStore, TaraDbContext db)
+{
+    public async Task<PublishedSnapshot> PublishDevelopmentSnapshotAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await clusterStore.EnvironmentExistsAsync(environmentId, cancellationToken))
+        {
+            throw new KeyNotFoundException($"Environment '{environmentId}' was not found.");
+        }
+
+        var dbClusters = await clusterStore.ListClustersAsync(environmentId, cancellationToken);
+        var clusters = dbClusters.Count > 0
+            ? dbClusters
+            : SandboxRouteTemplateProvider.LoadDevelopmentClustersFallback();
+
+        if (clusters.Count == 0)
+        {
+            throw new SnapshotValidationException(["No clusters available to publish."]);
+        }
+
+        var routes = SandboxRouteTemplateProvider.LoadDevelopmentRoutes();
+        var reverseProxy = YarpSnapshotCompiler.CompileReverseProxy(routes, clusters);
+        var reverseProxyElement = JsonSerializer.SerializeToElement(reverseProxy);
+        var canonical = SnapshotIntegrity.CanonicalUtf8(reverseProxyElement);
+        var sha256 = SnapshotIntegrity.ComputeSha256Hex(canonical);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var nextVersion = await db.ConfigurationVersions
+            .Where(v => v.EnvironmentId == environmentId)
+            .Select(v => (int?)v.VersionNumber)
+            .MaxAsync(cancellationToken) ?? 0;
+        nextVersion += 1;
+
+        var payloadJson = JsonSerializer.Serialize(new JsonObject { ["ReverseProxy"] = reverseProxy });
+        db.ConfigurationVersions.Add(new ConfigurationVersionRecord
+        {
+            Id = Guid.NewGuid(),
+            EnvironmentId = environmentId,
+            VersionNumber = nextVersion,
+            Sha256 = sha256,
+            PayloadJson = payloadJson,
+            CreatedUtc = DateTime.UtcNow,
+        });
+
+        var state = await db.EnvironmentStates.FindAsync([environmentId], cancellationToken);
+        if (state is null)
+        {
+            db.EnvironmentStates.Add(new EnvironmentStateRecord
+            {
+                EnvironmentId = environmentId,
+                ActiveVersionNumber = nextVersion,
+                ActiveSha256 = sha256,
+            });
+        }
+        else
+        {
+            state.ActiveVersionNumber = nextVersion;
+            state.ActiveSha256 = sha256;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await LkgSnapshotWriter.WriteAsync(nextVersion, reverseProxyElement, sha256, cancellationToken);
+
+        return new PublishedSnapshot(nextVersion, sha256, LkgPaths.GetLkgDirectory());
+    }
+}

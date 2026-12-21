@@ -49,6 +49,38 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("Clusters", "config");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.ConfigurationVersionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("ConfigurationVersions", "config");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.DestinationRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -104,6 +136,24 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("Environments", "config");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.EnvironmentStateRecord", b =>
+                {
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActiveSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ActiveVersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("EnvironmentId");
+
+                    b.ToTable("EnvironmentStates", "config");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.RouteRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -142,6 +192,17 @@ namespace TARA.Persistence.Migrations
                     b.Navigation("Environment");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.ConfigurationVersionRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.DestinationRecord", b =>
                 {
                     b.HasOne("TARA.Persistence.Entities.ClusterRecord", "Cluster")
@@ -151,6 +212,17 @@ namespace TARA.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Cluster");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.EnvironmentStateRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithOne()
+                        .HasForeignKey("TARA.Persistence.Entities.EnvironmentStateRecord", "EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.RouteRecord", b =>

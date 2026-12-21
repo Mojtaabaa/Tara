@@ -1,0 +1,60 @@
+using Yarp.ReverseProxy.Configuration;
+using Yarp.ReverseProxy.Health;
+using Yarp.ReverseProxy.Model;
+
+namespace TARA.Health;
+
+/// <summary>
+/// Excludes <see cref="DestinationHealth.Unhealthy"/> and <see cref="DestinationHealth.Unknown"/>
+/// when active health checks are enabled on the cluster (SRS P1-06).
+/// </summary>
+public sealed class TaraHealthyOnlyDestinationsPolicy : IAvailableDestinationsPolicy
+{
+    public string Name => "TaraHealthyOnly";
+
+    public IReadOnlyList<DestinationState> GetAvailalableDestinations(
+        ClusterConfig cluster,
+        IReadOnlyList<DestinationState> allDestinations)
+    {
+        var activeEnabled = cluster.HealthCheck?.Active?.Enabled == true;
+        var passiveEnabled = cluster.HealthCheck?.Passive?.Enabled == true;
+        var available = new List<DestinationState>(allDestinations.Count);
+
+        foreach (var destination in allDestinations)
+        {
+            var health = destination.Health;
+            if (!IsEligible(health.Active, health.Passive, activeEnabled, passiveEnabled))
+            {
+                continue;
+            }
+
+            available.Add(destination);
+        }
+
+        return available;
+    }
+
+    public static bool IsEligible(
+        DestinationHealth active,
+        DestinationHealth passive,
+        bool activeEnabled,
+        bool passiveEnabled)
+    {
+        if (active == DestinationHealth.Unhealthy)
+        {
+            return false;
+        }
+
+        if (passiveEnabled && passive == DestinationHealth.Unhealthy)
+        {
+            return false;
+        }
+
+        if (activeEnabled && active != DestinationHealth.Healthy)
+        {
+            return false;
+        }
+
+        return true;
+    }
+}

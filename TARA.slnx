@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/DataPlane/">
     <Project Path="src/DataPlane/TARA.Proxy.Host/TARA.Proxy.Host.csproj" />
+    <Project Path="src/DataPlane/TARA.Health/TARA.Health.csproj" />
+    <Project Path="src/DataPlane/TARA.Balancing/TARA.Balancing.csproj" />
+    <Project Path="src/DataPlane/TARA.Runtime.Configuration/TARA.Runtime.Configuration.csproj" />
   </Folder>
   <Folder Name="/src/ControlPlane/">
     <Project Path="src/ControlPlane/TARA.Domain/TARA.Domain.csproj" />

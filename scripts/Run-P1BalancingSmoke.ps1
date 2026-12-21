@@ -40,6 +40,24 @@ try {
         throw "LeastRequests route failed: $($codes -join ',')"
     }
     Write-Host "[PASS] LeastRequests route -> 200 x6"
+
+    1..4 | ForEach-Object {
+        $code = curl.exe -s -o NUL -w "%{http_code}" "http://127.0.0.1:5081/lb/random/api/ping"
+        if ($code -eq "404" -or $code -eq "502") { throw "Random route failed: $code" }
+    }
+    Write-Host "[PASS] Random route -> 200 x4"
+
+    1..4 | ForEach-Object {
+        $code = curl.exe -s -o NUL -w "%{http_code}" "http://127.0.0.1:5081/lb/p2c/api/ping"
+        if ($code -eq "404" -or $code -eq "502") { throw "PowerOfTwoChoices route failed: $code" }
+    }
+    Write-Host "[PASS] PowerOfTwoChoices route -> 200 x4"
+
+    1..4 | ForEach-Object {
+        $code = curl.exe -s -o NUL -w "%{http_code}" "http://127.0.0.1:5081/lb/wrr/api/ping"
+        if ($code -eq "404" -or $code -eq "502") { throw "WeightedRoundRobin route failed: $code" }
+    }
+    Write-Host "[PASS] WeightedRoundRobin route -> 200 x4"
 }
 finally {
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue

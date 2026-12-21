@@ -1,5 +1,8 @@
 using Serilog;
+using TARA.Balancing;
 using TARA.Common.Sandbox;
+using TARA.Health;
+using TARA.Runtime.Configuration;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -12,10 +15,14 @@ builder.Host
     .UseSerilog()
     .UseWindowsService(options => options.ServiceName = "TARA.Proxy");
 
-builder.Services.AddHealthChecks();
+builder.Services
+    .AddHealthChecks()
+    .AddTaraLkgReadiness(builder.Environment);
 builder.Services
     .AddReverseProxy()
-    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+    .AddTaraHealthPolicies()
+    .AddTaraBalancingPolicies()
+    .AddTaraProxyConfiguration(builder.Environment);
 
 var app = builder.Build();
 

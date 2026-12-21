@@ -105,8 +105,29 @@
         "resolved": "10.0.0",
         "contentHash": "PaFmFQXX/qL1vl0CfdJUMPMYT8TOEHlcdEiOZtd4LV2rcaS/WDQM4bpECcbRM4BrD+DWkWd/jtb6iPOqAX9TWA=="
       },
+      "tara.balancing": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Extensions": "[10.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
+        }
+      },
       "tara.common": {
         "type": "Project"
+      },
+      "tara.health": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Extensions": "[10.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
+        }
+      },
+      "tara.runtime.configuration": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Common": "[1.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
+        }
       },
       "Serilog.Sinks.Console": {
         "type": "CentralTransitive",

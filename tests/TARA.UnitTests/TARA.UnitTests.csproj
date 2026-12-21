@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Http" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -25,6 +26,8 @@
     <ProjectReference Include="..\..\src\ControlPlane\TARA.Persistence\TARA.Persistence.csproj" />
     <ProjectReference Include="..\..\src\ControlPlane\TARA.Domain\TARA.Domain.csproj" />
     <ProjectReference Include="..\..\src\Shared\TARA.Contracts\TARA.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\DataPlane\TARA.Balancing\TARA.Balancing.csproj" />
+    <ProjectReference Include="..\..\src\DataPlane\TARA.Health\TARA.Health.csproj" />
   </ItemGroup>
 
 </Project>

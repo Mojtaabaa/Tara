@@ -6,6 +6,9 @@ YARP policies configured in `sandbox/TARA.Proxy.Host/appsettings.Development.jso
 |--------------|--------|---------|
 | `/lb/rr/` | RoundRobin | `cluster-lb-rr` |
 | `/lb/lr/` | LeastRequests | `cluster-lb-lr` |
+| `/lb/random/` | Random | `cluster-lb-random` |
+| `/lb/p2c/` | PowerOfTwoChoices | `cluster-lb-p2c` |
+| `/lb/wrr/` | WeightedRoundRobin (custom) | `cluster-lb-wrr` |
 
 Smoke (with mocks on 5101/5102):
 

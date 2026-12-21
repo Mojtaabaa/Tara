@@ -510,6 +510,7 @@
       "tara.application": {
         "type": "Project",
         "dependencies": {
+          "TARA.Common": "[1.0.0, )",
           "TARA.Contracts": "[1.0.0, )",
           "TARA.Domain": "[1.0.0, )"
         }

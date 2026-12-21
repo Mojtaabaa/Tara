@@ -9,6 +9,8 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<ClusterRecord> Clusters => Set<ClusterRecord>();
     public DbSet<DestinationRecord> Destinations => Set<DestinationRecord>();
     public DbSet<RouteRecord> Routes => Set<RouteRecord>();
+    public DbSet<ConfigurationVersionRecord> ConfigurationVersions => Set<ConfigurationVersionRecord>();
+    public DbSet<EnvironmentStateRecord> EnvironmentStates => Set<EnvironmentStateRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,6 +58,30 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasOne(x => x.Environment)
                 .WithMany(x => x.Routes)
                 .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ConfigurationVersionRecord>(b =>
+        {
+            b.ToTable("ConfigurationVersions", "config");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+            b.Property(x => x.PayloadJson).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.VersionNumber }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EnvironmentStateRecord>(b =>
+        {
+            b.ToTable("EnvironmentStates", "config");
+            b.HasKey(x => x.EnvironmentId);
+            b.Property(x => x.ActiveSha256).HasMaxLength(64).IsRequired();
+            b.HasOne(x => x.Environment)
+                .WithOne()
+                .HasForeignKey<EnvironmentStateRecord>(x => x.EnvironmentId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
