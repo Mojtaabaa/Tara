@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — **validate with automated PoC test in P0-02**
+Accepted — normative summary in **ADR-05**; PoC validated in P0-01/P0-02
 
 ## Context
 

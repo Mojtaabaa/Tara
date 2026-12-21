@@ -20,6 +20,11 @@ See [src/TARA.Console/README.md](src/TARA.Console/README.md). User guide: `src/T
 
 Read [AGENTS.md](AGENTS.md) and `docs/Markdown/07_Agentic_Coding.md` before implementing backlog items.
 
+## Phase 0 artifacts
+
+- Sign-off: [docs/Development/P0-03-signoff-checklist.md](docs/Development/P0-03-signoff-checklist.md)
+- Security: [docs/Security/TARA-Threat-Model.md](docs/Security/TARA-Threat-Model.md)
+
 ## License
 
 See [LICENSE](LICENSE) in the repository root.

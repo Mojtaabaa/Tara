@@ -4,6 +4,7 @@
 
 ### Added
 
+- P0-03: threat model, ERD review, health contract, ADR-03–10, TC-P0-03 sign-off checklist.
 - P0-02 integration tests: YARP routing, 503 on unhealthy cluster, WebSocket echo, streaming (`tests/TARA.Poc.IntegrationTests`).
 
 - Repository bootstrap and documentation package (v0.1) under `docs/`.
