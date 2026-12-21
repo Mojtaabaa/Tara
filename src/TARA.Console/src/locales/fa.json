@@ -1,6 +1,7 @@
 {
   "Home": "خانه",
   "Clusters": "کلاسترها",
+  "Routes": "مسیرها",
   "Configuration": "پیکربندی",
   "login": {
     "title": "ورود به کنسول TARA",
@@ -10,6 +11,10 @@
     "remember": "مرا به خاطر بسپار",
     "submit": "ورود",
     "error": "ورود ناموفق بود. اطلاعات را بررسی کنید."
+  },
+  "routes": {
+    "title": "مسیرهای YARP",
+    "none": "مسیر موجود نیست."
   },
   "clusters": {
     "title": "کلاسترها",
@@ -29,6 +34,8 @@
     "address": "آدرس",
     "weight": "وزن",
     "enabled": "فعال",
+    "draining": "در حال تخلیه",
+    "sessionAffinity": "چسبندگی نشست (کوکی)",
     "addDestination": "مقصد جدید",
     "deleteConfirmTitle": "حذف کلاستر",
     "deleteConfirmBody": "کلاستر «{id}» حذف شود؟"

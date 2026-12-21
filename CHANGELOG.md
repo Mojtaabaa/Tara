@@ -4,6 +4,7 @@
 
 ### Added
 
+- P1-07 request limits; P1-08/09 WebSocket, streaming, session affinity; P1-19 destination draining; P1-16 routes console page; P1-phase-complete status doc.
 - P1-10 forwarded header sanitization and upstream transforms; P1-19 configuration export/import API and console actions; P1-14 disable semantics tests.
 - Site install package builder (`deployment/Package/Build-TaraSiteInstallPackage.ps1`) and offline `Install-TaraSite.ps1`.
 - P1-20 pilot gate script, sign-off checklist, and soak run sheet template.

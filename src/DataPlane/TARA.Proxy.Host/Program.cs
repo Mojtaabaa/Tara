@@ -21,21 +21,24 @@ builder.Services
     .AddHealthChecks()
     .AddTaraLkgReadiness(builder.Environment);
 builder.Services.AddTaraForwardedHeaders();
-builder.Services
+var reverseProxyBuilder = builder.Services
     .AddReverseProxy()
     .AddTaraHealthPolicies()
     .AddTaraBalancingPolicies()
     .AddTaraCorrelationForwarding()
     .AddTaraUpstreamForwardedHeaders()
     .AddTaraProxyConfiguration(builder.Environment);
+builder.Services.AddTaraRequestLimits(builder.Configuration, reverseProxyBuilder);
 
 builder.Services.Configure<HostOptions>(options =>
     options.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
 var app = builder.Build();
 
+app.UseWebSockets();
 app.UseTaraSpoofedForwardedHeaderSanitizer();
 app.UseForwardedHeaders();
+app.UseTaraRequestLimits();
 app.UseTaraCorrelationId();
 
 app.MapHealthChecks("/health/live");
@@ -49,7 +52,7 @@ app.MapGet("/", () => Results.Json(new
     sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Proxy.Host"),
 }));
 
-app.MapReverseProxy();
+app.MapReverseProxy().WithRequestTimeout("TaraDefault");
 
 app.Run();
 

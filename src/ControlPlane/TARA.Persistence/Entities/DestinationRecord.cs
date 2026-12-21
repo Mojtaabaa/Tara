@@ -8,5 +8,7 @@ public sealed class DestinationRecord
     public required string Address { get; set; }
     public int Weight { get; set; } = 100;
     public bool Enabled { get; set; } = true;
+
+    public bool Draining { get; set; }
     public ClusterRecord Cluster { get; set; } = null!;
 }

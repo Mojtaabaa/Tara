@@ -10,6 +10,7 @@ interface DestinationDto {
   address: string
   weight: number
   enabled: boolean
+  draining?: boolean
 }
 
 interface ClusterDto {
@@ -37,6 +38,7 @@ const dialogOpen = ref(false)
 const dialogMode = ref<'create' | 'edit'>('create')
 const formId = ref('')
 const formPolicy = ref('RoundRobin')
+const formSessionAffinity = ref(false)
 const formDestinations = ref<DestinationDto[]>([
   { id: 'd1', address: 'http://127.0.0.1:5101/', weight: 100, enabled: true },
 ])
@@ -54,6 +56,7 @@ const headers = computed(() => ([
 function resetForm() {
   formId.value = ''
   formPolicy.value = 'RoundRobin'
+  formSessionAffinity.value = false
   formDestinations.value = [
     { id: 'd1', address: 'http://127.0.0.1:5101/', weight: 100, enabled: true },
   ]
@@ -69,6 +72,7 @@ function openEdit(cluster: ClusterDto) {
   dialogMode.value = 'edit'
   formId.value = cluster.id
   formPolicy.value = cluster.policy
+  formSessionAffinity.value = (cluster as { sessionAffinityEnabled?: boolean }).sessionAffinityEnabled ?? false
   formDestinations.value = cluster.destinations.map(d => ({ ...d }))
   dialogOpen.value = true
 }
@@ -110,15 +114,15 @@ async function saveCluster() {
   loading.value = true
   error.value = null
   try {
-    const body = {
-      id: formId.value,
-      policy: formPolicy.value,
-      destinations: formDestinations.value,
-    }
     if (dialogMode.value === 'create') {
       await $api(`/environments/${environmentId}/clusters`, {
         method: 'POST',
-        body,
+        body: {
+          id: formId.value,
+          policy: formPolicy.value,
+          destinations: formDestinations.value,
+          sessionAffinityEnabled: formSessionAffinity.value,
+        },
       })
     }
     else {
@@ -127,6 +131,7 @@ async function saveCluster() {
         body: {
           policy: formPolicy.value,
           destinations: formDestinations.value,
+          sessionAffinityEnabled: formSessionAffinity.value,
         },
       })
     }
@@ -282,6 +287,11 @@ onMounted(loadClusters)
           :label="t('clusters.policy')"
           class="mb-4"
         />
+        <VCheckbox
+          v-model="formSessionAffinity"
+          :label="t('clusters.sessionAffinity')"
+          class="mb-4"
+        />
         <p class="text-subtitle-2 mb-2">
           {{ t('clusters.destinations') }}
         </p>
@@ -312,6 +322,12 @@ onMounted(loadClusters)
           <VCheckbox
             v-model="dest.enabled"
             :label="t('clusters.enabled')"
+            density="compact"
+            hide-details
+          />
+          <VCheckbox
+            v-model="dest.draining"
+            :label="t('clusters.draining')"
             density="compact"
             hide-details
           />

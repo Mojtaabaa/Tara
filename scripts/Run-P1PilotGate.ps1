@@ -53,6 +53,12 @@ try {
         Add-Result -Step 'Run-P1HealthSmoke' -Passed ($LASTEXITCODE -eq 0)
         & (Join-Path $Root 'scripts\Run-P1BalancingSmoke.ps1')
         Add-Result -Step 'Run-P1BalancingSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P1StreamingSmoke.ps1')
+        Add-Result -Step 'Run-P1StreamingSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P1SessionAffinitySmoke.ps1')
+        Add-Result -Step 'Run-P1SessionAffinitySmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P1WebSocketSmoke.ps1')
+        Add-Result -Step 'Run-P1WebSocketSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

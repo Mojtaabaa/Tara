@@ -10,6 +10,11 @@ export default [
     icon: { icon: 'ri-server-line' },
   },
   {
+    title: 'Routes',
+    to: { name: 'routes' },
+    icon: { icon: 'ri-route-line' },
+  },
+  {
     title: 'Configuration',
     to: { name: 'configuration' },
     icon: { icon: 'ri-git-commit-line' },

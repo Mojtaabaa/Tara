@@ -20,26 +20,55 @@ public static class YarpSnapshotCompiler
                     [$"Cluster '{cluster.Id}' has no enabled destinations."]);
             }
 
+            if (enabledDestinations.All(d => d.Draining))
+            {
+                throw new SnapshotValidationException(
+                    [$"Cluster '{cluster.Id}' has no destinations accepting new traffic."]);
+            }
+
             var destinations = new JsonObject();
             foreach (var destination in enabledDestinations.OrderBy(d => d.Id, StringComparer.Ordinal))
             {
+                var metadata = new JsonObject
+                {
+                    ["Weight"] = destination.Weight.ToString(),
+                };
+                if (destination.Draining)
+                {
+                    metadata["TaraDrain"] = "true";
+                }
+
                 var node = new JsonObject
                 {
                     ["Address"] = destination.Address.TrimEnd('/') + "/",
-                    ["Metadata"] = new JsonObject
-                    {
-                        ["Weight"] = destination.Weight.ToString(),
-                    },
+                    ["Metadata"] = metadata,
                 };
                 destinations[destination.Id] = node;
             }
 
-            clusterObjects[cluster.Id] = new JsonObject
+            var clusterNode = new JsonObject
             {
                 ["LoadBalancingPolicy"] = cluster.Policy,
                 ["HealthCheck"] = BuildHealthCheck(cluster.Health),
                 ["Destinations"] = destinations,
             };
+
+            if (cluster.SessionAffinityEnabled)
+            {
+                clusterNode["SessionAffinity"] = new JsonObject
+                {
+                    ["Enabled"] = true,
+                    ["Policy"] = "Cookie",
+                    ["AffinityKeyName"] = "TARA.Affinity",
+                    ["Cookie"] = new JsonObject
+                    {
+                        ["HttpOnly"] = true,
+                        ["IsEssential"] = true,
+                    },
+                };
+            }
+
+            clusterObjects[cluster.Id] = clusterNode;
         }
 
         ValidateRouteClusterReferences(routes, clusterObjects);

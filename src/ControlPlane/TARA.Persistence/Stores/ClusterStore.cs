@@ -49,6 +49,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
             EnvironmentId = environmentId,
             ClusterId = request.Id,
             LoadBalancingPolicy = request.Policy,
+            SessionAffinityEnabled = request.SessionAffinityEnabled,
             Destinations = request.Destinations.Select(d => new DestinationRecord
             {
                 Id = Guid.NewGuid(),
@@ -56,6 +57,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
                 Address = NormalizeAddress(d.Address),
                 Weight = d.Weight,
                 Enabled = d.Enabled,
+                Draining = d.Draining,
             }).ToList(),
         };
 
@@ -80,6 +82,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
         }
 
         entity.LoadBalancingPolicy = request.Policy;
+        entity.SessionAffinityEnabled = request.SessionAffinityEnabled;
         db.Destinations.RemoveRange(entity.Destinations);
         entity.Destinations = request.Destinations.Select(d => new DestinationRecord
         {
@@ -89,6 +92,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
             Address = NormalizeAddress(d.Address),
             Weight = d.Weight,
             Enabled = d.Enabled,
+            Draining = d.Draining,
         }).ToList();
 
         await db.SaveChangesAsync(cancellationToken);
@@ -119,8 +123,14 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
             new HealthPolicyDto(),
             cluster.Destinations
                 .OrderBy(d => d.DestinationId)
-                .Select(d => new DestinationDto(d.DestinationId, d.Address, d.Weight, d.Enabled))
-                .ToList());
+                .Select(d => new DestinationDto(
+                    d.DestinationId,
+                    d.Address,
+                    d.Weight,
+                    d.Enabled,
+                    d.Draining))
+                .ToList(),
+            cluster.SessionAffinityEnabled);
 
     private static string NormalizeAddress(string address) =>
         new Uri(address.Trim()).ToString().TrimEnd('/');

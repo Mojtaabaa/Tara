@@ -7,4 +7,6 @@
 
 **Routes** in export reflect the development sandbox route template for portability; route edits remain in `sandbox/TARA.Proxy.Host` for MVP. After import, run **Publish snapshot** to push proxy LKG.
 
+**Drain:** set `draining: true` on a destination in cluster JSON; publish applies `TaraDrain` metadata and excludes the destination from new requests (`TaraHealthyOnly`).
+
 `schemaVersion` must be `1`.

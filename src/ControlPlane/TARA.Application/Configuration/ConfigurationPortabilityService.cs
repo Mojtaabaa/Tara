@@ -56,14 +56,24 @@ public sealed class ConfigurationPortabilityService(IClusterStore store, Cluster
             var existingCluster = existing.FirstOrDefault(c => c.Id == cluster.Id);
             if (existingCluster is null)
             {
-                await clusters.CreateAsync(environmentId, cluster, cancellationToken);
+                await clusters.CreateAsync(
+                    environmentId,
+                    new CreateClusterRequest(
+                        cluster.Id,
+                        cluster.Policy,
+                        cluster.Destinations,
+                        cluster.SessionAffinityEnabled),
+                    cancellationToken);
             }
             else
             {
                 await clusters.UpdateAsync(
                     environmentId,
                     cluster.Id,
-                    new UpdateClusterRequest(cluster.Policy, cluster.Destinations),
+                    new UpdateClusterRequest(
+                        cluster.Policy,
+                        cluster.Destinations,
+                        cluster.SessionAffinityEnabled),
                     cancellationToken);
             }
         }

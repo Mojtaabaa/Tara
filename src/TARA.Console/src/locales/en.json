@@ -1,6 +1,7 @@
 {
   "Home": "Home",
   "Clusters": "Clusters",
+  "Routes": "Routes",
   "Configuration": "Configuration",
   "login": {
     "title": "Sign in to TARA Console",
@@ -10,6 +11,10 @@
     "remember": "Remember me",
     "submit": "Sign in",
     "error": "Sign-in failed. Check your credentials."
+  },
+  "routes": {
+    "title": "YARP routes",
+    "none": "No routes in export."
   },
   "clusters": {
     "title": "Clusters",
@@ -29,6 +34,8 @@
     "address": "Address",
     "weight": "Weight",
     "enabled": "Enabled",
+    "draining": "Draining",
+    "sessionAffinity": "Session affinity (cookie)",
     "addDestination": "Add destination",
     "deleteConfirmTitle": "Delete cluster",
     "deleteConfirmBody": "Delete cluster \"{id}\"?"

@@ -22,6 +22,11 @@ public sealed class TaraHealthyOnlyDestinationsPolicy : IAvailableDestinationsPo
 
         foreach (var destination in allDestinations)
         {
+            if (IsDraining(destination))
+            {
+                continue;
+            }
+
             var health = destination.Health;
             if (!IsEligible(health.Active, health.Passive, activeEnabled, passiveEnabled))
             {
@@ -32,6 +37,14 @@ public sealed class TaraHealthyOnlyDestinationsPolicy : IAvailableDestinationsPo
         }
 
         return available;
+    }
+
+    private static bool IsDraining(DestinationState destination)
+    {
+        var metadata = destination.Model.Config.Metadata;
+        return metadata is not null
+            && metadata.TryGetValue("TaraDrain", out var value)
+            && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsEligible(

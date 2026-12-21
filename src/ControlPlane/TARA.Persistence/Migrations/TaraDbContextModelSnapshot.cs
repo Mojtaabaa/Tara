@@ -84,6 +84,9 @@ namespace TARA.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<bool>("SessionAffinityEnabled")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EnvironmentId", "ClusterId")
@@ -142,6 +145,9 @@ namespace TARA.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("Draining")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("bit");

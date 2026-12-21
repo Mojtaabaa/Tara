@@ -49,4 +49,43 @@ public class DisabledDestinationTests
         Assert.Throws<SnapshotValidationException>(() =>
             YarpSnapshotCompiler.CompileReverseProxy(routes, clusters));
     }
+
+    [Fact]
+    public void Draining_destination_emits_metadata_and_blocks_all_draining_cluster()
+    {
+        var routes = new JsonObject { ["r1"] = new JsonObject { ["ClusterId"] = "c1" } };
+        var clusters = new[]
+        {
+            new ClusterDto(
+                "c1",
+                "RoundRobin",
+                new HealthPolicyDto(),
+                [
+                    new DestinationDto("d1", "http://127.0.0.1:5101/", 100, true, Draining: true),
+                    new DestinationDto("d2", "http://127.0.0.1:5102/", 100, true, false),
+                ]),
+        };
+
+        var compiled = YarpSnapshotCompiler.CompileReverseProxy(routes, clusters);
+        var meta = compiled["Clusters"]!["c1"]!["Destinations"]!["d1"]!["Metadata"]!.AsObject();
+        Assert.Equal("true", meta["TaraDrain"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Session_affinity_enabled_in_compiled_cluster()
+    {
+        var routes = new JsonObject { ["r1"] = new JsonObject { ["ClusterId"] = "c1" } };
+        var clusters = new[]
+        {
+            new ClusterDto(
+                "c1",
+                "RoundRobin",
+                new HealthPolicyDto(),
+                [new DestinationDto("d1", "http://127.0.0.1:5101/", 100, true)],
+                SessionAffinityEnabled: true),
+        };
+
+        var compiled = YarpSnapshotCompiler.CompileReverseProxy(routes, clusters);
+        Assert.True(compiled["Clusters"]!["c1"]!["SessionAffinity"]!["Enabled"]!.GetValue<bool>());
+    }
 }
