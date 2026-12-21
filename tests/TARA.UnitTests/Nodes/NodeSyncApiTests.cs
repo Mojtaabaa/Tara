@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TARA.Contracts.Auth;
+using TARA.Contracts.Health;
 using TARA.Contracts.Nodes;
 using TARA.Persistence;
 using TARA.Persistence.Entities;
@@ -58,6 +59,34 @@ public class NodeSyncApiTests : IClassFixture<NodeSyncApiFactory>
         var snapshotResponse = await _client.SendAsync(snapshot);
         Assert.Equal(HttpStatusCode.OK, snapshotResponse.StatusCode);
         Assert.NotNull(snapshotResponse.Headers.ETag);
+
+        using var healthRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/v1/environments/{DevelopmentSeed.DefaultEnvironmentId:D}/health");
+        healthRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", nodeToken);
+        var healthResponse = await _client.SendAsync(healthRequest);
+        Assert.Equal(HttpStatusCode.Forbidden, healthResponse.StatusCode);
+
+        var adminToken = await LoginAdminAsync();
+        using var healthViewer = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/v1/environments/{DevelopmentSeed.DefaultEnvironmentId:D}/health");
+        healthViewer.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var healthOk = await _client.SendAsync(healthViewer);
+        healthOk.EnsureSuccessStatusCode();
+        var summary = await healthOk.Content.ReadFromJsonAsync<EnvironmentHealthSummaryDto>();
+        Assert.NotNull(summary);
+        Assert.False(string.IsNullOrEmpty(summary!.Status));
+    }
+
+    private async Task<string> LoginAdminAsync()
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginRequest("admin@tara.local", "Admin123!"));
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
+        return body!.AccessToken;
     }
 
     private async Task SeedActiveSnapshotAsync()

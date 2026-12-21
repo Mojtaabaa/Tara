@@ -38,8 +38,11 @@ Enable the agent in `sandbox/TARA.Proxy.Host/appsettings.Development.json`:
 3. `GET /api/v1/nodes/{nodeId}/snapshot` with Bearer token → `200` + `ETag`; repeat with `If-None-Match` → `304`.
 4. Enable `Tara:Node:Enabled` on the proxy, restart → LKG under sandbox `lkg/` updates and proxy reloads.
 
+## Console
+
+- Page: `src/TARA.Console/src/pages/nodes.vue` — list nodes, runtime health card, Admin register
+
 ## Not in this increment
 
 - mTLS / `NodeMTLS` security scheme (OpenAPI) — dev JWT only
 - HA/VIP (P2-01) lab validation
-- Console UI for node list (API is ready)

@@ -185,6 +185,7 @@ public sealed class ProxyNodeSyncService(
     private static NodeListItem MapListItem(ProxyNodeRecord node) =>
         new(
             node.Id,
+            node.Name,
             node.ReportedAppliedVersion,
             node.LastSeenUtc,
             ResolvePresenceState(node));
@@ -263,6 +264,7 @@ public sealed class ProxyNodeSyncService(
 
 public sealed record NodeListItem(
     Guid Id,
+    string Name,
     int AppliedVersion,
     DateTime? LastSeenUtc,
     string State);

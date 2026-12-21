@@ -19,4 +19,9 @@ export default [
     to: { name: 'configuration' },
     icon: { icon: 'ri-git-commit-line' },
   },
+  {
+    title: 'Nodes',
+    to: { name: 'nodes' },
+    icon: { icon: 'ri-radar-line' },
+  },
 ]

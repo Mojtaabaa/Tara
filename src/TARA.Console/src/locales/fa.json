@@ -3,6 +3,7 @@
   "Clusters": "کلاسترها",
   "Routes": "مسیرها",
   "Configuration": "پیکربندی",
+  "Nodes": "نودهای پروکسی",
   "login": {
     "title": "ورود به کنسول TARA",
     "subtitle": "برای مدیریت مسیریابی و کلاسترها وارد شوید",
@@ -39,6 +40,22 @@
     "addDestination": "مقصد جدید",
     "deleteConfirmTitle": "حذف کلاستر",
     "deleteConfirmBody": "کلاستر «{id}» حذف شود؟"
+  },
+  "nodes": {
+    "title": "نودهای پروکسی",
+    "subtitle": "ثبت، heartbeat و همگام‌سازی پیکربندی data plane",
+    "name": "نام",
+    "appliedVersion": "نسخهٔ اعمال‌شده",
+    "state": "وضعیت",
+    "lastSeen": "آخرین حضور",
+    "register": "ثبت نود",
+    "refresh": "بازخوانی",
+    "save": "ذخیره",
+    "cancel": "انصراف",
+    "runtimeStatus": "سلامت runtime",
+    "stale": "قدیمی",
+    "destinationInventory": "فهرست مقصدها",
+    "destinationHint": "مقصدهای پیکربندی‌شده (وضعیت probe در فاز بعد از پروکسی)"
   },
   "config": {
     "activeVersion": "نسخهٔ فعال",

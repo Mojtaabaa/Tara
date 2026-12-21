@@ -1,0 +1,29 @@
+namespace TARA.Contracts.Health;
+
+public static class RuntimeHealthStatuses
+{
+    public const string Healthy = "Healthy";
+    public const string Degraded = "Degraded";
+    public const string Unhealthy = "Unhealthy";
+    public const string Unknown = "Unknown";
+}
+
+public static class DestinationRuntimeStatuses
+{
+    public const string Healthy = "Healthy";
+    public const string Unhealthy = "Unhealthy";
+    public const string Unknown = "Unknown";
+    public const string Disabled = "Disabled";
+    public const string Draining = "Draining";
+}
+
+public sealed record DestinationHealthItemDto(
+    string ClusterId,
+    string DestinationId,
+    string Status);
+
+public sealed record EnvironmentHealthSummaryDto(
+    string Status,
+    bool Stale,
+    DateTime ObservedUtc,
+    IReadOnlyList<DestinationHealthItemDto> Destinations);
