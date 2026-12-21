@@ -14,7 +14,9 @@ Log.Logger = new LoggerConfiguration()
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddTaraSandboxConfiguration("TARA.Management.API");
-builder.Host.UseSerilog();
+builder.Host
+    .UseSerilog()
+    .UseWindowsService(options => options.ServiceName = "TARA.Management.API");
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
