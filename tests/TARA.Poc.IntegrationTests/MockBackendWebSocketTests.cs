@@ -24,11 +24,6 @@ public class MockBackendWebSocketTests : IAsyncDisposable
 
         Assert.StartsWith("echo:", text, StringComparison.Ordinal);
         Assert.Contains("tara-p0-02", text, StringComparison.Ordinal);
-
-        if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
-        {
-            await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
-        }
     }
 
     public async ValueTask DisposeAsync() => await _factory.DisposeAsync();
