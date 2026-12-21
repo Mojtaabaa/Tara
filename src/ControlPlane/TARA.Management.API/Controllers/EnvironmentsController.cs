@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TARA.Contracts;
+using TARA.Contracts.Security;
 using TARA.Persistence;
 
 namespace TARA.Management.API.Controllers;
 
 [ApiController]
+[Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments")]
 public sealed class EnvironmentsController(TaraDbContext db) : ControllerBase
 {

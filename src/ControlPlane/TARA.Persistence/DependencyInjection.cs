@@ -14,11 +14,20 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("TARA_DB")
             ?? "Server=(localdb)\\mssqllocaldb;Database=TARA_DB;Trusted_Connection=True;TrustServerCertificate=True";
 
-        services.AddDbContext<TaraDbContext>(options =>
-            options.UseSqlServer(connectionString));
+        if (configuration.GetValue("Tara:UseInMemoryDatabase", false))
+        {
+            services.AddDbContext<TaraDbContext>(options =>
+                options.UseInMemoryDatabase(configuration.GetValue<string>("Tara:InMemoryDatabaseName") ?? "TARA_Test"));
+        }
+        else
+        {
+            services.AddDbContext<TaraDbContext>(options =>
+                options.UseSqlServer(connectionString));
+        }
 
         services.AddScoped<IClusterStore, ClusterStore>();
         services.AddScoped<SnapshotPublishService>();
+        services.AddScoped<IAuditWriter, AuditWriter>();
 
         return services;
     }

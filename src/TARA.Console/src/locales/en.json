@@ -1,0 +1,33 @@
+{
+  "Home": "Home",
+  "Clusters": "Clusters",
+  "Configuration": "Configuration",
+  "login": {
+    "title": "Sign in to TARA Console",
+    "subtitle": "Manage routing clusters and published configuration",
+    "email": "Username",
+    "password": "Password",
+    "remember": "Remember me",
+    "submit": "Sign in",
+    "error": "Sign-in failed. Check your credentials."
+  },
+  "clusters": {
+    "title": "Clusters",
+    "environment": "Environment",
+    "add": "New cluster",
+    "policy": "Load balancing policy",
+    "destinations": "Destinations",
+    "refresh": "Refresh",
+    "publish": "Publish snapshot",
+    "noData": "No clusters defined yet."
+  },
+  "config": {
+    "activeVersion": "Active version",
+    "sha256": "Checksum",
+    "none": "Not published yet"
+  },
+  "role": {
+    "admin": "Admin",
+    "viewer": "Viewer"
+  }
+}

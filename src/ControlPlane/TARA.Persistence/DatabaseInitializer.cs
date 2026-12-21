@@ -12,7 +12,14 @@ public static class DatabaseInitializer
         var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
 
-        await db.Database.MigrateAsync();
+        if (db.Database.IsRelational())
+        {
+            await db.Database.MigrateAsync();
+        }
+        else
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
 
         if (env.IsDevelopment())
         {

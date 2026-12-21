@@ -3,6 +3,7 @@ using TARA.Application;
 using TARA.Common;
 using TARA.Common.Sandbox;
 using TARA.Contracts;
+using TARA.Management.API.Security;
 using TARA.Persistence;
 
 Log.Logger = new LoggerConfiguration()
@@ -16,6 +17,17 @@ builder.Host.UseSerilog();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddTaraJwtAuth(builder.Configuration);
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://localhost:4173")
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
 builder.Services.AddTaraApplication();
 builder.Services.AddTaraPersistence(builder.Configuration);
 
@@ -24,8 +36,13 @@ await app.ApplyMigrationsAndSeedDevelopmentAsync();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
+
+app.UseCors();
+app.UseAuthentication();
+app.UseTaraAuditLogging();
+app.UseAuthorization();
 
 app.MapGet("/", () => Results.Json(new
 {
@@ -33,11 +50,11 @@ app.MapGet("/", () => Results.Json(new
     apiVersion = TaraMetadata.ApiContractVersion,
     basePath = ApiRoutes.ManagementApiBase,
     sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Management.API"),
-}));
+})).AllowAnonymous();
 
 app.MapControllers();
-app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready");
+app.MapHealthChecks("/health/live").AllowAnonymous();
+app.MapHealthChecks("/health/ready").AllowAnonymous();
 
 app.Run();
 

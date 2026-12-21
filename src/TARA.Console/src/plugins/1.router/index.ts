@@ -31,6 +31,10 @@ const router = createRouter({
 
 export { router }
 
+import { setupAuthGuards } from './guards'
+
+setupAuthGuards(router)
+
 export default function (app: App) {
   app.use(router)
 }

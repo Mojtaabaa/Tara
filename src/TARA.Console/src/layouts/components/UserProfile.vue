@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import { useAuthStore } from '@/stores/auth'
 import avatar1 from '@images/avatars/avatar-1.png'
+
+const auth = useAuthStore()
+const { t } = useI18n()
+
+function logout() {
+  auth.clearSession()
+}
 
 const userProfileList = [
   { type: 'divider' },
@@ -71,10 +79,10 @@ const userProfileList = [
 
               <div>
                 <div class="text-body-2 font-weight-medium text-high-emphasis">
-                  John Doe
+                  {{ auth.userName || '—' }}
                 </div>
                 <div class="text-capitalize text-caption text-disabled">
-                  Admin
+                  {{ auth.userRole === 'Admin' ? t('role.admin') : t('role.viewer') }}
                 </div>
               </div>
             </div>
@@ -123,6 +131,7 @@ const userProfileList = [
                 size="small"
                 append-icon="ri-logout-box-r-line"
                 :to="{ name: 'login' }"
+                @click="logout"
               >
                 Logout
               </VBtn>

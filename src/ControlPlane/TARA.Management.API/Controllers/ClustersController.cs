@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TARA.Application.Routing;
 using TARA.Contracts;
 using TARA.Contracts.Routing;
+using TARA.Contracts.Security;
 
 namespace TARA.Management.API.Controllers;
 
 [ApiController]
+[Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/clusters")]
 public sealed class ClustersController(ClusterService clusters) : ControllerBase
 {
@@ -38,6 +41,7 @@ public sealed class ClustersController(ClusterService clusters) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = TaraPolicies.Admin)]
     [ProducesResponseType(typeof(ClusterDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<ClusterDto>> CreateAsync(
         Guid environmentId,
@@ -64,6 +68,7 @@ public sealed class ClustersController(ClusterService clusters) : ControllerBase
     }
 
     [HttpPut("{clusterId}")]
+    [Authorize(Policy = TaraPolicies.Admin)]
     [ProducesResponseType(typeof(ClusterDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<ClusterDto>> UpdateAsync(
         Guid environmentId,
@@ -86,6 +91,7 @@ public sealed class ClustersController(ClusterService clusters) : ControllerBase
     }
 
     [HttpDelete("{clusterId}")]
+    [Authorize(Policy = TaraPolicies.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken)
     {

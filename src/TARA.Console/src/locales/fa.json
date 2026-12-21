@@ -1,0 +1,33 @@
+{
+  "Home": "خانه",
+  "Clusters": "کلاسترها",
+  "Configuration": "پیکربندی",
+  "login": {
+    "title": "ورود به کنسول TARA",
+    "subtitle": "برای مدیریت مسیریابی و کلاسترها وارد شوید",
+    "email": "نام کاربری",
+    "password": "رمز عبور",
+    "remember": "مرا به خاطر بسپار",
+    "submit": "ورود",
+    "error": "ورود ناموفق بود. اطلاعات را بررسی کنید."
+  },
+  "clusters": {
+    "title": "کلاسترها",
+    "environment": "محیط",
+    "add": "کلاستر جدید",
+    "policy": "سیاست توازن",
+    "destinations": "مقصدها",
+    "refresh": "بازخوانی",
+    "publish": "انتشار snapshot",
+    "noData": "کلاستری ثبت نشده است."
+  },
+  "config": {
+    "activeVersion": "نسخهٔ فعال",
+    "sha256": "Checksum",
+    "none": "هنوز منتشر نشده"
+  },
+  "role": {
+    "admin": "مدیر",
+    "viewer": "مشاهده‌گر"
+  }
+}

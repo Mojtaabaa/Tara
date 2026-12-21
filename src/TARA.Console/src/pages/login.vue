@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useGenerateImageVariant } from '@/@core/composable/useGenerateImageVariant'
+import { useAuthStore } from '@/stores/auth'
+import type { LoginResponse } from '@/types/tara-api'
 import AuthProvider from '@/views/pages/authentication/AuthProvider.vue'
 import authV2LoginIllustrationBorderedDark from '@images/pages/auth-v2-login-illustration-bordered-dark.png'
 import authV2LoginIllustrationBorderedLight from '@images/pages/auth-v2-login-illustration-bordered-light.png'
@@ -20,6 +22,11 @@ definePage({
   },
 })
 
+const { t } = useI18n()
+const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
+
 const form = ref({
   email: '',
   password: '',
@@ -27,6 +34,31 @@ const form = ref({
 })
 
 const isPasswordVisible = ref(false)
+const loading = ref(false)
+const loginError = ref<string | null>(null)
+
+async function onSubmit() {
+  loading.value = true
+  loginError.value = null
+  try {
+    const response = await $api<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: {
+        username: form.value.email,
+        password: form.value.password,
+      },
+    })
+    auth.setSession(response.accessToken, response.role, response.displayName)
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    await router.push(redirect)
+  }
+  catch {
+    loginError.value = t('login.error')
+  }
+  finally {
+    loading.value = false
+  }
+}
 const authV2LoginMask = useGenerateImageVariant(authV2LoginMaskLight, authV2LoginMaskDark)
 const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustrationLight, authV2LoginIllustrationDark, authV2LoginIllustrationBorderedLight, authV2LoginIllustrationBorderedDark, true)
 </script>
@@ -72,25 +104,37 @@ const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustration
       >
         <VCardText>
           <h4 class="text-h4 mb-1">
-            Welcome to <span class="text-capitalize">{{ themeConfig.app.title }}! 👋🏻</span>
+            {{ t('login.title') }}
           </h4>
 
           <p class="mb-0">
-            Please sign-in to your account and start the adventure
+            {{ t('login.subtitle') }}
           </p>
         </VCardText>
 
         <VCardText>
-          <VForm @submit.prevent="() => {}">
+          <VForm @submit.prevent="onSubmit">
             <VRow>
+              <VCol
+                v-if="loginError"
+                cols="12"
+              >
+                <VAlert
+                  type="error"
+                  variant="tonal"
+                  density="compact"
+                >
+                  {{ loginError }}
+                </VAlert>
+              </VCol>
               <!-- email -->
               <VCol cols="12">
                 <VTextField
                   v-model="form.email"
                   autofocus
-                  label="Email"
-                  type="email"
-                  placeholder="johndoe@email.com"
+                  :label="t('login.email')"
+                  type="text"
+                  placeholder="admin@tara.local"
                 />
               </VCol>
 
@@ -98,7 +142,7 @@ const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustration
               <VCol cols="12">
                 <VTextField
                   v-model="form.password"
-                  label="Password"
+                  :label="t('login.password')"
                   placeholder="············"
                   :type="isPasswordVisible ? 'text' : 'password'"
                   autocomplete="password"
@@ -110,7 +154,7 @@ const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustration
                 <div class="d-flex align-center justify-space-between flex-wrap my-6 gap-x-2">
                   <VCheckbox
                     v-model="form.remember"
-                    label="Remember me"
+                    :label="t('login.remember')"
                   />
 
                   <a
@@ -125,8 +169,9 @@ const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustration
                 <VBtn
                   block
                   type="submit"
+                  :loading="loading"
                 >
-                  Login
+                  {{ t('login.submit') }}
                 </VBtn>
 
                 <div class="d-flex flex-column align-center gap-2 mt-4">

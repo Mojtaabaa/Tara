@@ -5,8 +5,13 @@ export default [
     icon: { icon: 'ri-home-smile-2-line' },
   },
   {
-    title: 'Second page',
-    to: { name: 'second-page' },
-    icon: { icon: 'ri-file-text-line' },
+    title: 'Clusters',
+    to: { name: 'clusters' },
+    icon: { icon: 'ri-server-line' },
+  },
+  {
+    title: 'Configuration',
+    to: { name: 'configuration' },
+    icon: { icon: 'ri-git-commit-line' },
   },
 ]

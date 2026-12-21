@@ -11,6 +11,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<RouteRecord> Routes => Set<RouteRecord>();
     public DbSet<ConfigurationVersionRecord> ConfigurationVersions => Set<ConfigurationVersionRecord>();
     public DbSet<EnvironmentStateRecord> EnvironmentStates => Set<EnvironmentStateRecord>();
+    public DbSet<AuditLogRecord> AuditLogs => Set<AuditLogRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -83,6 +84,19 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
                 .WithOne()
                 .HasForeignKey<EnvironmentStateRecord>(x => x.EnvironmentId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AuditLogRecord>(b =>
+        {
+            b.ToTable("AuditLogs", "audit");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Actor).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Action).HasMaxLength(256).IsRequired();
+            b.Property(x => x.TargetId).HasMaxLength(128);
+            b.Property(x => x.Outcome).HasMaxLength(32).IsRequired();
+            b.Property(x => x.TraceId).HasMaxLength(64);
+            b.HasIndex(x => x.AtUtc);
+            b.HasIndex(x => x.Actor);
         });
     }
 }

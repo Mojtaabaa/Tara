@@ -1,17 +1,21 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TARA.Application.Snapshots;
 using TARA.Contracts;
+using TARA.Contracts.Security;
 using TARA.Persistence;
 using TARA.Persistence.Snapshots;
 
 namespace TARA.Management.API.Controllers;
 
 [ApiController]
+[Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/publish")]
 public sealed class PublishController(SnapshotPublishService publishService) : ControllerBase
 {
     [HttpPost("snapshot")]
+    [Authorize(Policy = TaraPolicies.Admin)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
