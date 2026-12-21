@@ -4,6 +4,7 @@
 
 ### Added
 
+- Site install package builder (`deployment/Package/Build-TaraSiteInstallPackage.ps1`) and offline `Install-TaraSite.ps1`.
 - P1-20 pilot gate script, sign-off checklist, and soak run sheet template.
 - P1-18 Windows Service installer scripts (`deployment/WindowsService/`) and `P1-18-installer.md`.
 - P1-17 OpenTelemetry metrics, correlation IDs, `TARA.Telemetry`.

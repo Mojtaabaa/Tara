@@ -22,6 +22,15 @@ public class InstallerManifestTests
     }
 
     [Fact]
+    public void Site_package_scripts_exist()
+    {
+        var build = Path.Combine(RepoRoot, "deployment", "Package", "Build-TaraSiteInstallPackage.ps1");
+        var install = Path.Combine(RepoRoot, "deployment", "Package", "Install-TaraSite.ps1");
+        Assert.True(File.Exists(build));
+        Assert.True(File.Exists(install));
+    }
+
+    [Fact]
     public void Install_scripts_reference_sandbox_preservation()
     {
         var update = File.ReadAllText(Path.Combine(

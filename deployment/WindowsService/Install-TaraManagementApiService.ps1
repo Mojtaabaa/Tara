@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 Assert-TaraAdministrator
 $settings = Get-TaraInstallSettings
 if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
-if (-not $RepoRoot) { $RepoRoot = Get-TaraRepoRoot -StartPath $PSScriptRoot }
+if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
 
 $serviceName = $settings.ManagementServiceName
 $serviceIdentity = "NT SERVICE\$serviceName"
@@ -31,6 +31,9 @@ if ((Get-Service -Name $serviceName -ErrorAction SilentlyContinue) -and -not $Fo
 New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
 if (-not $SkipPublish) {
     Publish-TaraProject -ProjectPath $projectPath -OutputPath $apiDest
+}
+elseif (-not (Test-Path -LiteralPath (Join-Path $apiDest "$($settings.ManagementFolderName).exe"))) {
+    throw "Published binary not found at '$apiDest'. Remove -SkipPublish or publish manually."
 }
 
 $sandboxRoot = Copy-TaraSandboxSeed -RepoRoot $RepoRoot -InstallRoot $InstallRoot

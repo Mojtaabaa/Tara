@@ -6,11 +6,15 @@ function Get-TaraInstallSettings {
     Import-PowerShellDataFile -Path $SettingsPath
 }
 
-function Get-TaraRepoRoot {
+function Get-TaraInstallSourceRoot {
     param([string] $StartPath = $PSScriptRoot)
 
     $dir = Get-Item -LiteralPath $StartPath
     while ($null -ne $dir) {
+        if (Test-Path -LiteralPath (Join-Path $dir.FullName 'tara.package.manifest.json')) {
+            return $dir.FullName
+        }
+
         if (Test-Path -LiteralPath (Join-Path $dir.FullName 'TARA.slnx')) {
             return $dir.FullName
         }
@@ -18,7 +22,12 @@ function Get-TaraRepoRoot {
         $dir = $dir.Parent
     }
 
-    throw "Could not locate repository root (TARA.slnx) from '$StartPath'."
+    throw "Could not locate TARA install source (package manifest or TARA.slnx) from '$StartPath'."
+}
+
+function Get-TaraRepoRoot {
+    param([string] $StartPath = $PSScriptRoot)
+    return Get-TaraInstallSourceRoot -StartPath $StartPath
 }
 
 function Assert-TaraAdministrator {

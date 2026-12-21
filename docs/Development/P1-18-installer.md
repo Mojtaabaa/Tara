@@ -17,6 +17,17 @@ PowerShell installers under `deployment/WindowsService/` for the data-plane prox
 
 Service names match `UseWindowsService()` in host `Program.cs` files.
 
+## Site install package (offline)
+
+Build from repository (SDK + Node on build machine):
+
+```powershell
+cd C:\Projects\Tara\deployment\Package
+.\Build-TaraSiteInstallPackage.ps1 -Version 0.1.0
+```
+
+Output: `artifacts\TARA-Site-Install-v0.1.0-<timestamp>\` and matching `.zip`. On the server, extract and run `Install-TaraSite.ps1` (see `deployment/Package/README-INSTALL.md` inside the package).
+
 ## Prerequisites
 
 - Windows Server 2022+ or elevated Windows 10/11 for lab installs

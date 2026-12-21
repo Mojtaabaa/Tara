@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 Assert-TaraAdministrator
 $settings = Get-TaraInstallSettings
 if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
-if (-not $RepoRoot) { $RepoRoot = Get-TaraRepoRoot -StartPath $PSScriptRoot }
+if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
 
 $serviceName = $settings.ProxyServiceName
 $proxyDest = Join-Path $InstallRoot $settings.ProxyFolderName
@@ -30,12 +30,25 @@ if (-not (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
 Write-Host "Stopping '$serviceName'..."
 Stop-Service -Name $serviceName -Force -ErrorAction Stop
 
+$packageRoot = Test-Path -LiteralPath (Join-Path $RepoRoot 'tara.package.manifest.json')
+
 try {
-    if ($SkipPublish) {
+    if ($SkipPublish -and -not $packageRoot) {
         if (-not (Test-Path -LiteralPath (Join-Path $proxyDest "$($settings.ProxyFolderName).exe"))) {
             throw "No published binary at '$proxyDest'."
         }
         Write-Host "SkipPublish set — leaving binaries in place."
+    }
+    elseif ($packageRoot) {
+        $source = Join-Path $RepoRoot $settings.ProxyFolderName
+        if (-not (Test-Path -LiteralPath (Join-Path $source "$($settings.ProxyFolderName).exe"))) {
+            throw "Package proxy binaries not found at '$source'."
+        }
+        Write-Host "Upgrading from package folder '$source' (sandbox untouched)..."
+        robocopy $source $proxyDest /MIR /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
+        if ($LASTEXITCODE -ge 8) {
+            throw "robocopy failed with exit code $LASTEXITCODE."
+        }
     }
     else {
         Publish-TaraProject -ProjectPath $projectPath -OutputPath $staging

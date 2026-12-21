@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 Assert-TaraAdministrator
 $settings = Get-TaraInstallSettings
 if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
-if (-not $RepoRoot) { $RepoRoot = Get-TaraRepoRoot -StartPath $PSScriptRoot }
+if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
 
 $serviceName = $settings.ProxyServiceName
 $serviceIdentity = "NT SERVICE\$serviceName"
