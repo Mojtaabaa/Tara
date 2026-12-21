@@ -18,8 +18,16 @@
 Expand-Archive -Path .\TARA-Site-Install-v0.1.0-*.zip -DestinationPath C:\TaraSetup
 cd C:\TaraSetup\TARA-Site-Install-v0.1.0-*
 
-# نصب کامل (مسیر پیش‌فرض C:\inetpub\Tara + Proxy + Management API + سایت IIS کنسول):
+# نصب کامل (HTTP روی 8080):
 .\Install-TaraSite.ps1 -IncludeManagementApi -ConfigureIis
+
+# IIS با hostname و HTTPS (SNI) — thumbprint از certmgr / Get-ChildItem Cert:\LocalMachine\My:
+.\Install-TaraSite.ps1 -IncludeManagementApi -ConfigureIis `
+  -IisHostName "tara.contoso.local" -IisEnableHttps -IisSslThumbprint "ABCDEF0123456789ABCDEF0123456789ABCDEF01"
+
+# فقط HTTPS (بدون binding HTTP):
+.\Install-TaraSite.ps1 -IncludeManagementApi -ConfigureIis -IisHttpsOnly `
+  -IisHostName "tara.contoso.local" -IisSslThumbprint "ABCDEF0123456789ABCDEF0123456789ABCDEF01"
 
 # مسیر دیگر:
 .\Install-TaraSite.ps1 -InstallRoot "D:\TARA" -IncludeManagementApi
@@ -42,7 +50,12 @@ cd C:\TaraSetup\TARA-Site-Install-v0.1.0-*
 
 ```powershell
 .\Install-TaraIisConsole.ps1 -InstallRoot "C:\inetpub\Tara"
+
+.\Install-TaraIisConsole.ps1 -InstallRoot "C:\inetpub\Tara" `
+  -HostName "tara.contoso.local" -EnableHttps -SslThumbprint "ABCDEF0123456789ABCDEF0123456789ABCDEF01"
 ```
+
+می‌توانید `deployment\WindowsService\tara.install.settings.psd1` را روی سرور کپی و `DefaultIisHostName` / `DefaultIisSslThumbprint` را پر کنید تا پارامترها اختیاری شوند.
 
 ## کنسول (IIS دستی)
 

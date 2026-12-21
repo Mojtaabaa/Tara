@@ -41,6 +41,16 @@ public class InstallerManifestTests
     }
 
     [Fact]
+    public void Iis_install_script_supports_https_hostname()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepoRoot, "deployment", "Package", "Install-TaraIisConsole.ps1"));
+        Assert.Contains("HostName", script);
+        Assert.Contains("SslThumbprint", script);
+        Assert.Contains("SslFlags", script);
+    }
+
+    [Fact]
     public void Install_scripts_reference_sandbox_preservation()
     {
         var update = File.ReadAllText(Path.Combine(

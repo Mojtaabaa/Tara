@@ -10,6 +10,11 @@ param(
     [switch] $IncludeManagementApi,
     [switch] $ConfigureIis,
     [int] $IisHttpPort,
+    [int] $IisHttpsPort,
+    [string] $IisHostName,
+    [switch] $IisEnableHttps,
+    [string] $IisSslThumbprint,
+    [switch] $IisHttpsOnly,
     [switch] $Force
 )
 
@@ -93,6 +98,14 @@ if ($ConfigureIis) {
         PackageRoot = $PackageRoot
     }
     if ($IisHttpPort) { $iisArgs['HttpPort'] = $IisHttpPort }
+    if ($IisHttpsPort) { $iisArgs['HttpsPort'] = $IisHttpsPort }
+    if ($IisHostName) { $iisArgs['HostName'] = $IisHostName }
+    if ($IisEnableHttps) { $iisArgs['EnableHttps'] = $true }
+    if ($IisSslThumbprint) { $iisArgs['SslThumbprint'] = $IisSslThumbprint }
+    if ($IisHttpsOnly) {
+        $iisArgs['HttpEnabled'] = $false
+        $iisArgs['EnableHttps'] = $true
+    }
     & (Join-Path $PackageRoot 'Install-TaraIisConsole.ps1') @iisArgs
 }
 
