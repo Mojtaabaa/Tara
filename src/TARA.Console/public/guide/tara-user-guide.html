@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fa-IR" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>راهنمای کاربری TARA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.003/Vazirmatn-font-face.css" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --fg: #1a1a1a;
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --accent: #666cff;
+      --muted: #5c5c6f;
+      --border: #e4e6ef;
+    }
+  @media (prefers-color-scheme: dark) {
+      :root {
+        --fg: #e8e8ef;
+        --bg: #12121a;
+        --card: #1c1c28;
+        --muted: #a8a8b8;
+        --border: #2e2e3d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--fg);
+      background: var(--bg);
+      direction: rtl;
+      text-align: right;
+    }
+    .en,
+    [lang="en"] {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    code, pre, .mono {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.92em;
+    }
+    .page {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 0.75rem;
+      color: var(--accent);
+    }
+    p { margin: 0 0 0.75rem; }
+    ul { margin: 0 0 0.75rem; padding-right: 1.25rem; }
+    li { margin-bottom: 0.35rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .note {
+      border-right: 4px solid var(--accent);
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-radius: 0 8px 8px 0;
+      margin-top: 0.5rem;
+    }
+    footer {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>راهنمای کاربری <span lang="en" class="en">TARA</span></h1>
+      <p class="subtitle">
+        <span lang="en" class="en">Traffic Allocation &amp; Routing Architecture</span>
+        — نسخه پیش‌نمایش کنسول مدیریت
+      </p>
+    </header>
+
+    <section id="intro">
+      <h2>معرفی</h2>
+      <p>
+        <span lang="en" class="en">TARA</span> سامانه متوازن‌سازی بار و
+        <span lang="en" class="en">Reverse Proxy</span> لایهٔ
+        <span lang="en" class="en">HTTP/HTTPS</span> برای سرویس‌های سازمان است. این راهنما به زبان فارسی نوشته شده و اصطلاحات فنی انگلیسی بدون به‌هم‌ریختگی متن نمایش داده می‌شوند.
+      </p>
+    </section>
+
+    <section id="login">
+      <h2>ورود به کنسول</h2>
+      <ul>
+        <li>از صفحهٔ ورود، نام کاربری و رمز عبور حساب صادرشده توسط مدیر سیستم را وارد کنید.</li>
+        <li>پس از ورود موفق، به داشبورد مدیریت هدایت می‌شوید.</li>
+        <li>نقش <span lang="en" class="en">Viewer</span> فقط مشاهده دارد؛ نقش <span lang="en" class="en">Admin</span> امکان تغییر تنظیمات را دارد.</li>
+      </ul>
+      <div class="note">
+        در فاز فعلی (<span lang="en" class="en">PoC</span>) احراز هویت کامل ممکن است هنوز فعال نباشد؛ صفحهٔ ورود نمای Template است.
+      </div>
+    </section>
+
+    <section id="concepts">
+      <h2>مفاهیم اصلی</h2>
+      <ul>
+        <li><strong>Application / محیط</strong>: محدودهٔ پیکربندی (مثلاً آزمایش یا تولید).</li>
+        <li><strong>Route / مسیر</strong>: تطبیق <span lang="en" class="en">Host</span> یا <span lang="en" class="en">Path</span> با یک <span lang="en" class="en">Cluster</span>.</li>
+        <li><strong>Cluster</strong>: گروه مقصدها و سیاست توازن بار.</li>
+        <li><strong>Destination</strong>: آدرس بک‌اند (مثلاً <code>https://lms01.internal/</code>).</li>
+        <li><strong>نسخهٔ پیکربندی</strong>: هر انتشار یک <span lang="en" class="en">snapshot</span> تغییرناپذیر است؛ بازگشت با انتشار نسخهٔ جدید انجام می‌شود.</li>
+      </ul>
+    </section>
+
+    <section id="health">
+      <h2>سلامت مقصدها</h2>
+      <p>
+        اگر هیچ مقصد واجد شرایطی موجود نباشد، پروکسی باید پاسخ
+        <span lang="en" class="en">HTTP 503</span> برگرداند و ترافیک را به مقصد ناسالم هدایت نکند.
+        بررسی فعال (<span lang="en" class="en">Active Health Check</span>) با فاصله و آستانهٔ خطا قابل تنظیم است.
+      </p>
+    </section>
+
+    <section id="languages">
+      <h2>زبان و نمایش</h2>
+      <p>
+        کنسول از فارسی (<span lang="en" class="en">fa-IR</span>) و انگلیسی (<span lang="en" class="en">en-US</span>) پشتیبانی می‌کند.
+        برای متن ترکیبی، از جداسازی جهت (<span lang="en" class="en">bidi isolate</span>) استفاده شده است تا عبارت‌هایی مانند
+        <span lang="en" class="en">Round Robin</span> یا <span lang="en" class="en">YARP</span> در جملهٔ فارسی درست نمایش داده شوند.
+      </p>
+    </section>
+
+    <section id="support">
+      <h2>پشتیبانی و مستندات فنی</h2>
+      <p>
+        مستندات معماری و API در مخزن پروژه در مسیر <code>docs/</code> قرار دارد.
+        برای گزارش مشکل، شناسهٔ بک‌لاگ یا نسخهٔ build را به تیم فنی اعلام کنید.
+      </p>
+    </section>
+
+    <footer>
+      © TARA — آخرین به‌روزرسانی راهنما: ۲۱ آذر ۱۴۰۴ (۱۴۰۴/۰۹/۲۱)
+    </footer>
+  </div>
+</body>
+</html>

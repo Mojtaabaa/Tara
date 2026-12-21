@@ -1,6 +1,16 @@
 ## .NET
-bin/
-obj/
+**/bin/
+**/obj/
+*.nuget.dgspec.json
+**/project.assets.json
+**/project.nuget.cache
+*.nuget.g.props
+*.nuget.g.targets
+
+## Frontend
+node_modules/
+dist/
+.env.local
 *.user
 *.suo
 .vs/

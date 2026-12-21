@@ -8,3 +8,4 @@
 - P0-01 YARP proof-of-concept (`poc/TARA.Poc.Proxy`, `poc/TARA.Poc.MockBackend`).
 - ADR-01, ADR-02, ADR-06, ADR-P0-01 (YARP vs ARR, health strict) under `docs/ADR/`.
 - Smoke evidence: `docs/Development/P0-01-benchmark.md`.
+- Materialize-based console shell `src/TARA.Console` with Persian user guide (HTML) and header/login links.
