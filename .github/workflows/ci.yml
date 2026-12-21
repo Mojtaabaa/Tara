@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, Developer]
+  pull_request:
+    branches: [main, Developer]
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore (locked)
+        run: dotnet restore TARA.slnx --locked-mode
+
+      - name: Build
+        run: dotnet build TARA.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test TARA.slnx -c Release --no-build --verbosity normal
+
+      - name: Dependency vulnerability scan
+        run: |
+          dotnet list TARA.slnx package --vulnerable --include-transitive 2>&1 | tee vulnerable-packages.txt
+          if grep -E 'has the following vulnerable packages|Critical|High' vulnerable-packages.txt; then
+            echo "::warning::Vulnerable packages reported — review vulnerable-packages.txt"
+          fi
+
+  console:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/TARA.Console
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/TARA.Console/package-lock.json
+
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>TARA.Management.API</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TARA.Application\TARA.Application.csproj" />
+    <ProjectReference Include="..\TARA.Persistence\TARA.Persistence.csproj" />
+    <ProjectReference Include="..\..\Shared\TARA.Common\TARA.Common.csproj" />
+    <ProjectReference Include="..\..\Shared\TARA.Contracts\TARA.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

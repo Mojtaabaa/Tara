@@ -4,9 +4,20 @@ Enterprise HTTP reverse proxy and management platform (.NET 10, YARP, Vue 3, SQL
 
 ## Repository status
 
-- **Phase:** P0 — Architecture and proof of concept
+- **Phase:** P1 — Single-node MVP (P1-01 solution + CI in place)
 - **Documentation:** `docs/` (package v0.1)
-- **PoC:** `poc/` (YARP validation; not production layout)
+- **Solution:** `TARA.slnx` — `src/DataPlane`, `src/ControlPlane`, `src/Shared`, `tests/`
+- **PoC:** `poc/` (Phase 0 YARP validation; kept for regression)
+
+## Build and test
+
+```powershell
+dotnet restore TARA.slnx --locked-mode
+dotnet build TARA.slnx -c Release
+dotnet test TARA.slnx -c Release
+```
+
+Details: [docs/Development/P1-01-solution-ci.md](docs/Development/P1-01-solution-ci.md). CI: `.github/workflows/ci.yml`.
 
 ## Quick start (P0 PoC)
 

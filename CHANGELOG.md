@@ -4,6 +4,7 @@
 
 ### Added
 
+- P1-01 production solution skeleton (`src/DataPlane`, `src/ControlPlane`, `src/Shared`), `global.json`, GitHub Actions CI, `docs/Development/P1-01-solution-ci.md`.
 - P0-04 benchmark script and report template (`scripts/Run-P0Benchmark.ps1`, `P0-04-performance-baseline.md`).
 - P0-03: threat model, ERD review, health contract, ADR-03–10, TC-P0-03 sign-off checklist.
 - P0-02 integration tests: YARP routing, 503 on unhealthy cluster, WebSocket echo, streaming (`tests/TARA.Poc.IntegrationTests`).

@@ -1,9 +1,23 @@
 <Solution>
+  <Folder Name="/src/DataPlane/">
+    <Project Path="src/DataPlane/TARA.Proxy.Host/TARA.Proxy.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/ControlPlane/">
+    <Project Path="src/ControlPlane/TARA.Domain/TARA.Domain.csproj" />
+    <Project Path="src/ControlPlane/TARA.Application/TARA.Application.csproj" />
+    <Project Path="src/ControlPlane/TARA.Persistence/TARA.Persistence.csproj" />
+    <Project Path="src/ControlPlane/TARA.Management.API/TARA.Management.API.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/TARA.Common/TARA.Common.csproj" />
+    <Project Path="src/Shared/TARA.Contracts/TARA.Contracts.csproj" />
+  </Folder>
   <Folder Name="/poc/">
     <Project Path="poc/TARA.Poc.MockBackend/TARA.Poc.MockBackend.csproj" />
     <Project Path="poc/TARA.Poc.Proxy/TARA.Poc.Proxy.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TARA.UnitTests/TARA.UnitTests.csproj" />
     <Project Path="tests/TARA.Poc.IntegrationTests/TARA.Poc.IntegrationTests.csproj" />
   </Folder>
 </Solution>
