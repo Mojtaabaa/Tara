@@ -16,6 +16,6 @@
 ## Next backlog candidates
 
 - Outlier detection (latency / 5xx rate)
-- Report circuit-open state in health API (proxy → heartbeat)
+- ~~Report circuit-open state in health API (proxy → heartbeat)~~ Done — `CircuitOpen` destination status
 - P2-01 VIP/L4 lab and TC-P2-01
 - mTLS for node role (OpenAPI `NodeMTLS`)

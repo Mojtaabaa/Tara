@@ -19,6 +19,19 @@ public class EnvironmentRuntimeHealthAggregatorTests
     }
 
     [Fact]
+    public void ResolveDestinationAggregate_circuit_open_counts_as_unhealthy()
+    {
+        var items = new[]
+        {
+            new DestinationHealthItemDto("c1", "d1", DestinationRuntimeStatuses.Healthy),
+            new DestinationHealthItemDto("c1", "d2", DestinationRuntimeStatuses.CircuitOpen),
+        };
+
+        var status = EnvironmentRuntimeHealthAggregator.ResolveDestinationAggregateStatus(items);
+        Assert.Equal(RuntimeHealthStatuses.Degraded, status);
+    }
+
+    [Fact]
     public void ResolveDestinationAggregate_partial_unhealthy_returns_degraded()
     {
         var items = new[]

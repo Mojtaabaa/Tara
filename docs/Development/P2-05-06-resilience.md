@@ -33,7 +33,7 @@ Guardrails:
 
 ## Destination probe reporting (health API)
 
-On each heartbeat the proxy node agent attaches YARP destination health (`TaraYarpDestinationHealthCollector`). Management API persists rows in `ops.NodeDestinationHealth` and merges the latest reports into `GET /api/v1/environments/{envId}/health` for online nodes.
+On each heartbeat the proxy node agent attaches YARP destination health (`TaraYarpDestinationHealthCollector`), including **`CircuitOpen`** when the app circuit breaker is open for that destination. Management API persists rows in `ops.NodeDestinationHealth` and merges the latest reports into `GET /api/v1/environments/{envId}/health` for online nodes.
 
 ## Sandbox smoke
 

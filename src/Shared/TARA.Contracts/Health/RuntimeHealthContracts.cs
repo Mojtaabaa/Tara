@@ -15,6 +15,8 @@ public static class DestinationRuntimeStatuses
     public const string Unknown = "Unknown";
     public const string Disabled = "Disabled";
     public const string Draining = "Draining";
+    /// <summary>Application circuit breaker is open; destination is excluded from load balancing.</summary>
+    public const string CircuitOpen = "CircuitOpen";
 }
 
 public sealed record DestinationHealthItemDto(

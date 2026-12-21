@@ -64,6 +64,8 @@ function healthColor(status: string) {
       return 'warning'
     case 'Unhealthy':
       return 'error'
+    case 'CircuitOpen':
+      return 'warning'
     default:
       return 'secondary'
   }
