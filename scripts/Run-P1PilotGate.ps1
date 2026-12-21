@@ -1,0 +1,88 @@
+﻿#Requires -Version 5.1
+<#
+.SYNOPSIS
+    P1-20 pilot gate — runs automated MVP evidence (build, tests, optional smoke).
+#>
+[CmdletBinding()]
+param(
+    [switch] $IncludeSmoke,
+    [switch] $IncludeConsole,
+    [string] $ReportPath
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path $PSScriptRoot -Parent
+$started = Get-Date
+$results = [System.Collections.Generic.List[object]]::new()
+
+function Add-Result {
+    param([string] $Step, [bool] $Passed, [string] $Detail = '')
+    $results.Add([pscustomobject]@{ Step = $Step; Passed = $Passed; Detail = $Detail })
+    $label = if ($Passed) { '[PASS]' } else { '[FAIL]' }
+    Write-Host "$label $Step $Detail"
+    if (-not $Passed) { $script:GateFailed = $true }
+}
+
+$GateFailed = $false
+
+try {
+    Push-Location $Root
+
+    dotnet restore TARA.slnx --locked-mode
+    Add-Result -Step 'dotnet restore --locked-mode' -Passed ($LASTEXITCODE -eq 0)
+    if ($LASTEXITCODE -ne 0) { throw 'restore failed' }
+
+    dotnet build TARA.slnx -c Release --no-restore
+    Add-Result -Step 'dotnet build Release' -Passed ($LASTEXITCODE -eq 0)
+
+    dotnet test TARA.slnx -c Release --no-build --verbosity minimal
+    Add-Result -Step 'dotnet test Release' -Passed ($LASTEXITCODE -eq 0)
+
+    if ($IncludeConsole) {
+        Push-Location (Join-Path $Root 'src\TARA.Console')
+        npm ci
+        npm run build
+        Add-Result -Step 'console npm ci + build' -Passed ($LASTEXITCODE -eq 0)
+        Pop-Location
+    }
+
+    if ($IncludeSmoke) {
+        & (Join-Path $Root 'scripts\Run-P1RoutingSmoke.ps1')
+        Add-Result -Step 'Run-P1RoutingSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P1HealthSmoke.ps1')
+        Add-Result -Step 'Run-P1HealthSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P1BalancingSmoke.ps1')
+        Add-Result -Step 'Run-P1BalancingSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+}
+catch {
+    Add-Result -Step 'gate execution' -Passed $false -Detail $_.Exception.Message
+}
+finally {
+    Pop-Location
+}
+
+$duration = (Get-Date) - $started
+$summary = [pscustomobject]@{
+    Gate       = 'P1-20'
+    StartedUtc = $started.ToUniversalTime().ToString('o')
+    Duration   = $duration.ToString()
+    Overall    = if ($GateFailed) { 'No-Go (automated)' } else { 'Go (automated)' }
+    Steps      = $results
+}
+
+if (-not $ReportPath) {
+    $ReportPath = Join-Path $Root "artifacts\p1-pilot-gate-$(Get-Date -Format 'yyyyMMdd-HHmmss').json"
+}
+
+$reportDir = Split-Path $ReportPath -Parent
+if (-not (Test-Path -LiteralPath $reportDir)) {
+    New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+}
+
+$summary | ConvertTo-Json -Depth 5 | Set-Content -Path $ReportPath -Encoding UTF8
+Write-Host "`nReport: $ReportPath"
+Write-Host "Overall: $($summary.Overall)"
+
+if ($GateFailed) { exit 1 }
+exit 0

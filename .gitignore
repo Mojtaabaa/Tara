@@ -24,6 +24,10 @@ TestResults/
 *.log
 logs/
 
+## Gate reports (keep folder)
+artifacts/*
+!artifacts/.gitkeep
+
 ## Local config
 appsettings.*.local.json
 .env
