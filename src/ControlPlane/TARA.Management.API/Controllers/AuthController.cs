@@ -3,13 +3,18 @@ using Microsoft.AspNetCore.Mvc;
 using TARA.Contracts;
 using TARA.Contracts.Auth;
 using TARA.Management.API.Security;
+using TARA.Persistence.Nodes;
 
 namespace TARA.Management.API.Controllers;
 
 [ApiController]
 [AllowAnonymous]
 [Route($"{ApiRoutes.ManagementApiBase}/auth")]
-public sealed class AuthController(DevAuthUserStore users, JwtTokenService tokens) : ControllerBase
+public sealed class AuthController(
+    DevAuthUserStore users,
+    DevAuthNodeStore nodes,
+    JwtTokenService tokens,
+    ProxyNodeSyncService nodeSync) : ControllerBase
 {
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -24,5 +29,29 @@ public sealed class AuthController(DevAuthUserStore users, JwtTokenService token
 
         var (token, expiresIn) = tokens.CreateToken(user.Username, user.DisplayName, user.Role);
         return Ok(new LoginResponse(token, "Bearer", expiresIn, user.Role, user.DisplayName));
+    }
+
+    [HttpPost("node-login")]
+    [ProducesResponseType(typeof(NodeLoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<NodeLoginResponse>> NodeLogin(
+        [FromBody] NodeLoginRequest request,
+        CancellationToken cancellationToken)
+    {
+        var credential = nodes.Validate(request.NodeId, request.ApiKey);
+        if (credential is null)
+        {
+            return Unauthorized(new { title = "Invalid node credentials." });
+        }
+
+        var identity = await nodeSync.GetNodeIdentityAsync(request.NodeId, cancellationToken);
+        if (identity is null)
+        {
+            return Unauthorized(new { title = "Node is not registered or is disabled." });
+        }
+
+        var (name, environmentId) = identity.Value;
+        var (token, expiresIn) = tokens.CreateNodeToken(request.NodeId, name, environmentId);
+        return Ok(new NodeLoginResponse(token, "Bearer", expiresIn, request.NodeId, environmentId));
     }
 }

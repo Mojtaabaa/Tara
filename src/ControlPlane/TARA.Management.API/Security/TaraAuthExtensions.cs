@@ -15,7 +15,10 @@ public static class TaraAuthExtensions
             ?? "dev-only-signing-key-change-in-production-min-32-chars!!";
 
         services.AddSingleton<DevAuthUserStore>();
+        services.AddSingleton<DevAuthNodeStore>();
         services.AddSingleton<JwtTokenService>();
+        services.AddHttpContextAccessor();
+        services.AddSingleton<IAuthorizationHandler, NodeSelfAuthorizationHandler>();
 
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -26,7 +29,11 @@ public static class TaraAuthExtensions
                     ValidateIssuer = true,
                     ValidIssuer = section["Issuer"] ?? "TARA",
                     ValidateAudience = true,
-                    ValidAudience = section["Audience"] ?? "TARA.Console",
+                    ValidAudiences =
+                    [
+                        section["Audience"] ?? "TARA.Console",
+                        section["NodeAudience"] ?? "TARA.Node",
+                    ],
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
                     ValidateLifetime = true,
@@ -43,6 +50,12 @@ public static class TaraAuthExtensions
             options.AddPolicy(
                 TaraPolicies.Admin,
                 policy => policy.RequireRole(TaraRoles.Admin));
+
+            options.AddPolicy(
+                TaraPolicies.Node,
+                policy => policy
+                    .RequireRole(TaraRoles.Node)
+                    .AddRequirements(new NodeSelfRequirement()));
         });
 
         return services;

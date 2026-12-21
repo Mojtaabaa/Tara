@@ -4,10 +4,12 @@ public static class TaraRoles
 {
     public const string Admin = "Admin";
     public const string Viewer = "Viewer";
+    public const string Node = "Node";
 }
 
 public static class TaraPolicies
 {
     public const string Viewer = "TaraViewer";
     public const string Admin = "TaraAdmin";
+    public const string Node = "TaraNode";
 }

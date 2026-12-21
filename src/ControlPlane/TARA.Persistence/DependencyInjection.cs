@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TARA.Application.Abstractions;
+using TARA.Persistence.Nodes;
 using TARA.Persistence.Snapshots;
 using TARA.Persistence.Stores;
 
@@ -26,6 +27,7 @@ public static class DependencyInjection
         }
 
         services.AddScoped<IClusterStore, ClusterStore>();
+        services.AddScoped<ProxyNodeSyncService>();
         services.AddScoped<SnapshotPublishService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
 

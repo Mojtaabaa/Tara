@@ -447,6 +447,15 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "tara.application": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.0, )",
+          "TARA.Common": "[1.0.0, )",
+          "TARA.Contracts": "[1.0.0, )",
+          "TARA.Domain": "[1.0.0, )"
+        }
+      },
       "tara.balancing": {
         "type": "Project",
         "dependencies": {
@@ -464,10 +473,20 @@
       "tara.contracts": {
         "type": "Project"
       },
+      "tara.domain": {
+        "type": "Project"
+      },
       "tara.health": {
         "type": "Project",
         "dependencies": {
           "Yarp.ReverseProxy": "[2.3.0, )"
+        }
+      },
+      "tara.node.agent": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Application": "[1.0.0, )",
+          "TARA.Contracts": "[1.0.0, )"
         }
       },
       "tara.proxy.host": {
@@ -478,6 +497,7 @@
           "TARA.Balancing": "[1.0.0, )",
           "TARA.Common": "[1.0.0, )",
           "TARA.Health": "[1.0.0, )",
+          "TARA.Node.Agent": "[1.0.0, )",
           "TARA.Runtime.Configuration": "[1.0.0, )",
           "TARA.Telemetry": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
@@ -486,12 +506,6 @@
       "tara.runtime.configuration": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "[10.0.0, )",
-          "Microsoft.Extensions.Configuration.Json": "[10.0.0, )",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.0, )",
-          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "[10.0.0, )",
-          "Microsoft.Extensions.Hosting.Abstractions": "[10.0.0, )",
-          "Microsoft.Extensions.Logging.Abstractions": "[10.0.0, )",
           "TARA.Common": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
@@ -564,12 +578,6 @@
         "requested": "[10.0.0, )",
         "resolved": "10.0.0",
         "contentHash": "L3AdmZ1WOK4XXT5YFPEwyt0ep6l8lGIPs7F5OOBZc77Zqeo01Of7XXICy47628sdVl0v/owxYJTe86DTgFwKCA=="
-      },
-      "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": {
-        "type": "CentralTransitive",
-        "requested": "[10.0.0, )",
-        "resolved": "10.0.0",
-        "contentHash": "jAhZbzDa117otUBMuQQ6JzSfuDbBBrfOs5jw5l7l9hKpzt+LjYKVjSauXG2yV9u7BqUSLUtKLwcerDQDeQ+0Xw=="
       },
       "Microsoft.Extensions.Hosting.Abstractions": {
         "type": "CentralTransitive",

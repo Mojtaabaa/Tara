@@ -203,6 +203,67 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("EnvironmentStates", "config");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>
+                {
+                    b.Property<Guid>("NodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AppliedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("NodeId", "VersionNumber");
+
+                    b.ToTable("NodeConfigurationStates", "ops");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LastSeenUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ReportedAppliedVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReportedState")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ProxyNodes", "ops");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.RouteRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -274,6 +335,28 @@ namespace TARA.Persistence.Migrations
                     b.Navigation("Environment");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.ProxyNodeRecord", "Node")
+                        .WithMany("ConfigurationStates")
+                        .HasForeignKey("NodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Node");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.RouteRecord", b =>
                 {
                     b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
@@ -295,6 +378,11 @@ namespace TARA.Persistence.Migrations
                     b.Navigation("Clusters");
 
                     b.Navigation("Routes");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
+                {
+                    b.Navigation("ConfigurationStates");
                 });
 #pragma warning restore 612, 618
         }

@@ -3,6 +3,7 @@ using TARA.Balancing;
 using TARA.Common.Sandbox;
 using TARA.Health;
 using TARA.Runtime.Configuration;
+using TARA.Node.Agent;
 using TARA.Telemetry;
 
 Log.Logger = new LoggerConfiguration()
@@ -17,6 +18,8 @@ builder.Host
     .UseWindowsService(options => options.ServiceName = "TARA.Proxy");
 
 builder.Services.AddTaraTelemetry(builder.Configuration, "TARA.Proxy");
+builder.Services.AddTaraGracefulShutdownDrain();
+builder.Services.AddTaraNodeAgent(builder.Configuration);
 builder.Services
     .AddHealthChecks()
     .AddTaraLkgReadiness(builder.Environment);

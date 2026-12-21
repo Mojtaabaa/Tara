@@ -12,6 +12,8 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<ConfigurationVersionRecord> ConfigurationVersions => Set<ConfigurationVersionRecord>();
     public DbSet<EnvironmentStateRecord> EnvironmentStates => Set<EnvironmentStateRecord>();
     public DbSet<AuditLogRecord> AuditLogs => Set<AuditLogRecord>();
+    public DbSet<ProxyNodeRecord> ProxyNodes => Set<ProxyNodeRecord>();
+    public DbSet<NodeConfigurationStateRecord> NodeConfigurationStates => Set<NodeConfigurationStateRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,6 +99,31 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.TraceId).HasMaxLength(64);
             b.HasIndex(x => x.AtUtc);
             b.HasIndex(x => x.Actor);
+        });
+
+        modelBuilder.Entity<ProxyNodeRecord>(b =>
+        {
+            b.ToTable("ProxyNodes", "ops");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(64).IsRequired();
+            b.Property(x => x.ReportedState).HasMaxLength(16).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.Name }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NodeConfigurationStateRecord>(b =>
+        {
+            b.ToTable("NodeConfigurationStates", "ops");
+            b.HasKey(x => new { x.NodeId, x.VersionNumber });
+            b.Property(x => x.State).HasMaxLength(16).IsRequired();
+            b.Property(x => x.ErrorCode).HasMaxLength(64);
+            b.HasOne(x => x.Node)
+                .WithMany(x => x.ConfigurationStates)
+                .HasForeignKey(x => x.NodeId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

@@ -22,23 +22,22 @@ public static class TaraRuntimeConfigurationExtensions
                 proxyAppFolderName));
         builder.Services.AddSingleton<IProxyConfigProvider>(sp => sp.GetRequiredService<TaraProxyConfigProvider>());
 
-        if (!environment.IsDevelopment())
-        {
-            builder.Services.AddSingleton<LkgReadinessHealthCheck>();
-        }
-
         return builder;
+    }
+
+    public static IServiceCollection AddTaraGracefulShutdownDrain(this IServiceCollection services)
+    {
+        services.AddSingleton<TaraGracefulDrainState>();
+        services.AddHostedService<TaraGracefulDrainHostedService>();
+        return services;
     }
 
     public static IHealthChecksBuilder AddTaraLkgReadiness(
         this IHealthChecksBuilder builder,
         IHostEnvironment environment)
     {
-        if (!environment.IsDevelopment())
-        {
-            builder.AddCheck<LkgReadinessHealthCheck>("lkg-snapshot", failureStatus: HealthStatus.Unhealthy);
-        }
-
+        builder.Services.AddSingleton<ProxyReadinessHealthCheck>();
+        builder.AddCheck<ProxyReadinessHealthCheck>("proxy-readiness", failureStatus: HealthStatus.Unhealthy);
         return builder;
     }
 }

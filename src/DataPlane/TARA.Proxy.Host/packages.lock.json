@@ -126,6 +126,14 @@
         "resolved": "10.0.0",
         "contentHash": "PaFmFQXX/qL1vl0CfdJUMPMYT8TOEHlcdEiOZtd4LV2rcaS/WDQM4bpECcbRM4BrD+DWkWd/jtb6iPOqAX9TWA=="
       },
+      "tara.application": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Common": "[1.0.0, )",
+          "TARA.Contracts": "[1.0.0, )",
+          "TARA.Domain": "[1.0.0, )"
+        }
+      },
       "tara.balancing": {
         "type": "Project",
         "dependencies": {
@@ -138,10 +146,20 @@
       "tara.contracts": {
         "type": "Project"
       },
+      "tara.domain": {
+        "type": "Project"
+      },
       "tara.health": {
         "type": "Project",
         "dependencies": {
           "Yarp.ReverseProxy": "[2.3.0, )"
+        }
+      },
+      "tara.node.agent": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Application": "[1.0.0, )",
+          "TARA.Contracts": "[1.0.0, )"
         }
       },
       "tara.runtime.configuration": {
