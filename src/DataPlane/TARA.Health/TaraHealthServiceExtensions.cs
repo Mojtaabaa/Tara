@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TARA.Health.CircuitBreaker;
+using TARA.Health.ProbeReporting;
 using TARA.Health.Resilience;
+using TARA.Contracts.Nodes;
 using Yarp.ReverseProxy;
 using Yarp.ReverseProxy.Health;
 
@@ -14,6 +17,9 @@ public static class TaraHealthServiceExtensions
     {
         builder.Services.AddSingleton<TaraDestinationCircuitRegistry>();
         builder.Services.AddSingleton<IAvailableDestinationsPolicy, TaraHealthyOnlyDestinationsPolicy>();
+        builder.Services.AddSingleton<TaraYarpDestinationHealthCollector>();
+        builder.Services.RemoveAll<INodeDestinationProbeProvider>();
+        builder.Services.AddSingleton<INodeDestinationProbeProvider, TaraYarpNodeDestinationProbeProvider>();
         return builder;
     }
 
@@ -22,13 +28,15 @@ public static class TaraHealthServiceExtensions
         IConfiguration configuration)
     {
         services.Configure<TaraCircuitBreakerOptions>(configuration.GetSection(TaraCircuitBreakerOptions.SectionName));
+        services.Configure<TaraSafeRetryOptions>(configuration.GetSection(TaraSafeRetryOptions.SectionName));
         return services;
     }
 
-    public static IApplicationBuilder UseTaraProxyResilience(this IApplicationBuilder app)
+    public static IReverseProxyApplicationBuilder UseTaraProxyResilience(this IReverseProxyApplicationBuilder pipeline)
     {
-        app.UseMiddleware<TaraNonIdempotentRetryGuardMiddleware>();
-        app.UseMiddleware<TaraCircuitBreakerOutcomeMiddleware>();
-        return app;
+        pipeline.UseMiddleware<TaraNonIdempotentRetryGuardMiddleware>();
+        pipeline.UseMiddleware<TaraSafeUpstreamRetryMiddleware>();
+        pipeline.UseMiddleware<TaraCircuitBreakerOutcomeMiddleware>();
+        return pipeline;
     }
 }

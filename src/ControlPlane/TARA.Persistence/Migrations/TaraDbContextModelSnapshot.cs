@@ -228,6 +228,34 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("NodeConfigurationStates", "ops");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.NodeDestinationHealthRecord", b =>
+                {
+                    b.Property<Guid>("NodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClusterId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("DestinationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ObservedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("NodeId", "ClusterId", "DestinationId");
+
+                    b.HasIndex("ClusterId", "DestinationId");
+
+                    b.ToTable("NodeDestinationHealth", "ops");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -339,6 +367,17 @@ namespace TARA.Persistence.Migrations
                 {
                     b.HasOne("TARA.Persistence.Entities.ProxyNodeRecord", "Node")
                         .WithMany("ConfigurationStates")
+                        .HasForeignKey("NodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Node");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.NodeDestinationHealthRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.ProxyNodeRecord", "Node")
+                        .WithMany()
                         .HasForeignKey("NodeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

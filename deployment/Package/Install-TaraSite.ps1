@@ -42,7 +42,89 @@ if (-not $InstallRoot) {
 . (Join-Path $PackageRoot 'deployment\WindowsService\TaraWindowsService.Common.ps1')
 Assert-TaraAdministrator
 
-Write-Host "TARA site install -> $InstallRoot"
+function Test-TaraPathsEqual {
+    param([string] $Left, [string] $Right)
+    if ([string]::IsNullOrWhiteSpace($Left) -or [string]::IsNullOrWhiteSpace($Right)) {
+        return $false
+    }
+
+    try {
+        $leftPath = (Resolve-Path -LiteralPath $Left).Path.TrimEnd('\')
+        $rightPath = (Resolve-Path -LiteralPath $Right).Path.TrimEnd('\')
+        return [string]::Equals($leftPath, $rightPath, [StringComparison]::OrdinalIgnoreCase)
+    }
+    catch {
+        return [string]::Equals(
+            $Left.TrimEnd('\'),
+            $Right.TrimEnd('\'),
+            [StringComparison]::OrdinalIgnoreCase)
+    }
+}
+
+function Assert-TaraSitePackagePayload {
+    param(
+        [string] $Root,
+        [object] $Settings,
+        [bool] $NeedManagementApi
+    )
+
+    $required = @(
+        $Settings.ProxyFolderName
+        'sandbox'
+        'deployment\WindowsService'
+        'tara.package.manifest.json'
+    )
+    if ($NeedManagementApi) {
+        $required += $Settings.ManagementFolderName
+    }
+
+    $missing = @()
+    foreach ($name in $required) {
+        $path = Join-Path $Root $name
+        if (-not (Test-Path -LiteralPath $path)) {
+            $missing += $name
+        }
+    }
+
+    if ($missing.Count -eq 0) {
+        return
+    }
+
+    throw @"
+Site package under '$Root' is incomplete.
+Missing: $($missing -join ', ')
+
+Build the offline package on a dev machine (with .NET 10 SDK):
+  deployment\Package\Build-TaraSiteInstallPackage.ps1 -Version 0.1.1
+
+Copy the ZIP to the server, expand to a folder such as C:\TaraSetup\TARA-Site-Install-v...,
+run Install-TaraSite.ps1 from THAT folder (not from an empty C:\inetpub\Tara).
+
+Example:
+  cd C:\TaraSetup\TARA-Site-Install-v0.1.1-*
+  .\Install-TaraSite.ps1 -InstallRoot 'C:\inetpub\Tara' -IncludeManagementApi -ConfigureIis -IisHostName 'tara.viannacloud.ir'
+
+If binaries are already under the install root, use Update-TaraProxyService.ps1 instead of re-running a full site install.
+"@
+}
+
+$installInPlace = Test-TaraPathsEqual -Left $PackageRoot -Right $InstallRoot
+if ($installInPlace) {
+    Write-Warning @"
+PackageRoot and InstallRoot are the same directory ('$InstallRoot').
+Full payload copy is skipped (deleting the folder would remove the source).
+
+Use a separate extracted package folder as PackageRoot, or run deployment\WindowsService\Update-TaraProxyService.ps1 for in-place upgrades.
+"@
+    Assert-TaraSitePackagePayload -Root $InstallRoot -Settings $settings -NeedManagementApi:([bool]$IncludeManagementApi)
+}
+else {
+    Assert-TaraSitePackagePayload -Root $PackageRoot -Settings $settings -NeedManagementApi:([bool]$IncludeManagementApi)
+}
+
+Write-Host "TARA site install"
+Write-Host "  Package: $($PackageRoot | Resolve-Path)"
+Write-Host "  Target:  $InstallRoot"
 New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
 
 $payloadItems = @(
@@ -61,11 +143,23 @@ $payloadItems = @(
 
 foreach ($item in $payloadItems) {
     $source = Join-Path $PackageRoot $item
-    if (-not (Test-Path -LiteralPath $source)) {
+    $target = Join-Path $InstallRoot $item
+
+    if ($installInPlace) {
+        if (Test-Path -LiteralPath $target) {
+            Write-Host "In-place: keeping '$item'."
+        }
+        else {
+            Write-Warning "In-place: '$item' is missing under install root."
+        }
+
         continue
     }
 
-    $target = Join-Path $InstallRoot $item
+    if (-not (Test-Path -LiteralPath $source)) {
+        Write-Warning "Skipping '$item' — not present in package at '$source'."
+        continue
+    }
     if ($item -eq 'sandbox' -and (Test-Path -LiteralPath (Join-Path $target 'TARA.Proxy.Host\appsettings.json'))) {
         Write-Host "Preserving existing sandbox at '$target'."
         continue

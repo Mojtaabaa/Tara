@@ -37,6 +37,12 @@ const headers = computed(() => ([
   { title: t('nodes.lastSeen'), key: 'lastSeenUtc' },
 ]))
 
+const destinationHeaders = computed(() => ([
+  { title: t('nodes.destinationCluster'), key: 'clusterId' },
+  { title: t('nodes.destinationId'), key: 'destinationId' },
+  { title: t('nodes.destinationStatus'), key: 'status' },
+]))
+
 function stateColor(state: string) {
   switch (state) {
     case 'Online':
@@ -153,19 +159,31 @@ onMounted(load)
           </VCardText>
         </VCard>
       </VCol>
-      <VCol cols="12" md="8">
-        <VCard>
-          <VCardText>
-            <div class="text-body-2 text-medium-emphasis mb-2">
-              {{ t('nodes.destinationInventory') }}
-            </div>
-            <div class="text-caption">
-              {{ t('nodes.destinationHint') }}: {{ health.destinations.length }}
-            </div>
-          </VCardText>
-        </VCard>
-      </VCol>
     </VRow>
+
+    <VCard v-if="health" class="mb-4">
+      <VCardText>
+        <div class="text-body-2 text-medium-emphasis mb-2">
+          {{ t('nodes.destinationInventory') }}
+        </div>
+        <div class="text-caption text-medium-emphasis mb-3">
+          {{ t('nodes.destinationHint') }}
+        </div>
+        <VDataTable
+          :headers="destinationHeaders"
+          :items="health.destinations"
+          density="compact"
+          item-value="destinationId"
+          class="text-no-wrap"
+        >
+          <template #item.status="{ item }">
+            <VChip :color="healthColor(item.status)" size="small" label>
+              {{ item.status }}
+            </VChip>
+          </template>
+        </VDataTable>
+      </VCardText>
+    </VCard>
 
     <VDataTable
       :headers="headers"

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using TARA.Application.Configuration;
 using TARA.Contracts.Configuration;
+using TARA.Contracts.Health;
 using TARA.Contracts.Nodes;
 using TARA.Persistence.Entities;
 
@@ -71,9 +72,45 @@ public sealed class ProxyNodeSyncService(
         var node = await db.ProxyNodes.FirstOrDefaultAsync(n => n.Id == nodeId && n.Enabled, cancellationToken)
             ?? throw new KeyNotFoundException($"Node '{nodeId}' was not found.");
 
-        node.LastSeenUtc = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
+        node.LastSeenUtc = now;
         node.ReportedAppliedVersion = request.AppliedVersion;
         node.ReportedState = NormalizeHeartbeatState(request.State);
+
+        if (request.Destinations is { Count: > 0 } destinations)
+        {
+            foreach (var destination in destinations)
+            {
+                var clusterId = destination.ClusterId.Trim();
+                var destinationId = destination.DestinationId.Trim();
+                if (clusterId.Length == 0 || destinationId.Length == 0)
+                {
+                    continue;
+                }
+
+                var status = NormalizeProbeStatus(destination.Status);
+                var row = await db.NodeDestinationHealthRecords.FirstOrDefaultAsync(
+                    r => r.NodeId == nodeId && r.ClusterId == clusterId && r.DestinationId == destinationId,
+                    cancellationToken);
+                if (row is null)
+                {
+                    db.NodeDestinationHealthRecords.Add(new NodeDestinationHealthRecord
+                    {
+                        NodeId = nodeId,
+                        ClusterId = clusterId,
+                        DestinationId = destinationId,
+                        Status = status,
+                        ObservedUtc = now,
+                    });
+                }
+                else
+                {
+                    row.Status = status;
+                    row.ObservedUtc = now;
+                }
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -231,6 +268,15 @@ public sealed class ProxyNodeSyncService(
             NodeAckStates.Failed => NodeAckStates.Failed,
             NodeAckStates.Superseded => NodeAckStates.Superseded,
             _ => NodeAckStates.Failed,
+        };
+
+    private static string NormalizeProbeStatus(string status) =>
+        status switch
+        {
+            DestinationRuntimeStatuses.Healthy => DestinationRuntimeStatuses.Healthy,
+            DestinationRuntimeStatuses.Unhealthy => DestinationRuntimeStatuses.Unhealthy,
+            DestinationRuntimeStatuses.Unknown => DestinationRuntimeStatuses.Unknown,
+            _ => DestinationRuntimeStatuses.Unknown,
         };
 
     private static string FormatEtag(string sha256) => $"\"{sha256}\"";

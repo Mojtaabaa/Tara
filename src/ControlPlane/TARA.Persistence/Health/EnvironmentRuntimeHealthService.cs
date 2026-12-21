@@ -42,12 +42,12 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
         foreach (var node in nodes)
         {
             var presence = ResolvePresence(node);
-            if (presence == NodePresenceStates.Online)
+            if (presence is NodePresenceStates.Online or NodePresenceStates.Degraded)
             {
                 onlineCount++;
             }
 
-            if (presence == NodePresenceStates.Online && activeVersion > 0)
+            if (presence is NodePresenceStates.Online or NodePresenceStates.Degraded && activeVersion > 0)
             {
                 if (node.ReportedAppliedVersion < activeVersion)
                 {
@@ -67,8 +67,23 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
             stale = true;
         }
 
-        var status = ResolveAggregateStatus(nodes.Count, onlineCount, stale);
-        var destinations = await BuildDestinationInventoryAsync(environmentId, cancellationToken);
+        var nodeStatus = ResolveNodeAggregateStatus(nodes.Count, onlineCount, stale);
+        var onlineNodeIds = nodes
+            .Where(n =>
+            {
+                var presence = ResolvePresence(n);
+                return presence is NodePresenceStates.Online or NodePresenceStates.Degraded;
+            })
+            .Select(n => n.Id)
+            .ToHashSet();
+        var destinations = await BuildDestinationInventoryAsync(
+            environmentId,
+            onlineNodeIds,
+            cancellationToken);
+
+        var status = destinations.Count == 0
+            ? nodeStatus
+            : EnvironmentRuntimeHealthAggregator.MergeNodeAndDestinationStatus(nodeStatus, destinations);
 
         return new EnvironmentHealthSummaryDto(
             status,
@@ -77,7 +92,7 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
             destinations);
     }
 
-    private static string ResolveAggregateStatus(int nodeCount, int onlineCount, bool stale)
+    private static string ResolveNodeAggregateStatus(int nodeCount, int onlineCount, bool stale)
     {
         if (nodeCount == 0)
         {
@@ -117,6 +132,7 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
 
     private async Task<IReadOnlyList<DestinationHealthItemDto>> BuildDestinationInventoryAsync(
         Guid environmentId,
+        IReadOnlySet<Guid> onlineNodeIds,
         CancellationToken cancellationToken)
     {
         var clusters = await clusterStore.ListClustersAsync(environmentId, cancellationToken);
@@ -124,6 +140,19 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
         {
             return [];
         }
+
+        var probeCutoff = DateTime.UtcNow - OnlineWindow;
+        var probeReports = onlineNodeIds.Count == 0
+            ? []
+            : await db.NodeDestinationHealthRecords.AsNoTracking()
+                .Where(r => onlineNodeIds.Contains(r.NodeId) && r.ObservedUtc >= probeCutoff)
+                .ToListAsync(cancellationToken);
+
+        var latestProbeByKey = probeReports
+            .GroupBy(r => DestinationProbeKey(r.ClusterId, r.DestinationId))
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(x => x.ObservedUtc).First());
 
         var items = new List<DestinationHealthItemDto>();
         foreach (var cluster in clusters.OrderBy(c => c.Id, StringComparer.Ordinal))
@@ -139,6 +168,10 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
                 {
                     status = DestinationRuntimeStatuses.Draining;
                 }
+                else if (latestProbeByKey.TryGetValue(DestinationProbeKey(cluster.Id, destination.Id), out var report))
+                {
+                    status = NormalizeReportedDestinationStatus(report.Status);
+                }
 
                 items.Add(new DestinationHealthItemDto(cluster.Id, destination.Id, status));
             }
@@ -146,4 +179,16 @@ public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterSt
 
         return items;
     }
+
+    private static string DestinationProbeKey(string clusterId, string destinationId) =>
+        $"{clusterId}\u001f{destinationId}";
+
+    private static string NormalizeReportedDestinationStatus(string status) =>
+        status switch
+        {
+            DestinationRuntimeStatuses.Healthy => DestinationRuntimeStatuses.Healthy,
+            DestinationRuntimeStatuses.Unhealthy => DestinationRuntimeStatuses.Unhealthy,
+            DestinationRuntimeStatuses.Unknown => DestinationRuntimeStatuses.Unknown,
+            _ => DestinationRuntimeStatuses.Unknown,
+        };
 }

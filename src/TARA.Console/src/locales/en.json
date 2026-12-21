@@ -55,7 +55,10 @@
     "runtimeStatus": "Runtime health",
     "stale": "Stale",
     "destinationInventory": "Destination inventory",
-    "destinationHint": "Configured destinations (probe status from proxy in a later increment)"
+    "destinationHint": "Runtime status from proxy heartbeats (YARP probes)",
+    "destinationCluster": "Cluster",
+    "destinationId": "Destination",
+    "destinationStatus": "Status"
   },
   "config": {
     "activeVersion": "Active version",

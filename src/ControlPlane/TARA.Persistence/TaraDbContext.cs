@@ -14,6 +14,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<AuditLogRecord> AuditLogs => Set<AuditLogRecord>();
     public DbSet<ProxyNodeRecord> ProxyNodes => Set<ProxyNodeRecord>();
     public DbSet<NodeConfigurationStateRecord> NodeConfigurationStates => Set<NodeConfigurationStateRecord>();
+    public DbSet<NodeDestinationHealthRecord> NodeDestinationHealthRecords => Set<NodeDestinationHealthRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -122,6 +123,20 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.ErrorCode).HasMaxLength(64);
             b.HasOne(x => x.Node)
                 .WithMany(x => x.ConfigurationStates)
+                .HasForeignKey(x => x.NodeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NodeDestinationHealthRecord>(b =>
+        {
+            b.ToTable("NodeDestinationHealth", "ops");
+            b.HasKey(x => new { x.NodeId, x.ClusterId, x.DestinationId });
+            b.Property(x => x.ClusterId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.DestinationId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(16).IsRequired();
+            b.HasIndex(x => new { x.ClusterId, x.DestinationId });
+            b.HasOne(x => x.Node)
+                .WithMany()
                 .HasForeignKey(x => x.NodeId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

@@ -2,6 +2,7 @@ using Serilog;
 using TARA.Balancing;
 using TARA.Common.Sandbox;
 using TARA.Health;
+using TARA.Health.CircuitBreaker;
 using TARA.Runtime.Configuration;
 using TARA.Node.Agent;
 using TARA.Telemetry;
@@ -44,8 +45,6 @@ app.UseTaraSpoofedForwardedHeaderSanitizer();
 app.UseForwardedHeaders();
 app.UseTaraRequestLimits();
 app.UseTaraCorrelationId();
-app.UseTaraProxyResilience();
-
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
 app.MapTaraMetrics();
@@ -57,7 +56,14 @@ app.MapGet("/", () => Results.Json(new
     sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Proxy.Host"),
 }));
 
-app.MapReverseProxy().WithRequestTimeout("TaraDefault");
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/_debug/circuit/{destinationId}", (string destinationId, TaraDestinationCircuitRegistry registry) =>
+        Results.Json(new { destinationId, open = registry.IsOpen(destinationId) }));
+}
+
+app.MapReverseProxy(proxy => proxy.UseTaraProxyResilience())
+    .WithRequestTimeout("TaraDefault");
 
 app.Run();
 

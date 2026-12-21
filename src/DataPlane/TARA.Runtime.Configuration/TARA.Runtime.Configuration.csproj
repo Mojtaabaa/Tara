@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\TARA.Common\TARA.Common.csproj" />
+    <ProjectReference Include="..\..\Shared\TARA.Contracts\TARA.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

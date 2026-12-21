@@ -14,6 +14,8 @@
 
 ## نصب
 
+**مهم:** `Install-TaraSite.ps1` را از **ریشهٔ پکیج استخراج‌شده** اجرا کنید (جایی که `TARA.Proxy.Host` و `tara.package.manifest.json` کنار هم هستند)، نه از یک پوشهٔ خالی مثل `C:\inetpub\Tara` که فقط اسکریپت دارد. اگر `PackageRoot` و `InstallRoot` یکی باشند، کپی کامل انجام نمی‌شود؛ برای ارتقا از `Update-TaraProxyService.ps1` استفاده کنید.
+
 ```powershell
 Expand-Archive -Path .\TARA-Site-Install-v0.1.0-*.zip -DestinationPath C:\TaraSetup
 cd C:\TaraSetup\TARA-Site-Install-v0.1.0-*
@@ -68,13 +70,28 @@ physical path وب‌سایت را به `{InstallRoot}\TARA.Console` بدهید 
 | Runbook نصب سرویس | `docs\P1-18-installer.md` |
 | Sandbox و آپدیت | `docs\sandbox-configuration.md` |
 | راهنمای فنی HTML | `docs\tara-technical-guide.html` |
+| سند معماری HTML | `docs\tara-architecture.html` |
 
 ## ارتقا
 
-از پکیج جدید:
+پکیج **به‌روزرسانی** (بدون بازنویسی `sandbox`):
 
 ```powershell
-.\deployment\WindowsService\Update-TaraProxyService.ps1 -InstallRoot "C:\inetpub\Tara" -RepoRoot "C:\Path\To\NewPackage"
+# ساخت روی ماشین توسعه:
+.\deployment\Package\Build-TaraSiteUpdatePackage.ps1 -Version 0.1.1
+
+# روی سرور:
+Expand-Archive .\TARA-Site-Update-v0.1.1-*.zip C:\TaraUpdate
+cd C:\TaraUpdate\TARA-Site-Update-v0.1.1-*
+.\Update-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -IncludeManagementApi -UpdateDocs
+```
+
+جزئیات: `README-UPDATE.md` داخل پکیج به‌روزرسانی.
+
+ارتقای دستی فقط پراکسی:
+
+```powershell
+.\deployment\WindowsService\Update-TaraProxyService.ps1 -InstallRoot "C:\inetpub\Tara" -RepoRoot "C:\Path\To\UpdatePackage"
 ```
 
 (`sandbox` حفظ می‌شود.)

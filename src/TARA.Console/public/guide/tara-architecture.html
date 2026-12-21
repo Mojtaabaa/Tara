@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fa-IR" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سند معماری TARA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.003/Vazirmatn-font-face.css" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --fg: #1a1a1a;
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --accent: #0D9488;
+      --muted: #5c5c6f;
+      --border: #e4e6ef;
+      --warn: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fg: #e8e8ef;
+        --bg: #12121a;
+        --card: #1c1c28;
+        --muted: #a8a8b8;
+        --border: #2e2e3d;
+        --warn: #f59e0b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--fg);
+      background: var(--bg);
+      direction: rtl;
+      text-align: right;
+    }
+    .en, [lang="en"] {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    code, pre {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.9em;
+      background: color-mix(in srgb, var(--border) 40%, transparent);
+      border-radius: 6px;
+    }
+    code { padding: 0.1em 0.35em; }
+    pre { padding: 0.75rem 1rem; overflow-x: auto; margin: 0.5rem 0 1rem; }
+    .page { max-width: 58rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.75rem; margin: 0 0 0.5rem; }
+    .subtitle { color: var(--muted); margin: 0; font-size: 0.95rem; }
+    nav.toc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    nav.toc ul { margin: 0; padding-right: 1.25rem; }
+    nav.toc a { color: var(--accent); }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    h2 { font-size: 1.15rem; margin: 0 0 0.75rem; color: var(--accent); }
+    h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+    p { margin: 0 0 0.75rem; }
+    ul, ol { margin: 0 0 0.75rem; padding-right: 1.25rem; }
+    li { margin-bottom: 0.35rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 0.5rem 0 1rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      text-align: right;
+      vertical-align: top;
+    }
+    th { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    .note {
+      border-right: 4px solid var(--accent);
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-radius: 0 8px 8px 0;
+      margin-top: 0.5rem;
+    }
+    .impact-high { color: var(--warn); font-weight: 600; }
+    footer { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
+    .diagram {
+      font-family: Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      direction: ltr;
+      text-align: left;
+      white-space: pre;
+      padding: 1rem;
+      background: color-mix(in srgb, var(--border) 35%, transparent);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>سند معماری <span lang="en" class="en">TARA</span></h1>
+      <p class="subtitle">
+        لایهٔ ۷، تفکیک Control/Data Plane، ارتباطات، و پیامد حذف هر جزء · نسخهٔ هم‌راستا با محصول ۰.۱ (P1–P2)
+      </p>
+      <p class="subtitle">
+        <a href="tara-technical-guide.html">بازگشت به راهنمای فنی</a>
+        · مرجع رسمی: <code>docs/Markdown/03_SAD.md</code>
+      </p>
+    </header>
+
+    <nav class="toc" aria-label="فهرست">
+      <strong>فهرست</strong>
+      <ul>
+        <li><a href="#summary">خلاصه و مدل استقرار</a></li>
+        <li><a href="#layers">لایه‌ها و مرز اعتماد</a></li>
+        <li><a href="#runtime">فرایندها و سرویس‌های اجرایی</a></li>
+        <li><a href="#libraries">کتابخانه‌ها و ماژول‌های داخل‌فرایندی</a></li>
+        <li><a href="#communications">ارتباطات و پروتکل‌ها</a></li>
+        <li><a href="#data-flows">جریان‌های اصلی</a></li>
+        <li><a href="#failure">غیاب یا خرابی هر جزء</a></li>
+        <li><a href="#roadmap">اجزای برنامه‌ریزی‌شده (فازهای بعد)</a></li>
+        <li><a href="#adr">تصمیم‌های معماری (ADR)</a></li>
+      </ul>
+    </nav>
+
+    <section id="summary">
+      <h2>خلاصه و مدل استقرار</h2>
+      <p>
+        <span lang="en" class="en">TARA</span> درگاه معکوس لایهٔ ۷ (Reverse Proxy) با صفحهٔ مدیریت متمرکز است، نه یک انبوه
+        <span lang="en" class="en">microservice</span> مستقل برای هر قابلیت. الگوی غالب:
+        <strong>چند فرایند اجرایی جدا</strong> (پراکسی، API مدیریت، پایگاه داده، UI استاتیک) به‌اضافهٔ
+        <strong>کتابخانه‌های ماژولار داخل همان Solution</strong> که در پراکسی یا API لینک می‌شوند.
+      </p>
+      <table>
+        <thead>
+          <tr><th>فرایند / سرویس</th><th>plane</th><th>نقش خلاصه</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TARA.Proxy.Host</code></td>
+            <td>Data</td>
+            <td>دریافت ترافیک کاربر، <span lang="en" class="en">YARP</span>، سلامت، بالانس، محدودیت‌ها</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Management.API</code></td>
+            <td>Control</td>
+            <td>API مدیریت، انتشار snapshot، RBAC، نودها، audit</td>
+          </tr>
+          <tr>
+            <td><span lang="en" class="en">SQL Server</span> (<code>TARA_DB</code>)</td>
+            <td>Control</td>
+            <td>تنظیمات، نسخه‌ها، نودها، لاگ audit</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Console</code> (استاتیک / <span lang="en" class="en">Vue 3</span>)</td>
+            <td>Control (UI)</td>
+            <td>رابط ادمین؛ فقط با Management API صحبت می‌کند</td>
+          </tr>
+          <tr>
+            <td>Backendهای سازمان (<span lang="en" class="en">IIS</span> / API)</td>
+            <td>خارجی</td>
+            <td>مقصد واقعی درخواست‌های کاربر</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        پراکسی عمداً <strong>بدون اتصال مستقیم به SQL</strong> روی مسیر hot path است (ADR-02، ADR-03).
+        پس از راه‌اندازی، تنظیمات از فایل‌های <code>sandbox</code> و در فاز P2 از snapshot/LKG توزیع‌شده بارگذاری می‌شود.
+      </div>
+    </section>
+
+    <section id="layers">
+      <h2>لایه‌ها و مرز اعتماد</h2>
+      <div class="diagram">                    [ Internet / کاربران ]
+                              |
+                              v
+              +-----------------------------------+
+              |  VIP / L4 (اختیاری، فاز P2)     |
+              +-----------------------------------+
+                              |
+                              v
+    +------------- Data Plane -------------+     شبکه مدیریت (HTTPS)
+    |  TARA.Proxy.Host  (Kestrel + YARP)   |              |
+    |  - route / LB / health / limits      |              v
+    +------------------|------------------+     +----------------------+
+                       |                          | TARA.Management.API  |
+                       |  upstream HTTP(S)          | + EF / publish       |
+                       v                          +----------|-----------+
+            [ LMS / TMS / API های سازمان ]                    |
+                                                              v
+                                                    [ SQL Server TARA_DB ]
+                                                              ^
+                                                              |
+                                                    [ TARA.Console UI ]
+</div>
+      <ul>
+        <li><strong>مرز عمومی:</strong> فقط پراکسی (و در صورت نیاز VIP) در برابر اینترنت یا کلاینت‌های برنامه.</li>
+        <li><strong>مرز مدیریتی:</strong> Console و Management API از شبکهٔ ادمین یا VPN؛ نه از مسیر کاربر نهایی.</li>
+        <li><strong>مرز دادهٔ کنترل:</strong> SQL فقط برای Control Plane؛ پراکسی به DB وابسته نیست.</li>
+      </ul>
+    </section>
+
+    <section id="runtime">
+      <h2>فرایندها و سرویس‌های اجرایی</h2>
+
+      <h3><code>TARA.Proxy.Host</code> (Data Plane)</h3>
+      <p>
+        سرویس ویندوز <code>TARA.Proxy</code>. هر درخواست: تطبیق مسیر → اعمال امنیت و محدودیت →
+        affinity → فیلتر سلامت و circuit → انتخاب مقصد → فوروارد به upstream.
+        endpointهای <code>/health/live</code> و <code>/health/ready</code> برای مانیتورینگ و drain هنگام shutdown.
+      </p>
+      <p>
+        <strong>تعامل:</strong> به Backendها وصل می‌شود؛ اختیاریاً
+        <span lang="en" class="en">Node Agent</span> برای heartbeat و دریافت snapshot از Management API.
+        Telemetry (در صورت پیکربندی) به collector می‌رود.
+      </p>
+
+      <h3><code>TARA.Management.API</code> (Control Plane)</h3>
+      <p>
+        <span lang="en" class="en">Modular Monolith</span> HTTP: محیط‌ها، کلاسترها، مسیرها، انتشار نسخهٔ پیکربندی،
+        کاربران/RBAC، audit، سلامت runtime محیط، API نود (ثبت، snapshot، heartbeat، ACK).
+      </p>
+      <p><strong>تعامل:</strong> Console و نودهای پراکسی کلاینت این API هستند؛ Persistence تنها از اینجا به SQL می‌رود.</p>
+
+      <h3>کنسول <code>TARA.Console</code></h3>
+      <p>
+        اپ تک‌صفحه‌ای؛ در production معمولاً پشت <span lang="en" class="en">IIS</span> یا CDN داخلی سرو می‌شود.
+        JWT یا session ادمین را نگه می‌دارد و عملیات CRUD/publish را از API می‌گیرد.
+      </p>
+
+      <h3><span lang="en" class="en">SQL Server</span></h3>
+      <p>منبع حقیقت برای مدل پیکربندی، نسخه‌های immutable، وضعیت نودها و ردیاب audit — خارج از executableها.</p>
+    </section>
+
+    <section id="libraries">
+      <h2>کتابخانه‌ها و ماژول‌های داخل‌فرایندی</h2>
+      <p>این اسمblyها به‌تنهایی سرویس جدا نیستند؛ رفتار پراکسی و API را تشکیل می‌دهند:</p>
+      <table>
+        <thead>
+          <tr><th>پروژه</th><th>محل</th><th>مسئولیت</th><th>کمک به سایر بخش‌ها</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TARA.Runtime.Configuration</code></td>
+            <td>Data</td>
+            <td><code>IProxyConfigProvider</code>، LKG، readiness بدون snapshot</td>
+            <td>به پراکسی اجازه reload بدون SQL می‌دهد؛ از API snapshot می‌گیرد (via فایل LKG)</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Health</code></td>
+            <td>Data</td>
+            <td>probe، سیاست مقصد سالم، circuit breaker، retry ایمن</td>
+            <td>از ارسال ترافیک به مقصد خراب جلوگیری می‌کند؛ گزارش probe به API (P2)</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Balancing</code></td>
+            <td>Data</td>
+            <td>سیاست‌های LB سفارشی (مثلاً WRR)</td>
+            <td>توزیع بار روی destinationها</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Node.Agent</code></td>
+            <td>Data</td>
+            <td>heartbeat، pull snapshot، ACK</td>
+            <td>همگام‌سازی پیکربندی مرکزی با هر نود پراکسی</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Application</code> / <code>TARA.Domain</code></td>
+            <td>Control</td>
+            <td>use case و قواعد دامنه</td>
+            <td>منطق مشترک API؛ جداسازی از HTTP و EF</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Persistence</code></td>
+            <td>Control</td>
+            <td>EF Core، migration، query</td>
+            <td>ذخیرهٔ پایدار برای API و Console</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Telemetry</code></td>
+            <td>Observability</td>
+            <td>OpenTelemetry، متریک</td>
+            <td>دید عملیاتی بدون مسدود کردن request path</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Contracts</code> / <code>TARA.Common</code></td>
+            <td>Shared</td>
+            <td>DTO و ابزار sandbox</td>
+            <td>قرارداد بین Agent، API و تست‌ها</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="communications">
+      <h2>ارتباطات و پروتکل‌ها</h2>
+      <table>
+        <thead>
+          <tr><th>از → به</th><th>پروتکل</th><th>محتوا / هدف</th><th>وابستگی زمانی</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>کاربر → پراکسی</td>
+            <td>HTTPS (443) / HTTP داخلی</td>
+            <td>API، WebSocket، استریم</td>
+            <td>هم‌زمان (sync)</td>
+          </tr>
+          <tr>
+            <td>پراکسی → Backend</td>
+            <td>HTTP(S)</td>
+            <td>فوروارد درخواست</td>
+            <td>sync؛ timeout و circuit محدودکننده</td>
+          </tr>
+          <tr>
+            <td>Console → Management API</td>
+            <td>HTTPS + JWT</td>
+            <td>CRUD، publish، health خلاصه</td>
+            <td>sync</td>
+          </tr>
+          <tr>
+            <td>Node (Agent) → Management API</td>
+            <td>HTTPS (+ mTLS هدف P2)</td>
+            <td>login، snapshot، heartbeat، ACK</td>
+            <td>poll دوره‌ای؛ eventual consistency</td>
+          </tr>
+          <tr>
+            <td>Management API → SQL</td>
+            <td>TDS (1433)</td>
+            <td>تراکنش تنظیمات و audit</td>
+            <td>sync</td>
+          </tr>
+          <tr>
+            <td>پراکسی → OTel Collector</td>
+            <td>gRPC/HTTP (4317/4318)</td>
+            <td>trace/metric</td>
+            <td>async اختیاری</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        رویدادهای یکپارچه‌سازی با <span lang="en" class="en">RASA</span>/<span lang="en" class="en">RabbitMQ</span>
+        (فاز P3) عمداً <strong>خارج از hot path</strong> در نظر گرفته شده‌اند (ADR-07).
+      </p>
+    </section>
+
+    <section id="data-flows">
+      <h2>جریان‌های اصلی</h2>
+
+      <h3>۱) درخواست کاربر (Data path)</h3>
+      <ol>
+        <li>کلاینت به VIP یا مستقیماً به پراکسی وصل می‌شود.</li>
+        <li><span lang="en" class="en">YARP</span> route را match می‌کند و cluster/destination را انتخاب می‌کند.</li>
+        <li>سلامت، drain، circuit و retry ایمن (در صورت فعال بودن) اعمال می‌شود.</li>
+        <li>درخواست به مقصد سازمان فوروارد و پاسخ برگردانده می‌شود.</li>
+      </ol>
+
+      <h3>۲) انتشار پیکربندی (Control → Data)</h3>
+      <ol>
+        <li>ادمین در Console تغییر را draft و publish می‌کند.</li>
+        <li>API snapshot immutable + audit را در SQL می‌نویسد.</li>
+        <li>هر نود پراکسی (Agent) snapshot را با ETag می‌کشد، LKG محلی را به‌روز می‌کند، ACK می‌فرستد.</li>
+        <li><code>TaraProxyConfigProvider</code> reload می‌کند؛ ترافیک با نسخهٔ جدید eventually هم‌خوان می‌شود.</li>
+      </ol>
+
+      <h3>۳) مشاهده سلامت runtime (Data → Control → UI)</h3>
+      <ol>
+        <li>نودها heartbeat و (P2) وضعیت probe مقصدها را گزارش می‌کنند.</li>
+        <li>API وضعیت تجمیعی محیط را در <code>GET .../health</code> برمی‌گرداند.</li>
+        <li>Console برای اپراتور نمایش می‌دهد.</li>
+      </ol>
+    </section>
+
+    <section id="failure">
+      <h2>غیاب یا خرابی هر جزء — چه می‌شود؟</h2>
+      <p>
+        جدول زیر رفتار <strong>معمول production</strong> را خلاصه می‌کند. جزئیات drain، LKG و strict health
+        در ADR-04، ADR-05 و راهنمای نصب آمده است.
+      </p>
+      <table>
+        <thead>
+          <tr><th>جزء</th><th>اگر در دسترس نباشد</th><th>اثر روی کاربر نهایی</th><th>اثر روی مدیریت</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TARA.Proxy.Host</code> (یک نود)</td>
+            <td>فرایند متوقف یا unreachable</td>
+            <td class="impact-high">درخواست‌ها ۵xx/قطع؛ در HA چندنوده VIP به نود سالم هدایت می‌شود</td>
+            <td>تغییر پیکربندی روی آن نود اعمال نمی‌شود تا برگشت</td>
+          </tr>
+          <tr>
+            <td>همهٔ نودهای پراکسی</td>
+            <td>خروج کامل Data Plane</td>
+            <td class="impact-high">قطع کامل دسترسی به سرویس‌های پشت TARA</td>
+            <td>Console/API ممکن است زنده باشد ولی ترافیک عبور نمی‌کند</td>
+          </tr>
+          <tr>
+            <td>Backend مقصد (مثلاً LMS)</td>
+            <td>upstream down</td>
+            <td class="impact-high">۵۰۳/۵۰۲ پس از probe/circuit؛ سایر مقصدها در cluster سالم ممکن است کار کنند</td>
+            <td>در health runtime به‌عنوان Unhealthy دیده می‌شود</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Management.API</code></td>
+            <td>API down</td>
+            <td>معمولاً <strong>بدون اثر فوری</strong> اگر LKG/sandbox روی پراکسی معتبر باشد</td>
+            <td class="impact-high">Console و publish/CRUD از کار می‌افتد؛ heartbeat نودها fail</td>
+          </tr>
+          <tr>
+            <td><span lang="en" class="en">SQL Server</span></td>
+            <td>DB unreachable</td>
+            <td>ترافیک با <strong>LKG آخرین snapshot</strong> ممکن است ادامه یابد</td>
+            <td class="impact-high">API غیرقابل استفاده؛ audit/publish متوقف</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Console</code></td>
+            <td>UI در دسترس نیست</td>
+            <td>بی‌اثر</td>
+            <td>مدیریت فقط از طریق API مستقیم یا موقت</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Node.Agent</code> (غیرفعال یا خراب)</td>
+            <td>بدون sync مرکزی</td>
+            <td>پراکسی با آخرین LKG یا فایل sandbox کار می‌کند؛ پیکربندی جدید مرکزی اعمال نمی‌شود</td>
+            <td>نود stale در پنل؛ health ممکن است ناقص باشد</td>
+          </tr>
+          <tr>
+            <td>snapshot / LKG نامعتبر در startup</td>
+            <td>فایل خراب یا نبود نسخه</td>
+            <td class="impact-high"><code>/health/ready</code> ناسالم؛ ترافیک production نباید هدایت شود</td>
+            <td>نیاز به publish یا بازگردانی LKG</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Telemetry</code> / Collector</td>
+            <td>collector down</td>
+            <td>بی‌اثر روی relay</td>
+            <td>از دست رفتن متریک/trace تا رفع مشکل</td>
+          </tr>
+          <tr>
+            <td>VIP/L4 (فاز P2)</td>
+            <td>تک نقطهٔ ورود از کار افتاده</td>
+            <td class="impact-high">قطع ورود حتی اگر پراکسی‌ها سالم باشند</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        طراحی عمدی: <strong>قطع Control Plane نباید بلافاصله Data Plane را خاموش کند</strong>،
+        اما <strong>راه‌اندازی پراکسی بدون پیکربندی معتبر نباید ترافیک بپذیرد</strong> (readiness 503).
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <h2>اجزای برنامه‌ریزی‌شده (فازهای بعد)</h2>
+      <p>در مخزن هنوز پیاده نشده‌اند؛ در SAD و WBS آمده‌اند:</p>
+      <ul>
+        <li><code>TARA.Integration</code> / رویداد به <span lang="en" class="en">RabbitMQ</span> و <span lang="en" class="en">RASA</span> (P3)</li>
+        <li><code>TARA.TrafficControl</code> + <span lang="en" class="en">Redis</span> برای quota (P3)</li>
+        <li><code>TARA.Cluster</code> / CLI برای HA و reconcile (P2+)</li>
+        <li><code>TARA.Intelligence</code> / MCP فقط روی Control Plane (P5، ADR-10)</li>
+      </ul>
+      <p>غیاب این اجزا در نسخهٔ فعلی روی relay پایه‌ای اثری ندارد.</p>
+    </section>
+
+    <section id="adr">
+      <h2>تصمیم‌های معماری (ADR)</h2>
+      <ul>
+        <li>ADR-01 — <span lang="en" class="en">YARP</span> به‌جای proxy سفارشی</li>
+        <li>ADR-02 — تفکیک Control / Data Plane</li>
+        <li>ADR-03 — SQL فقط در Control Plane</li>
+        <li>ADR-04 — snapshot immutable و LKG</li>
+        <li>ADR-05 — strict health و 503</li>
+        <li>ADR-06 — Windows Service و VIP خارجی</li>
+        <li>ADR-08 — عدم retry خودکار روی غیر idempotent</li>
+        <li>ADR-09 — telemetry تجمیعی</li>
+        <li>ADR-10 — AI فقط Control Plane</li>
+      </ul>
+      <p>متن کامل: <code>docs/ADR/</code></p>
+    </section>
+
+    <footer>
+      سند معماری TARA — ۲۱ آذر ۱۴۰۴ · <a href="tara-technical-guide.html">راهنمای فنی</a>
+    </footer>
+  </div>
+</body>
+</html>

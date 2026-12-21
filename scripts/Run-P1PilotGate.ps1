@@ -6,6 +6,7 @@
 [CmdletBinding()]
 param(
     [switch] $IncludeSmoke,
+    [switch] $IncludeP2Smoke,
     [switch] $IncludeConsole,
     [string] $ReportPath
 )
@@ -59,6 +60,11 @@ try {
         Add-Result -Step 'Run-P1SessionAffinitySmoke' -Passed ($LASTEXITCODE -eq 0)
         & (Join-Path $Root 'scripts\Run-P1WebSocketSmoke.ps1')
         Add-Result -Step 'Run-P1WebSocketSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP2Smoke) {
+        & (Join-Path $Root 'scripts\Run-P2ResilienceSmoke.ps1')
+        Add-Result -Step 'Run-P2ResilienceSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

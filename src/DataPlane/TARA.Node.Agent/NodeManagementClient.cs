@@ -9,7 +9,11 @@ using TARA.Contracts.Routing;
 
 namespace TARA.Node.Agent;
 
-public sealed class NodeManagementClient(HttpClient http, NodeAgentOptions options)
+public sealed class NodeManagementClient(
+    HttpClient http,
+    NodeAgentOptions options,
+    INodeDestinationProbeProvider probeProvider,
+    INodeRuntimePresenceProvider? presenceProvider = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private string? _accessToken;
@@ -47,8 +51,10 @@ public sealed class NodeManagementClient(HttpClient http, NodeAgentOptions optio
     private async Task SendHeartbeatAsync(CancellationToken cancellationToken)
     {
         using var request = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/nodes/{options.NodeId:D}/heartbeat");
+        var destinations = probeProvider.GetDestinationReports();
+        var presence = presenceProvider?.GetReportedPresenceState() ?? NodePresenceStates.Online;
         request.Content = JsonContent.Create(
-            new NodeHeartbeatRequest(LastAppliedVersion, NodePresenceStates.Online),
+            new NodeHeartbeatRequest(LastAppliedVersion, presence, destinations),
             options: JsonOptions);
         var response = await http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();

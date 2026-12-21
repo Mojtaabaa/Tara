@@ -44,6 +44,18 @@ public class Program
             method = ctx.Request.Method,
         }));
 
+        app.MapGet("/api/circuit-fail", () => Results.StatusCode(StatusCodes.Status500InternalServerError));
+
+        app.MapGet("/api/flaky", () =>
+        {
+            if (TryConsumeFlakyFailure())
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            return Results.Ok(new { status = "ok", instanceId });
+        });
+
         app.Map("/ws", async context =>
         {
             if (!context.WebSockets.IsWebSocketRequest)
@@ -88,6 +100,31 @@ public class Program
         app.Run();
     }
 
+    private static int _flakyFailuresRemaining = ParseFlakyFailures();
+
     private static bool IsHealthy() =>
         !string.Equals(Environment.GetEnvironmentVariable("TARA_UNHEALTHY"), "true", StringComparison.OrdinalIgnoreCase);
+
+    private static int ParseFlakyFailures()
+    {
+        var raw = Environment.GetEnvironmentVariable("TARA_FLAKY_FAILS");
+        return int.TryParse(raw, out var value) && value > 0 ? value : 0;
+    }
+
+    private static bool TryConsumeFlakyFailure()
+    {
+        while (true)
+        {
+            var current = Volatile.Read(ref _flakyFailuresRemaining);
+            if (current <= 0)
+            {
+                return false;
+            }
+
+            if (Interlocked.CompareExchange(ref _flakyFailuresRemaining, current - 1, current) == current)
+            {
+                return true;
+            }
+        }
+    }
 }

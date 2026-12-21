@@ -23,6 +23,7 @@ declare module 'vue-router/auto-routes' {
     'clusters': RouteRecordInfo<'clusters', '/clusters', Record<never, never>, Record<never, never>>,
     'configuration': RouteRecordInfo<'configuration', '/configuration', Record<never, never>, Record<never, never>>,
     'login': RouteRecordInfo<'login', '/login', Record<never, never>, Record<never, never>>,
+    'nodes': RouteRecordInfo<'nodes', '/nodes', Record<never, never>, Record<never, never>>,
     'routes': RouteRecordInfo<'routes', '/routes', Record<never, never>, Record<never, never>>,
     'second-page': RouteRecordInfo<'second-page', '/second-page', Record<never, never>, Record<never, never>>,
   }

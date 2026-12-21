@@ -55,7 +55,10 @@
     "runtimeStatus": "سلامت runtime",
     "stale": "قدیمی",
     "destinationInventory": "فهرست مقصدها",
-    "destinationHint": "مقصدهای پیکربندی‌شده (وضعیت probe در فاز بعد از پروکسی)"
+    "destinationHint": "وضعیت runtime از heartbeat پروکسی (probeهای YARP)",
+    "destinationCluster": "کلاستر",
+    "destinationId": "مقصد",
+    "destinationStatus": "وضعیت"
   },
   "config": {
     "activeVersion": "نسخهٔ فعال",

@@ -6,6 +6,9 @@
 Data Plane مستقل و سبک است؛ ASP.NET Core 10، Kestrel و YARP. Control Plane یک Modular Monolith با Management API، EF Core 10، SQL Server 2022 و Vue.js است. Redis/RabbitMQ اختیاری از P3 و خارج از hot path. مسیر مدیریتی فقط از شبکه مدیریت، mTLS یا هویت سرویس محدود؛ Data Plane بدون EF Core و بدون فراخوانی LLM.
 ## نمای منطقی
 ![معماری تارا](../Contracts/architecture.png)
+
+راهنمای فارسی عملیاتی (ساختار اجزا، ارتباطات، پیامد خرابی هر جزء):
+`src/TARA.Console/public/guide/tara-architecture.html` و بخش «ساختار تارا» در `tara-technical-guide.html`.
 ## کامپوننت و مسئولیت
 | کامپوننت | مالکیت | فاز |
 | --- | --- | --- |

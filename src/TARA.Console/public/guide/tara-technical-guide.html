@@ -116,7 +116,8 @@
     <nav class="toc" aria-label="فهرست">
       <strong>فهرست</strong>
       <ul>
-        <li><a href="#architecture">معماری و اجزا</a></li>
+        <li><a href="#tara-structure">ساختار تارا</a></li>
+        <li><a href="tara-architecture.html">سند معماری تارا (کامل)</a></li>
         <li><a href="#sandbox">فولدر sandbox و به‌روزرسانی</a></li>
         <li><a href="#install">پیش‌نیاز و نصب</a></li>
         <li><a href="#proxy">Data Plane — Proxy</a></li>
@@ -129,15 +130,118 @@
       </ul>
     </nav>
 
-    <section id="architecture">
-      <h2>معماری و اجزا</h2>
+    <section id="tara-structure">
+      <h2>ساختار تارا</h2>
       <p>
-        <span lang="en" class="en">TARA</span> دو فرایند اصلی دارد:
-        <strong>Data Plane</strong> (<code>TARA.Proxy.Host</code> + <span lang="en" class="en">YARP</span>)
-        و <strong>Control Plane</strong> (<code>TARA.Management.API</code> + <span lang="en" class="en">SQL Server</span>).
-        کنسول <span lang="en" class="en">Vue 3</span> در <code>src/TARA.Console</code> با API مدیریت صحبت می‌کند.
+        <span lang="en" class="en">TARA</span> از <strong>چند بخش مجزای اجرایی</strong> و
+        <strong>کتابخانه‌های ماژولار</strong> تشکیل شده است. بخش‌های اجرایی فرایند یا سرویس جدا هستند؛
+        کتابخانه‌ها داخل همان نصب و بدون پورت شبکهٔ خودشان به پراکسی یا API متصل می‌شوند.
       </p>
-      <p>مسیر داده در پراکسی نباید به <span lang="en" class="en">SQL</span> دسترسی داشته باشد؛ پیکربندی از snapshot/LKG (فازهای بعد) بارگذاری می‌شود.</p>
+      <p>
+        برای نمودار لایه‌ها، ماتریس ارتباطات، و جدول «اگر این جزء نباشد چه می‌شود»،
+        <a href="tara-architecture.html"><strong>سند معماری تارا</strong></a> را ببینید.
+      </p>
+
+      <h3>۱) Data Plane — مسیر ترافیک کاربر</h3>
+      <table>
+        <thead>
+          <tr><th>بخش</th><th>کار اصلی</th><th>با چه کسی تعامل دارد</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TARA.Proxy.Host</code></td>
+            <td>درگاه <span lang="en" class="en">HTTP(S)</span>؛ اجرای <span lang="en" class="en">YARP</span></td>
+            <td>کاربران → upstream سازمان؛ سلامت <code>/health/*</code></td>
+          </tr>
+          <tr>
+            <td><code>TARA.Health</code></td>
+            <td>probe، سیاست مقصد سالم، circuit breaker، retry ایمن</td>
+            <td>داخل پراکسی؛ گزارش probe به API از طریق Agent (P2)</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Balancing</code></td>
+            <td>انتخاب مقصد (RR، WRR، …)</td>
+            <td>داخل پراکسی پس از فیلتر سلامت</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Runtime.Configuration</code></td>
+            <td>بارگذاری <span lang="en" class="en">ReverseProxy</span> از sandbox یا LKG</td>
+            <td>فایل‌های <code>sandbox</code>؛ snapshot از Management API (via Agent)</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Node.Agent</code></td>
+            <td>heartbeat، دریافت snapshot، ACK</td>
+            <td><code>TARA.Management.API</code>؛ به‌روزرسانی LKG محلی پراکسی</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Telemetry</code></td>
+            <td>متریک و trace (اختیاری)</td>
+            <td>collector سازمان؛ خارج از مسیر بحرانی درخواست</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>کمک متقابل:</strong> پراکسی بدون SQL کار می‌کند؛ Configuration و Agent باعث می‌شوند
+        تغییرات مرکزی بدون بازنویسی دستی هر سرور اعمال شود. Health از ارسال بار اضافی به مقصد خراب جلوگیری می‌کند.
+      </p>
+
+      <h3>۲) Control Plane — مدیریت و منبع حقیقت</h3>
+      <table>
+        <thead>
+          <tr><th>بخش</th><th>کار اصلی</th><th>با چه کسی تعامل دارد</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>TARA.Management.API</code></td>
+            <td>REST <code>/api/v1</code>؛ publish؛ RBAC؛ نودها</td>
+            <td>Console؛ Node Agent؛ <span lang="en" class="en">SQL Server</span></td>
+          </tr>
+          <tr>
+            <td><code>TARA.Application</code> / <code>TARA.Domain</code></td>
+            <td>منطق کسب‌وکار و قواعد snapshot</td>
+            <td>فقط از داخل API</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Persistence</code></td>
+            <td>EF Core، migration، audit</td>
+            <td>SQL؛ بدون دسترسی مستقیم از پراکسی</td>
+          </tr>
+          <tr>
+            <td><code>TARA.Console</code></td>
+            <td>UI ادمین (<span lang="en" class="en">Vue 3</span>)</td>
+            <td>فقط Management API (نه پراکسی، نه SQL)</td>
+          </tr>
+          <tr>
+            <td><span lang="en" class="en">SQL Server</span> (<code>TARA_DB</code>)</td>
+            <td>ذخیرهٔ تنظیمات، نسخه‌ها، نودها</td>
+            <td>Management API</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>کمک متقابل:</strong> API تنظیمات را validate و نسخه‌گذاری می‌کند؛ Console همان را برای اپراتور قابل‌فهم می‌کند؛
+        پراکسی‌ها از طریق snapshot به‌روز می‌مانند بدون اتصال مستقیم به DB.
+      </p>
+
+      <h3>۳) اشتراکی، پیکربندی و استقرار</h3>
+      <ul>
+        <li><code>TARA.Contracts</code> / <code>TARA.Common</code> — DTO و ابزار <code>sandbox</code> بین Agent، API و تست‌ها.</li>
+        <li><code>sandbox/</code> — منبع معتبر <code>appsettings</code> و LKG روی سرور؛ در به‌روزرسانی حفظ شود.</li>
+        <li><code>deployment/WindowsService</code> — نصب/ارتقای سرویس <code>TARA.Proxy</code> و پکیج IIS (P1-18).</li>
+        <li><code>poc/</code> — mock و PoC قدیمی؛ برای smoke توسعه، نه نصب production.</li>
+      </ul>
+
+      <h3>جریان‌های کلیدی (خلاصه)</h3>
+      <ol>
+        <li><strong>درخواست کاربر:</strong> کلاینت → Proxy → Backend سازمان → پاسخ (بدون SQL روی این مسیر).</li>
+        <li><strong>انتشار تنظیمات:</strong> Console → API → SQL → Agent روی هر نود → LKG → reload پراکسی.</li>
+        <li><strong>مشاهده وضعیت:</strong> Agent → heartbeat/سلامت مقصد → API → Console (<code>GET .../health</code>).</li>
+      </ol>
+      <div class="note">
+        این محصول الگوی «چند microservice برای هر feature» نیست؛ چند <strong>فرایند مرزی</strong> با
+        <strong>monolith ماژولار</strong> در Control Plane است. جزئیات معماری و سناریوهای خرابی:
+        <a href="tara-architecture.html">سند معماری تارا</a>.
+      </div>
     </section>
 
     <section id="sandbox">
@@ -229,7 +333,7 @@ npm run build
 
     <section id="database">
       <h2>پایگاه داده</h2>
-      <p>نام پیش‌فرض: <code>TARA_DB</code>. migrationهای EF در فازهای P1-11 به بعد تکمیل می‌شوند. تا آن زمان PoC و اسکلت persistence بدون schema کامل production هستند.</p>
+      <p>نام پیش‌فرض: <code>TARA_DB</code>. migrationهای EF در <code>TARA.Persistence/Migrations</code> اعمال می‌شوند (<code>dotnet ef database update</code> از پروژهٔ API).</p>
     </section>
 
     <section id="console">

@@ -479,12 +479,14 @@
       "tara.health": {
         "type": "Project",
         "dependencies": {
+          "TARA.Contracts": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
       "tara.node.agent": {
         "type": "Project",
         "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Extensions": "[10.0.0, )",
           "TARA.Application": "[1.0.0, )",
           "TARA.Contracts": "[1.0.0, )"
         }
@@ -507,6 +509,7 @@
         "type": "Project",
         "dependencies": {
           "TARA.Common": "[1.0.0, )",
+          "TARA.Contracts": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },

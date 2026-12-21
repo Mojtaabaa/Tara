@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using TARA.Contracts.Nodes;
 using Yarp.ReverseProxy.Configuration;
 
 namespace TARA.Runtime.Configuration;
@@ -29,6 +30,7 @@ public static class TaraRuntimeConfigurationExtensions
     {
         services.AddSingleton<TaraGracefulDrainState>();
         services.AddHostedService<TaraGracefulDrainHostedService>();
+        services.AddSingleton<INodeRuntimePresenceProvider, TaraProxyNodePresenceProvider>();
         return services;
     }
 

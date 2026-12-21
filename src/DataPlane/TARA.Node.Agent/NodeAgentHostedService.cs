@@ -1,12 +1,15 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TARA.Contracts.Nodes;
 
 namespace TARA.Node.Agent;
 
 public sealed class NodeAgentHostedService(
     IOptions<NodeAgentOptions> options,
-    ILogger<NodeAgentHostedService> logger) : BackgroundService
+    INodeDestinationProbeProvider probeProvider,
+    ILogger<NodeAgentHostedService> logger,
+    INodeRuntimePresenceProvider? presenceProvider = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -26,7 +29,7 @@ public sealed class NodeAgentHostedService(
         var http = new HttpClient();
         try
         {
-            var client = new NodeManagementClient(http, settings);
+            var client = new NodeManagementClient(http, settings, probeProvider, presenceProvider);
             logger.LogInformation(
                 "TARA node agent started for node {NodeId} targeting {ManagementApi}.",
                 settings.NodeId,

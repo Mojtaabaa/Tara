@@ -742,6 +742,7 @@
       "tara.health": {
         "type": "Project",
         "dependencies": {
+          "TARA.Contracts": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },

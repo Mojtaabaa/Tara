@@ -9,9 +9,25 @@ public sealed record ProxyNodeDto(
 
 public sealed record RegisterProxyNodeRequest(string Name);
 
+public sealed record DestinationProbeReportDto(
+    string ClusterId,
+    string DestinationId,
+    string Status);
+
+public interface INodeDestinationProbeProvider
+{
+    IReadOnlyList<DestinationProbeReportDto> GetDestinationReports();
+}
+
+public interface INodeRuntimePresenceProvider
+{
+    string GetReportedPresenceState();
+}
+
 public sealed record NodeHeartbeatRequest(
     int AppliedVersion,
-    string State);
+    string State,
+    IReadOnlyList<DestinationProbeReportDto>? Destinations = null);
 
 public sealed record NodeSnapshotDto(
     int Version,

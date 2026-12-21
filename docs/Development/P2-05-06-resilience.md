@@ -13,20 +13,29 @@ Per-destination consecutive upstream **5xx / forwarder errors** open a short coo
 Implementation:
 
 - `TaraDestinationCircuitRegistry` — in-memory state
-- `TaraCircuitBreakerOutcomeMiddleware` — records outcome after each proxied request
+- `TaraCircuitBreakerOutcomeMiddleware` — records outcome after each proxied request and refreshes YARP available destinations when a circuit opens or closes
 - `TaraHealthyOnlyDestinationsPolicy` — excludes open circuits from eligible destinations
 
 Acceptance (lab): point a cluster at a failing mock; after threshold, traffic avoids that destination; after cooldown + successful probe/request, destination is eligible again.
 
-## P2-06 — Safe retry (foundation)
+## P2-06 — Safe upstream retry
 
-Automatic upstream retry is **not** enabled yet. ADR-08 guardrails are encoded in:
+| Setting | Default | Section |
+|---------|---------|---------|
+| `Enabled` | `true` | `Tara:SafeRetry` |
+| `MaxAttempts` | `2` | total tries including the first |
+
+Guardrails:
 
 - `TaraIdempotentRequestClassifier` — `GET`/`HEAD`/`OPTIONS`, or `Idempotency-Key`, or `X-Tara-Idempotent: true`
-- `TaraNonIdempotentRetryGuardMiddleware` — stores `HttpContext.Items["Tara.RetryAllowed"]` for future retry policy
+- `TaraNonIdempotentRetryGuardMiddleware` — sets `HttpContext.Items["Tara.RetryAllowed"]`
+- `TaraSafeUpstreamRetryMiddleware` — retries only when allowed and the upstream status is **502 / 503 / 504**
 
-Next increment: wire YARP/custom retry to respect `Tara.RetryAllowed` with a bounded budget.
+## Destination probe reporting (health API)
 
-## Sandbox
+On each heartbeat the proxy node agent attaches YARP destination health (`TaraYarpDestinationHealthCollector`). Management API persists rows in `ops.NodeDestinationHealth` and merges the latest reports into `GET /api/v1/environments/{envId}/health` for online nodes.
 
-`TARA.Proxy.Host` → `Tara:CircuitBreaker` in `appsettings.Development.json`.
+## Sandbox smoke
+
+- `TARA.Proxy.Host` → `Tara:CircuitBreaker` and `Tara:SafeRetry` in `appsettings.Development.json`
+- `scripts/Run-P2ResilienceSmoke.ps1` — circuit-open after `/p2/circuit/api/circuit-fail`, flaky GET succeeds via retry on `/p2/flaky/api/flaky`
