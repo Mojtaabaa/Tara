@@ -26,8 +26,18 @@ public class InstallerManifestTests
     {
         var build = Path.Combine(RepoRoot, "deployment", "Package", "Build-TaraSiteInstallPackage.ps1");
         var install = Path.Combine(RepoRoot, "deployment", "Package", "Install-TaraSite.ps1");
+        var iis = Path.Combine(RepoRoot, "deployment", "Package", "Install-TaraIisConsole.ps1");
         Assert.True(File.Exists(build));
         Assert.True(File.Exists(install));
+        Assert.True(File.Exists(iis));
+    }
+
+    [Fact]
+    public void Default_install_root_is_inetpub_tara()
+    {
+        var settingsPath = Path.Combine(RepoRoot, "deployment", "WindowsService", "tara.install.settings.psd1");
+        var settings = File.ReadAllText(settingsPath);
+        Assert.Contains("DefaultInstallRoot      = 'C:\\inetpub\\Tara'", settings);
     }
 
     [Fact]

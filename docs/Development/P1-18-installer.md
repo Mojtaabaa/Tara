@@ -51,7 +51,7 @@ Post-install:
 ## Upgrade
 
 ```powershell
-.\Update-TaraProxyService.ps1 -InstallRoot "C:\Program Files\TARA"
+.\Update-TaraProxyService.ps1 -InstallRoot "C:\inetpub\Tara"
 ```
 
 Rollback: stop service, restore previous binary folder from backup, start service. Sandbox is unchanged by upgrade.

@@ -1,7 +1,9 @@
 @{
     ProxyServiceName        = 'TARA.Proxy'
     ManagementServiceName   = 'TARA.Management.API'
-    DefaultInstallRoot      = 'C:\Program Files\TARA'
+    DefaultInstallRoot      = 'C:\inetpub\Tara'
+    DefaultIisSiteName      = 'TARA.Console'
+    DefaultIisHttpPort      = 8080
     ProxyFolderName         = 'TARA.Proxy.Host'
     ManagementFolderName    = 'TARA.Management.API'
     SandboxFolderName       = 'sandbox'

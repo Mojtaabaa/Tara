@@ -67,6 +67,7 @@ Copy-Item -Path $apiOut -Destination (Join-Path $OutputDirectory $settings.Manag
 Copy-Item -Path (Join-Path $RepoRoot 'sandbox') -Destination (Join-Path $OutputDirectory 'sandbox') -Recurse
 Copy-Item -Path (Join-Path $RepoRoot 'deployment\WindowsService') -Destination (Join-Path $OutputDirectory 'deployment\WindowsService') -Recurse
 Copy-Item -Path (Join-Path $RepoRoot 'deployment\Package\Install-TaraSite.ps1') -Destination (Join-Path $OutputDirectory 'Install-TaraSite.ps1')
+Copy-Item -Path (Join-Path $RepoRoot 'deployment\Package\Install-TaraIisConsole.ps1') -Destination (Join-Path $OutputDirectory 'Install-TaraIisConsole.ps1')
 
 $docsDest = Join-Path $OutputDirectory 'docs'
 New-Item -ItemType Directory -Path $docsDest -Force | Out-Null
@@ -95,12 +96,14 @@ $manifest = [ordered]@{
         'SQL Server 2022 or LocalDB for Management API'
         'PowerShell 5.1+ (Administrator for service install)'
     )
+    defaultInstallRoot = $settings.DefaultInstallRoot
     layout          = [ordered]@{
         proxy          = $settings.ProxyFolderName
         managementApi  = $settings.ManagementFolderName
         console        = 'TARA.Console'
         sandbox        = 'sandbox'
         installScript  = 'Install-TaraSite.ps1'
+        iisScript      = 'Install-TaraIisConsole.ps1'
     }
 }
 $manifestPath = Join-Path $OutputDirectory 'tara.package.manifest.json'

@@ -8,6 +8,8 @@ param(
     [string] $InstallRoot,
     [string] $PackageRoot,
     [switch] $IncludeManagementApi,
+    [switch] $ConfigureIis,
+    [int] $IisHttpPort,
     [switch] $Force
 )
 
@@ -49,6 +51,7 @@ $payloadItems = @(
     'SHA256SUMS.json'
     'README-INSTALL.md'
     'Install-TaraSite.ps1'
+    'Install-TaraIisConsole.ps1'
 )
 
 foreach ($item in $payloadItems) {
@@ -84,11 +87,21 @@ if ($IncludeManagementApi) {
     & (Join-Path $installerDir 'Install-TaraManagementApiService.ps1') @commonArgs
 }
 
+if ($ConfigureIis) {
+    $iisArgs = @{
+        InstallRoot = $InstallRoot
+        PackageRoot = $PackageRoot
+    }
+    if ($IisHttpPort) { $iisArgs['HttpPort'] = $IisHttpPort }
+    & (Join-Path $PackageRoot 'Install-TaraIisConsole.ps1') @iisArgs
+}
+
 Write-Host @"
 
 Site installation complete.
   Install root: $InstallRoot
-  Console static files: $(Join-Path $InstallRoot 'TARA.Console')  (host on IIS — see README-INSTALL.md)
+  Console static files: $(Join-Path $InstallRoot 'TARA.Console')
   Edit SQL connection: $(Join-Path $InstallRoot 'sandbox\TARA.Management.API\appsettings.Production.json')
+  Proxy / API URLs: sandbox\TARA.Proxy.Host and sandbox\TARA.Management.API (appsettings.Production.json)
 
 "@

@@ -20,7 +20,7 @@ sandbox/
 ## نصب نمونه (Windows)
 
 ```text
-C:\Program Files\TARA\
+C:\inetpub\Tara\
   TARA.Proxy.Host\         ← باینری‌های جدید در هر آپدیت
   TARA.Management.API\
   sandbox\                 ← حفظ شود
