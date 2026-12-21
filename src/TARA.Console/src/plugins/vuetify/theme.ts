@@ -1,7 +1,7 @@
 import type { ThemeDefinition } from 'vuetify'
 
-export const staticPrimaryColor = '#666CFF'
-export const staticPrimaryDarkenColor = '#5C61E6'
+export const staticPrimaryColor = '#0D9488'
+export const staticPrimaryDarkenColor = '#0B7A70'
 
 export const themes: Record<string, ThemeDefinition> = {
   light: {
@@ -25,7 +25,7 @@ export const themes: Record<string, ThemeDefinition> = {
       'error': '#FF4D49',
       'error-darken-1': '#E64542',
       'on-error': '#fff',
-      'background': '#F7F7F9',
+      'background': '#F1F5F9',
       'on-background': '#262B43',
       'surface': '#fff',
       'on-surface': '#262B43',
@@ -96,10 +96,10 @@ export const themes: Record<string, ThemeDefinition> = {
       'error': '#FF4D49',
       'error-darken-1': '#E64542',
       'on-error': '#fff',
-      'background': '#282A42',
-      'on-background': '#EAEAFF',
-      'surface': '#30334E',
-      'on-surface': '#EAEAFF',
+      'background': '#10283D',
+      'on-background': '#F1F5F9',
+      'surface': '#15324A',
+      'on-surface': '#F1F5F9',
       'grey-50': '#2A2E42',
       'grey-100': '#2F3349',
       'grey-200': '#4A5072',

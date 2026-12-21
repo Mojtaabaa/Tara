@@ -4,6 +4,8 @@
 
 ### Added
 
+- TARA Brand Kit v1.0 integrated into console (logos, favicon, theme colors); doc `docs/Development/branding.md`.
+- P1-04 RoundRobin/LeastRequests dev routes and balancing smoke script.
 - P1-03 cluster/destination CRUD API, EF config schema migration, validation and route-reference delete guard.
 - Sandbox configuration layout (`sandbox/`), `TARA.Common.Sandbox`, technical HTML guide, console links.
 - P1-03 domain placeholders for cluster and destination (`TARA.Domain.Routing`).

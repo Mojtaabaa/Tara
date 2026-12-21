@@ -11,6 +11,7 @@ import { VNodeRenderer } from '@layouts/components/VNodeRenderer'
 import { themeConfig } from '@themeConfig'
 import UserGuideLink from '@/components/UserGuideLink.vue'
 import TechnicalGuideLink from '@/components/TechnicalGuideLink.vue'
+import TaraBrandLogo from '@/components/branding/TaraBrandLogo.vue'
 
 definePage({
   meta: {
@@ -33,10 +34,7 @@ const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustration
 <template>
   <a href="javascript:void(0)">
     <div class="app-logo auth-logo">
-      <VNodeRenderer :nodes="themeConfig.app.logo" />
-      <h1 class="app-logo-title">
-        {{ themeConfig.app.title }}
-      </h1>
+      <TaraBrandLogo variant="vertical" locale="fa" />
     </div>
   </a>
 

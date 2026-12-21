@@ -19,6 +19,8 @@ dotnet test TARA.slnx -c Release
 
 Details: [docs/Development/P1-01-solution-ci.md](docs/Development/P1-01-solution-ci.md). CI: `.github/workflows/ci.yml`.
 
+**Branding:** source kit at `E:\Documents\LTMS\MicroServcies\Tara\TARA_Brand_Kit_v1.0` — console uses `src/TARA.Console/public/branding/`. See [docs/Development/branding.md](docs/Development/branding.md).
+
 **Configuration:** edit files under [`sandbox/`](sandbox/README.md) only — preserve this folder when updating binaries. Technical guide (fa-IR HTML): `src/TARA.Console/public/guide/tara-technical-guide.html`.
 
 ## Quick start (P0 PoC)
