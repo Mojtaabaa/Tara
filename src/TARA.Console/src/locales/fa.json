@@ -36,7 +36,9 @@
   "config": {
     "activeVersion": "نسخهٔ فعال",
     "sha256": "Checksum",
-    "none": "هنوز منتشر نشده"
+    "none": "هنوز منتشر نشده",
+    "export": "خروجی JSON",
+    "import": "ورود JSON"
   },
   "role": {
     "admin": "مدیر",

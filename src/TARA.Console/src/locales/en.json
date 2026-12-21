@@ -36,7 +36,9 @@
   "config": {
     "activeVersion": "Active version",
     "sha256": "Checksum",
-    "none": "Not published yet"
+    "none": "Not published yet",
+    "export": "Export JSON",
+    "import": "Import JSON"
   },
   "role": {
     "admin": "Admin",

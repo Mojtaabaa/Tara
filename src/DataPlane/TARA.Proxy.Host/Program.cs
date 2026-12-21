@@ -20,15 +20,22 @@ builder.Services.AddTaraTelemetry(builder.Configuration, "TARA.Proxy");
 builder.Services
     .AddHealthChecks()
     .AddTaraLkgReadiness(builder.Environment);
+builder.Services.AddTaraForwardedHeaders();
 builder.Services
     .AddReverseProxy()
     .AddTaraHealthPolicies()
     .AddTaraBalancingPolicies()
     .AddTaraCorrelationForwarding()
+    .AddTaraUpstreamForwardedHeaders()
     .AddTaraProxyConfiguration(builder.Environment);
+
+builder.Services.Configure<HostOptions>(options =>
+    options.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
 var app = builder.Build();
 
+app.UseTaraSpoofedForwardedHeaderSanitizer();
+app.UseForwardedHeaders();
 app.UseTaraCorrelationId();
 
 app.MapHealthChecks("/health/live");
