@@ -11,6 +11,9 @@
     <Project Path="src/ControlPlane/TARA.Persistence/TARA.Persistence.csproj" />
     <Project Path="src/ControlPlane/TARA.Management.API/TARA.Management.API.csproj" />
   </Folder>
+  <Folder Name="/src/Observability/">
+    <Project Path="src/Observability/TARA.Telemetry/TARA.Telemetry.csproj" />
+  </Folder>
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/TARA.Common/TARA.Common.csproj" />
     <Project Path="src/Shared/TARA.Contracts/TARA.Contracts.csproj" />

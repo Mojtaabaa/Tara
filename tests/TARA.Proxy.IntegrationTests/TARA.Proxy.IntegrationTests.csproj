@@ -9,9 +9,15 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DataPlane\TARA.Proxy.Host\TARA.Proxy.Host.csproj" />
+    <ProjectReference Include="..\..\src\Shared\TARA.Contracts\TARA.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,6 +5,8 @@ using TARA.Common.Sandbox;
 using TARA.Contracts;
 using TARA.Management.API.Security;
 using TARA.Persistence;
+using TARA.Telemetry;
+using TARA.Contracts.Security;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -17,6 +19,7 @@ builder.Host.UseSerilog();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddTaraTelemetry(builder.Configuration, "TARA.Management.API");
 builder.Services.AddTaraJwtAuth(builder.Configuration);
 builder.Services.AddCors(options =>
 {
@@ -40,6 +43,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseTaraCorrelationId();
 app.UseAuthentication();
 app.UseTaraAuditLogging();
 app.UseAuthorization();
@@ -55,6 +59,7 @@ app.MapGet("/", () => Results.Json(new
 app.MapControllers();
 app.MapHealthChecks("/health/live").AllowAnonymous();
 app.MapHealthChecks("/health/ready").AllowAnonymous();
+app.MapTaraMetrics(TaraPolicies.Viewer);
 
 app.Run();
 

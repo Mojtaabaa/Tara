@@ -21,6 +21,7 @@
     <ProjectReference Include="..\TARA.Application\TARA.Application.csproj" />
     <ProjectReference Include="..\TARA.Persistence\TARA.Persistence.csproj" />
     <ProjectReference Include="..\..\Shared\TARA.Common\TARA.Common.csproj" />
+    <ProjectReference Include="..\..\Observability\TARA.Telemetry\TARA.Telemetry.csproj" />
     <ProjectReference Include="..\..\Shared\TARA.Contracts\TARA.Contracts.csproj" />
   </ItemGroup>
 
