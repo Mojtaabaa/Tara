@@ -1,0 +1,16 @@
+digraph TARA {
+graph [rankdir=TB, bgcolor="white", pad=.25, nodesep=.35, ranksep=.55, fontname="DejaVu Sans", label="TARA | Layer 7 architecture (P1–P5)", labelloc=t, fontsize=20]; node [shape=box,style="rounded,filled",fillcolor="#E8F4F2",color="#137D77",fontname="DejaVu Sans",fontsize=12,margin=".18,.12"]; edge [fontname="DejaVu Sans",fontsize=10,color="#137D77"];
+Client [label="Clients / Internet"]; VIP [label="HA VIP / L4 (P2)"]; Client -> VIP [label="HTTPS 443"];
+subgraph cluster_dp {label="DATA PLANE | YARP / Kestrel"; color="#137D77"; N1 [label="TARA Node 1
+Routing • LB • Health
+Memory + LKG"]; N2 [label="TARA Node 2 (P2)
+Routing • LB • Health
+Memory + LKG"];}
+VIP -> N1; VIP -> N2;
+subgraph cluster_be {label="PRIVATE BACKENDS | IIS / .NET";color="#64748B"; LMS [label="LMS / TMS / APP API"]; CDN [label="CDN API
+Local file storage"]; LMS -> CDN [label="internal HTTP(S)"];}
+N1 -> LMS [label="80/443"]; N2 -> LMS [label="80/443"];
+subgraph cluster_cp {label="CONTROL PLANE | management network";color="#315B9B"; node [fillcolor="#EAF0FB",color="#315B9B"]; Console [label="Vue.js Console"]; API [label="Management API
+Versioning / Audit / RBAC"]; SQL [label="SQL Server 2022
+Configuration & audit"]; Console -> API [label="443"]; API -> SQL [label="1433"];}
+N1 -> API [style=dashed,color="#315B9B",label="pull + ACK 443"]; N2 -> API [style=dashed,color="#315B9B"]; API -> Events [style=dashed,color="#315B9B"]; Events [label="Outbox / RabbitMQ (P3)"]; Events -> RASA [style=dashed]; Events -> MIRA [style=dashed]; RASA [label="RASA notifications"]; MIRA [label="MIRA approved actions"]; Redis [label="Redis quota (P3)"]; N2 -> Redis [style=dashed,label="optional policy"]; N1 -> Redis [style=dashed]; PRTG [label="PRTG / OTel"]; N1 -> PRTG [style=dotted]; N2 -> PRTG [style=dotted]; }

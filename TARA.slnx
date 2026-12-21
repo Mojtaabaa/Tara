@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/poc/">
+    <Project Path="poc/TARA.Poc.MockBackend/TARA.Poc.MockBackend.csproj" />
+    <Project Path="poc/TARA.Poc.Proxy/TARA.Poc.Proxy.csproj" />
+  </Folder>
+</Solution>

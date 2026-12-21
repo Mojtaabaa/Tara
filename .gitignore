@@ -1,0 +1,24 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+## IDE
+.idea/
+*.DotSettings.user
+
+## Logs
+*.log
+logs/
+
+## Local config
+appsettings.*.local.json
+.env
+.env.*
+
+## OS
+Thumbs.db
+Desktop.ini

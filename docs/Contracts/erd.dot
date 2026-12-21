@@ -1,0 +1,10 @@
+digraph ERD {
+graph [rankdir=TB,bgcolor="white",pad=.2,nodesep=.2,ranksep=.5,label="TARA | Logical ERD (main relationships)",labelloc=t,fontname="DejaVu Sans",fontsize=20];
+node [shape=box,style="rounded,filled",fillcolor="#E8F4F2",color="#137D77",fontname="DejaVu Sans",fontsize=12];
+edge [color="#64748B",fontname="DejaVu Sans",fontsize=10,label="1:N"];
+Environment -> Application; Environment -> Cluster; Environment -> Route; Environment -> HealthPolicy; Environment -> ConfigVersion; Environment -> ProxyNode;
+Application -> Cluster; HealthPolicy -> Cluster; Cluster -> Route; Cluster -> Destination;
+ConfigVersion -> NodeConfigState; ProxyNode -> NodeConfigState; Environment -> EnvironmentState [label="1:1"]; ConfigVersion -> EnvironmentState [label="published"];
+Tenant -> TrafficPolicy; Route -> TrafficPolicy; Route -> SecurityPolicy; Route -> DeploymentPolicy;
+User -> UserRole; Role -> UserRole; Environment -> AuditLog; ConfigVersion -> AuditLog;
+}

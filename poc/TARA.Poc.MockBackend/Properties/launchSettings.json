@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "mock-1": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://127.0.0.1:5101",
+      "environmentVariables": {
+        "TARA_INSTANCE_ID": "mock-1",
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "mock-2": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://127.0.0.1:5102",
+      "environmentVariables": {
+        "TARA_INSTANCE_ID": "mock-2",
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "mock-1-unhealthy": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://127.0.0.1:5101",
+      "environmentVariables": {
+        "TARA_INSTANCE_ID": "mock-1",
+        "TARA_UNHEALTHY": "true",
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "mock-2-unhealthy": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://127.0.0.1:5102",
+      "environmentVariables": {
+        "TARA_INSTANCE_ID": "mock-2",
+        "TARA_UNHEALTHY": "true",
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
