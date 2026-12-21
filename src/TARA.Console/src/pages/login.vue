@@ -10,6 +10,7 @@ import authV2LoginMaskLight from '@images/pages/auth-v2-login-mask-light.png'
 import { VNodeRenderer } from '@layouts/components/VNodeRenderer'
 import { themeConfig } from '@themeConfig'
 import UserGuideLink from '@/components/UserGuideLink.vue'
+import TechnicalGuideLink from '@/components/TechnicalGuideLink.vue'
 
 definePage({
   meta: {
@@ -130,8 +131,9 @@ const authV2LoginIllustration = useGenerateImageVariant (authV2LoginIllustration
                   Login
                 </VBtn>
 
-                <div class="d-flex justify-center mt-4">
+                <div class="d-flex flex-column align-center gap-2 mt-4">
                   <UserGuideLink variant="tonal" size="default" />
+                  <TechnicalGuideLink variant="outlined" size="default" />
                 </div>
               </VCol>
 

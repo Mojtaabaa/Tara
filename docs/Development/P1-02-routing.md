@@ -8,7 +8,7 @@
 
 ## Configuration
 
-Development defaults in `src/DataPlane/TARA.Proxy.Host/appsettings.Development.json`:
+Development defaults in `sandbox/TARA.Proxy.Host/appsettings.Development.json`:
 
 | Route ID | Match | Cluster | Backend (dev) |
 |----------|-------|---------|----------------|

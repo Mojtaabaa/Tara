@@ -19,6 +19,8 @@ dotnet test TARA.slnx -c Release
 
 Details: [docs/Development/P1-01-solution-ci.md](docs/Development/P1-01-solution-ci.md). CI: `.github/workflows/ci.yml`.
 
+**Configuration:** edit files under [`sandbox/`](sandbox/README.md) only — preserve this folder when updating binaries. Technical guide (fa-IR HTML): `src/TARA.Console/public/guide/tara-technical-guide.html`.
+
 ## Quick start (P0 PoC)
 
 See [poc/README.md](poc/README.md).

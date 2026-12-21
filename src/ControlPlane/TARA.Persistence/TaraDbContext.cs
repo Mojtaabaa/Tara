@@ -1,8 +1,62 @@
 using Microsoft.EntityFrameworkCore;
+using TARA.Persistence.Entities;
 
 namespace TARA.Persistence;
 
-/// <summary>EF Core context (migrations in P1-11).</summary>
 public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbContext(options)
 {
+    public DbSet<EnvironmentRecord> Environments => Set<EnvironmentRecord>();
+    public DbSet<ClusterRecord> Clusters => Set<ClusterRecord>();
+    public DbSet<DestinationRecord> Destinations => Set<DestinationRecord>();
+    public DbSet<RouteRecord> Routes => Set<RouteRecord>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<EnvironmentRecord>(b =>
+        {
+            b.ToTable("Environments", "config");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(64).IsRequired();
+            b.HasIndex(x => x.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<ClusterRecord>(b =>
+        {
+            b.ToTable("Clusters", "config");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.ClusterId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.LoadBalancingPolicy).HasMaxLength(32).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.ClusterId }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany(x => x.Clusters)
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DestinationRecord>(b =>
+        {
+            b.ToTable("Destinations", "config");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.DestinationId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Address).HasMaxLength(2048).IsRequired();
+            b.HasIndex(x => new { x.ClusterRecordId, x.DestinationId }).IsUnique();
+            b.HasOne(x => x.Cluster)
+                .WithMany(x => x.Destinations)
+                .HasForeignKey(x => x.ClusterRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RouteRecord>(b =>
+        {
+            b.ToTable("Routes", "config");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.RouteId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.ClusterId).HasMaxLength(64).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.RouteId }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany(x => x.Routes)
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
 }

@@ -15,6 +15,10 @@ $mock2 = Start-Process dotnet -ArgumentList @(
 ) -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 5
 
+$sandboxRoot = Join-Path $Root "sandbox"
+$previousSandbox = $env:TARA_SANDBOX_ROOT
+$env:TARA_SANDBOX_ROOT = $sandboxRoot
+
 $proxy = Start-Process dotnet -ArgumentList @(
     "run", "--project", "$Root\src\DataPlane\TARA.Proxy.Host",
     "--launch-profile", "proxy-dev", "--no-build", "-c", "Release"
@@ -36,6 +40,7 @@ try {
     Assert-Status "proxy-live" { (curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:5081/health/live) } 200
 }
 finally {
+    if ($null -ne $previousSandbox) { $env:TARA_SANDBOX_ROOT = $previousSandbox } else { Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue }
     Stop-Process -Id $proxy.Id -Force -ErrorAction SilentlyContinue
     Stop-Process -Id $mock1.Id, $mock2.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Poc.MockBackend, TARA.Proxy.Host -ErrorAction SilentlyContinue | Stop-Process -Force

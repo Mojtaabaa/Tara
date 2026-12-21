@@ -1,0 +1,127 @@
+using Microsoft.EntityFrameworkCore;
+using TARA.Application.Abstractions;
+using TARA.Application.Routing;
+using TARA.Contracts.Routing;
+using TARA.Persistence.Entities;
+
+namespace TARA.Persistence.Stores;
+
+public sealed class ClusterStore(TaraDbContext db) : IClusterStore
+{
+    public Task<bool> EnvironmentExistsAsync(Guid environmentId, CancellationToken cancellationToken) =>
+        db.Environments.AnyAsync(e => e.Id == environmentId, cancellationToken);
+
+    public async Task<IReadOnlyList<ClusterDto>> ListClustersAsync(Guid environmentId, CancellationToken cancellationToken)
+    {
+        var clusters = await db.Clusters
+            .AsNoTracking()
+            .Include(c => c.Destinations)
+            .Where(c => c.EnvironmentId == environmentId)
+            .OrderBy(c => c.ClusterId)
+            .ToListAsync(cancellationToken);
+
+        return clusters.Select(Map).ToList();
+    }
+
+    public async Task<ClusterDto?> GetClusterAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken)
+    {
+        var cluster = await db.Clusters
+            .AsNoTracking()
+            .Include(c => c.Destinations)
+            .FirstOrDefaultAsync(c => c.EnvironmentId == environmentId && c.ClusterId == clusterId, cancellationToken);
+
+        return cluster is null ? null : Map(cluster);
+    }
+
+    public async Task<ClusterDto> CreateClusterAsync(Guid environmentId, CreateClusterRequest request, CancellationToken cancellationToken)
+    {
+        var exists = await db.Clusters.AnyAsync(
+            c => c.EnvironmentId == environmentId && c.ClusterId == request.Id,
+            cancellationToken);
+        if (exists)
+        {
+            throw new ClusterConflictException($"Cluster id '{request.Id}' already exists.");
+        }
+
+        var entity = new ClusterRecord
+        {
+            Id = Guid.NewGuid(),
+            EnvironmentId = environmentId,
+            ClusterId = request.Id,
+            LoadBalancingPolicy = request.Policy,
+            Destinations = request.Destinations.Select(d => new DestinationRecord
+            {
+                Id = Guid.NewGuid(),
+                DestinationId = d.Id,
+                Address = NormalizeAddress(d.Address),
+                Weight = d.Weight,
+                Enabled = d.Enabled,
+            }).ToList(),
+        };
+
+        db.Clusters.Add(entity);
+        await db.SaveChangesAsync(cancellationToken);
+        return Map(entity);
+    }
+
+    public async Task<ClusterDto> UpdateClusterAsync(
+        Guid environmentId,
+        string clusterId,
+        UpdateClusterRequest request,
+        CancellationToken cancellationToken)
+    {
+        var entity = await db.Clusters
+            .Include(c => c.Destinations)
+            .FirstOrDefaultAsync(c => c.EnvironmentId == environmentId && c.ClusterId == clusterId, cancellationToken);
+
+        if (entity is null)
+        {
+            throw new KeyNotFoundException($"Cluster '{clusterId}' was not found.");
+        }
+
+        entity.LoadBalancingPolicy = request.Policy;
+        db.Destinations.RemoveRange(entity.Destinations);
+        entity.Destinations = request.Destinations.Select(d => new DestinationRecord
+        {
+            Id = Guid.NewGuid(),
+            ClusterRecordId = entity.Id,
+            DestinationId = d.Id,
+            Address = NormalizeAddress(d.Address),
+            Weight = d.Weight,
+            Enabled = d.Enabled,
+        }).ToList();
+
+        await db.SaveChangesAsync(cancellationToken);
+        return Map(entity);
+    }
+
+    public async Task DeleteClusterAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken)
+    {
+        var entity = await db.Clusters
+            .FirstOrDefaultAsync(c => c.EnvironmentId == environmentId && c.ClusterId == clusterId, cancellationToken);
+
+        if (entity is null)
+        {
+            throw new KeyNotFoundException($"Cluster '{clusterId}' was not found.");
+        }
+
+        db.Clusters.Remove(entity);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<bool> HasRouteReferenceAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken) =>
+        db.Routes.AnyAsync(r => r.EnvironmentId == environmentId && r.ClusterId == clusterId, cancellationToken);
+
+    private static ClusterDto Map(ClusterRecord cluster) =>
+        new(
+            cluster.ClusterId,
+            cluster.LoadBalancingPolicy,
+            new HealthPolicyDto(),
+            cluster.Destinations
+                .OrderBy(d => d.DestinationId)
+                .Select(d => new DestinationDto(d.DestinationId, d.Address, d.Weight, d.Enabled))
+                .ToList());
+
+    private static string NormalizeAddress(string address) =>
+        new Uri(address.Trim()).ToString().TrimEnd('/');
+}

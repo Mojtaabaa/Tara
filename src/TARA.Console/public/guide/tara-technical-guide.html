@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fa-IR" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>راهنمای فنی TARA</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.003/Vazirmatn-font-face.css" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --fg: #1a1a1a;
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --accent: #666cff;
+      --muted: #5c5c6f;
+      --border: #e4e6ef;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fg: #e8e8ef;
+        --bg: #12121a;
+        --card: #1c1c28;
+        --muted: #a8a8b8;
+        --border: #2e2e3d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--fg);
+      background: var(--bg);
+      direction: rtl;
+      text-align: right;
+    }
+    .en, [lang="en"] {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    code, pre {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.9em;
+      background: color-mix(in srgb, var(--border) 40%, transparent);
+      border-radius: 6px;
+    }
+    code { padding: 0.1em 0.35em; }
+    pre {
+      padding: 0.75rem 1rem;
+      overflow-x: auto;
+      margin: 0.5rem 0 1rem;
+    }
+    .page { max-width: 54rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.75rem; margin: 0 0 0.5rem; }
+    .subtitle { color: var(--muted); margin: 0; font-size: 0.95rem; }
+    nav.toc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    nav.toc ul { margin: 0; padding-right: 1.25rem; }
+    nav.toc a { color: var(--accent); }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    h2 { font-size: 1.15rem; margin: 0 0 0.75rem; color: var(--accent); }
+    h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+    p { margin: 0 0 0.75rem; }
+    ul { margin: 0 0 0.75rem; padding-right: 1.25rem; }
+    li { margin-bottom: 0.35rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin: 0.5rem 0 1rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      text-align: right;
+    }
+    th { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    .note {
+      border-right: 4px solid var(--accent);
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-radius: 0 8px 8px 0;
+      margin-top: 0.5rem;
+    }
+    footer { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>راهنمای فنی <span lang="en" class="en">TARA</span></h1>
+      <p class="subtitle">نصب، به‌روزرسانی، پیکربندی <span lang="en" class="en">sandbox</span>، توسعه و عملیات</p>
+    </header>
+
+    <nav class="toc" aria-label="فهرست">
+      <strong>فهرست</strong>
+      <ul>
+        <li><a href="#architecture">معماری و اجزا</a></li>
+        <li><a href="#sandbox">فولدر sandbox و به‌روزرسانی</a></li>
+        <li><a href="#install">پیش‌نیاز و نصب</a></li>
+        <li><a href="#proxy">Data Plane — Proxy</a></li>
+        <li><a href="#management">Control Plane — Management API</a></li>
+        <li><a href="#database">پایگاه داده</a></li>
+        <li><a href="#console">کنسول مدیریت</a></li>
+        <li><a href="#verify">تست و smoke</a></li>
+        <li><a href="#ci">CI و مخزن</a></li>
+        <li><a href="#phase">نقشهٔ فاز P1</a></li>
+      </ul>
+    </nav>
+
+    <section id="architecture">
+      <h2>معماری و اجزا</h2>
+      <p>
+        <span lang="en" class="en">TARA</span> دو فرایند اصلی دارد:
+        <strong>Data Plane</strong> (<code>TARA.Proxy.Host</code> + <span lang="en" class="en">YARP</span>)
+        و <strong>Control Plane</strong> (<code>TARA.Management.API</code> + <span lang="en" class="en">SQL Server</span>).
+        کنسول <span lang="en" class="en">Vue 3</span> در <code>src/TARA.Console</code> با API مدیریت صحبت می‌کند.
+      </p>
+      <p>مسیر داده در پراکسی نباید به <span lang="en" class="en">SQL</span> دسترسی داشته باشد؛ پیکربندی از snapshot/LKG (فازهای بعد) بارگذاری می‌شود.</p>
+    </section>
+
+    <section id="sandbox">
+      <h2>فولدر <span lang="en" class="en">sandbox</span> و به‌روزرسانی</h2>
+      <p>
+        تمام تنظیمات عملیاتی (اتصال پایگاه، مسیریابی <span lang="en" class="en">YARP</span>، لاگ و …) در
+        <code>sandbox/</code> در ریشهٔ نصب یا مخزن قرار دارد. هنگام به‌روزرسانی برنامه:
+      </p>
+      <ol>
+        <li>سرویس‌ها را متوقف کنید.</li>
+        <li>فولدرهای باینری (<code>TARA.Proxy.Host</code>, <code>TARA.Management.API</code>, …) را با نسخهٔ جدید جایگزین کنید.</li>
+        <li><strong>فولدر <code>sandbox</code> را نگه دارید</strong> — حذف یا بازنویسی نکنید.</li>
+        <li>سرویس‌ها را راه‌اندازی و smoke را اجرا کنید.</li>
+      </ol>
+<pre>sandbox/
+  TARA.Proxy.Host/
+    appsettings.json
+    appsettings.Development.json   ← فقط در محیط توسعه
+  TARA.Management.API/
+    appsettings.json
+    appsettings.Development.json
+</pre>
+      <table>
+        <thead><tr><th>متغیر محیطی</th><th>کاربرد</th></tr></thead>
+        <tbody>
+          <tr><td><code>TARA_SANDBOX_ROOT</code></td><td>مسیر کامل ریشهٔ <code>sandbox</code> (اختیاری؛ در غیر این صورت جستجو از مسیر اجرا)</td></tr>
+          <tr><td><code>TARA_CONFIG_OVERRIDE</code></td><td>فایل JSON موقت برای تست (روی لایهٔ sandbox)</td></tr>
+          <tr><td><code>ASPNETCORE_ENVIRONMENT</code></td><td><code>Development</code> / <code>Production</code> — فایل <code>appsettings.{Environment}.json</code> در sandbox</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        فایل‌های <code>appsettings*.json</code> داخل پروژهٔ کد فقط اشارهٔ راهنما هستند؛ منبع معتبر همان <code>sandbox</code> است.
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>پیش‌نیاز و نصب</h2>
+      <ul>
+        <li><span lang="en" class="en">.NET 10 SDK</span> (نسخه در <code>global.json</code>)</li>
+        <li><span lang="en" class="en">SQL Server</span> یا <span lang="en" class="en">LocalDB</span> برای Control Plane</li>
+        <li><span lang="en" class="en">Node.js 22</span> برای build کنسول</li>
+      </ul>
+      <h3>ساخت از مخزن</h3>
+<pre>dotnet restore TARA.slnx --locked-mode
+dotnet build TARA.slnx -c Release
+dotnet test TARA.slnx -c Release
+cd src\TARA.Console
+npm ci
+npm run build
+</pre>
+      <h3>چیدمان پیشنهادی نصب (Windows Service)</h3>
+<pre>C:\Program Files\TARA\
+  TARA.Proxy.Host\          ← قابل جایگزینی در آپدیت
+  TARA.Management.API\
+  sandbox\                  ← حفظ شود
+</pre>
+    </section>
+
+    <section id="proxy">
+      <h2>Data Plane — <span lang="en" class="en">Proxy</span></h2>
+      <p>پروژه: <code>src/DataPlane/TARA.Proxy.Host</code>. پورت پیش‌فرض توسعه: <code>5081</code> (profile <code>proxy-dev</code>).</p>
+      <ul>
+        <li>مسیریابی <span lang="en" class="en">Host</span> / <span lang="en" class="en">Path</span> در <code>sandbox/TARA.Proxy.Host/appsettings.Development.json</code></li>
+        <li>سلامت: <code>/health/live</code> و <code>/health/ready</code></li>
+        <li>سرویس ویندوز: نام <code>TARA.Proxy</code></li>
+      </ul>
+      <p>تغییر مسیرها: بخش <code>ReverseProxy</code> را در sandbox ویرایش کنید و سرویس را restart کنید (hot reload با <code>reloadOnChange</code> برای فایل JSON فعال است).</p>
+    </section>
+
+    <section id="management">
+      <h2>Control Plane — <span lang="en" class="en">Management API</span></h2>
+      <p>پروژه: <code>src/ControlPlane/TARA.Management.API</code>. رشتهٔ اتصال در <code>sandbox/TARA.Management.API/appsettings.json</code> → <code>ConnectionStrings:TARA_DB</code>.</p>
+      <p>در Development، OpenAPI در <code>/openapi/v1.json</code> در دسترس است. پایهٔ API طبق قرارداد: <code>/api/v1</code>.</p>
+      <p>CRUD کلاستر (P1-03): <code>GET/POST/PUT/DELETE /api/v1/environments/{envId}/clusters</code> — محیط نمونه توسعه با شناسهٔ ثابت در seed.</p>
+    </section>
+
+    <section id="database">
+      <h2>پایگاه داده</h2>
+      <p>نام پیش‌فرض: <code>TARA_DB</code>. migrationهای EF در فازهای P1-11 به بعد تکمیل می‌شوند. تا آن زمان PoC و اسکلت persistence بدون schema کامل production هستند.</p>
+    </section>
+
+    <section id="console">
+      <h2>کنسول مدیریت</h2>
+      <p>راهنمای کاربری: <a href="tara-user-guide.html">tara-user-guide.html</a>. اجرای توسعه:</p>
+<pre>cd src\TARA.Console
+npm run dev
+</pre>
+    </section>
+
+    <section id="verify">
+      <h2>تست و smoke</h2>
+      <ul>
+        <li><code>scripts\Run-P0Smoke.ps1</code> — PoC روی پورت 5080</li>
+        <li><code>scripts\Run-P1RoutingSmoke.ps1</code> — Proxy production روی 5081 (TC-P1-02)</li>
+      </ul>
+      <p>خروجی موفق P1-02: مسیر path و host → 200، مسیر نامربوط → 404.</p>
+    </section>
+
+    <section id="ci">
+      <h2>CI و مخزن</h2>
+      <p>Workflow: <code>.github/workflows/ci.yml</code> — restore با lock، build/test، audit NuGet، build کنسول.</p>
+      <p>مستندات تفصیلی: <code>docs/Markdown/</code>, <code>docs/ADR/</code>, <code>AGENTS.md</code>.</p>
+    </section>
+
+    <section id="phase">
+      <h2>نقشهٔ فاز P1 (خلاصه)</h2>
+      <table>
+        <thead><tr><th>شناسه</th><th>موضوع</th></tr></thead>
+        <tbody>
+          <tr><td>P1-01</td><td>اسکلت solution و CI</td></tr>
+          <tr><td>P1-02</td><td>مسیریابی Host/Path</td></tr>
+          <tr><td>P1-03</td><td>مدل Cluster/Destination و CRUD</td></tr>
+          <tr><td>P1-11–13</td><td>Persistence و snapshot</td></tr>
+          <tr><td>P1-15</td><td>API و RBAC</td></tr>
+          <tr><td>P1-16</td><td>اتصال کنسول</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      راهنمای فنی TARA — ۲۱ آذر ۱۴۰۴ · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
+    </footer>
+  </div>
+</body>
+</html>

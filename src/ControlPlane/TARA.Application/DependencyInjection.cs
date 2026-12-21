@@ -6,6 +6,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddTaraApplication(this IServiceCollection services)
     {
+        services.AddScoped<Routing.ClusterService>();
         return services;
     }
 }

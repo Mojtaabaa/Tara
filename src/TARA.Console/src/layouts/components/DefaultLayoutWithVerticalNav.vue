@@ -8,6 +8,7 @@ import Footer from '@/layouts/components/Footer.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import UserGuideLink from '@/components/UserGuideLink.vue'
+import TechnicalGuideLink from '@/components/TechnicalGuideLink.vue'
 import NavBarI18n from '@core/components/I18n.vue'
 
 // @layouts plugin
@@ -45,6 +46,7 @@ watch([
         <NavbarThemeSwitcher />
 
         <UserGuideLink class="ms-2" />
+        <TechnicalGuideLink class="ms-1" />
 
         <VSpacer />
 

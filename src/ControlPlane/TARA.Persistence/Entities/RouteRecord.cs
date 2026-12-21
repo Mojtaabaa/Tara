@@ -1,0 +1,10 @@
+namespace TARA.Persistence.Entities;
+
+public sealed class RouteRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public required string RouteId { get; set; }
+    public required string ClusterId { get; set; }
+    public EnvironmentRecord Environment { get; set; } = null!;
+}

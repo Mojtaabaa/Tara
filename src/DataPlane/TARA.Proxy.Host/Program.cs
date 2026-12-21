@@ -1,16 +1,12 @@
 using Serilog;
+using TARA.Common.Sandbox;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
-
-var configOverridePath = Environment.GetEnvironmentVariable("TARA_CONFIG_OVERRIDE");
-if (!string.IsNullOrWhiteSpace(configOverridePath))
-{
-    builder.Configuration.AddJsonFile(configOverridePath, optional: false, reloadOnChange: false);
-}
+builder.AddTaraSandboxConfiguration("TARA.Proxy.Host");
 
 builder.Host
     .UseSerilog()
@@ -30,6 +26,7 @@ app.MapGet("/", () => Results.Json(new
 {
     service = "TARA.Proxy.Host",
     plane = "Data",
+    sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Proxy.Host"),
 }));
 
 app.MapReverseProxy();
