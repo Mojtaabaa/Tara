@@ -18,6 +18,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TARA.UnitTests/TARA.UnitTests.csproj" />
+    <Project Path="tests/TARA.Proxy.IntegrationTests/TARA.Proxy.IntegrationTests.csproj" />
     <Project Path="tests/TARA.Poc.IntegrationTests/TARA.Poc.IntegrationTests.csproj" />
   </Folder>
 </Solution>
