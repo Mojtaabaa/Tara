@@ -83,3 +83,5 @@ app.MapGet("/stream/large", async (HttpContext ctx, CancellationToken cancellati
 
 Log.Information("Mock backend {InstanceId} listening", instanceId);
 app.Run();
+
+public partial class Program;

@@ -3,4 +3,7 @@
     <Project Path="poc/TARA.Poc.MockBackend/TARA.Poc.MockBackend.csproj" />
     <Project Path="poc/TARA.Poc.Proxy/TARA.Poc.Proxy.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TARA.Poc.IntegrationTests/TARA.Poc.IntegrationTests.csproj" />
+  </Folder>
 </Solution>
