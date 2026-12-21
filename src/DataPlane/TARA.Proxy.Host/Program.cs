@@ -18,6 +18,7 @@ builder.Host
     .UseWindowsService(options => options.ServiceName = "TARA.Proxy");
 
 builder.Services.AddTaraTelemetry(builder.Configuration, "TARA.Proxy");
+builder.Services.AddTaraProxyResilience(builder.Configuration);
 builder.Services.AddTaraGracefulShutdownDrain();
 builder.Services.AddTaraNodeAgent(builder.Configuration);
 builder.Services
@@ -43,6 +44,7 @@ app.UseTaraSpoofedForwardedHeaderSanitizer();
 app.UseForwardedHeaders();
 app.UseTaraRequestLimits();
 app.UseTaraCorrelationId();
+app.UseTaraProxyResilience();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
