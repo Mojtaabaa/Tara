@@ -19,7 +19,19 @@
     "destinations": "مقصدها",
     "refresh": "بازخوانی",
     "publish": "انتشار snapshot",
-    "noData": "کلاستری ثبت نشده است."
+    "noData": "کلاستری ثبت نشده است.",
+    "edit": "ویرایش",
+    "delete": "حذف",
+    "save": "ذخیره",
+    "cancel": "انصراف",
+    "clusterId": "شناسهٔ کلاستر",
+    "destId": "شناسهٔ مقصد",
+    "address": "آدرس",
+    "weight": "وزن",
+    "enabled": "فعال",
+    "addDestination": "مقصد جدید",
+    "deleteConfirmTitle": "حذف کلاستر",
+    "deleteConfirmBody": "کلاستر «{id}» حذف شود؟"
   },
   "config": {
     "activeVersion": "نسخهٔ فعال",

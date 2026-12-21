@@ -19,7 +19,19 @@
     "destinations": "Destinations",
     "refresh": "Refresh",
     "publish": "Publish snapshot",
-    "noData": "No clusters defined yet."
+    "noData": "No clusters defined yet.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "clusterId": "Cluster ID",
+    "destId": "Destination ID",
+    "address": "Address",
+    "weight": "Weight",
+    "enabled": "Enabled",
+    "addDestination": "Add destination",
+    "deleteConfirmTitle": "Delete cluster",
+    "deleteConfirmBody": "Delete cluster \"{id}\"?"
   },
   "config": {
     "activeVersion": "Active version",

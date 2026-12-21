@@ -4,6 +4,11 @@
 
 ### Added
 
+- P1-20 pilot gate script, sign-off checklist, and soak run sheet template.
+- P1-18 Windows Service installer scripts (`deployment/WindowsService/`) and `P1-18-installer.md`.
+- P1-17 OpenTelemetry metrics, correlation IDs, `TARA.Telemetry`.
+- P1-15/16 JWT RBAC, audit logging, console i18n/auth, cluster CRUD UI, configuration page.
+- P1-12/13 snapshot publish and LKG; P1-04/05/06 balancing and strict health.
 - TARA Brand Kit v1.0 integrated into console (logos, favicon, theme colors); doc `docs/Development/branding.md`.
 - P1-04 RoundRobin/LeastRequests dev routes and balancing smoke script.
 - P1-03 cluster/destination CRUD API, EF config schema migration, validation and route-reference delete guard.

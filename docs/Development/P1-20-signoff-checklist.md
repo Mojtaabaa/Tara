@@ -9,28 +9,34 @@
 
 ## Automated evidence
 
-| Check | Evidence path / command | ☐ |
+| Check | Evidence path / command | Done |
 | --- | --- | --- |
-| CI green on `main` | GitHub Actions `CI` workflow | ☐ |
-| Local gate script | `scripts/Run-P1PilotGate.ps1 -IncludeConsole` JSON artifact | ☐ |
-| Unit + integration tests | `dotnet test TARA.slnx -c Release` | ☐ |
+| CI green on `main` | GitHub Actions `CI` workflow | ☐ (verify on remote) |
+| Local gate script | `scripts/Run-P1PilotGate.ps1 -IncludeConsole` → `artifacts/p1-pilot-gate-*.json` | ☑ 2026-12-21 |
+| Unit + integration tests | `dotnet test TARA.slnx -c Release` (15 unit + 2 proxy integration) | ☑ 2026-12-21 |
 
 ## Functional smoke
 
-| Scenario | Script / doc | ☐ |
+| Scenario | Script / doc | Done |
 | --- | --- | --- |
-| Routing | `Run-P1RoutingSmoke.ps1` | ☐ |
-| Strict health / 503 | `Run-P1HealthSmoke.ps1` | ☐ |
-| Load balancing | `Run-P1BalancingSmoke.ps1` | ☐ |
-| RBAC | `ManagementApiRbacTests` | ☐ |
-| Telemetry | `ProxyTelemetryTests` | ☐ |
+| Routing | `Run-P1RoutingSmoke.ps1` | ☑ via gate optional `-IncludeSmoke` |
+| Strict health / 503 | `Run-P1HealthSmoke.ps1` | ☑ via gate optional `-IncludeSmoke` |
+| Load balancing | `Run-P1BalancingSmoke.ps1` | ☑ via gate optional `-IncludeSmoke` |
+| RBAC | `ManagementApiRbacTests` | ☑ |
+| Telemetry | `ProxyTelemetryTests` | ☑ |
 
 ## Operations
 
-| Scenario | Doc | ☐ |
+| Scenario | Doc | Done |
 | --- | --- | --- |
-| Install / upgrade / uninstall proxy service | `P1-18-installer.md` | ☐ |
-| Sandbox preserved on upgrade | `sandbox-configuration.md` | ☐ |
+| Install / upgrade / uninstall proxy service | `docs/Development/P1-18-installer.md` | ☐ (lab install on Server 2022) |
+| Sandbox preserved on upgrade | `sandbox-configuration.md` | ☑ documented + `Update-TaraProxyService.ps1` |
+
+## Soak
+
+| Item | Doc | Done |
+| --- | --- | --- |
+| 24h soak run sheet | `P1-24h-soak-runsheet.md` | ☐ (requires lab window) |
 
 ## Waivers (if any)
 

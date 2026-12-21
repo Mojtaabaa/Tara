@@ -3,7 +3,7 @@
 - **i18n:** `src/locales/fa.json`, `en.json` — default **fa**, RTL via theme language switcher
 - **Auth:** login → `POST /api/v1/auth/login`, token in cookie `accessToken`
 - **Proxy (dev):** Vite proxies `/api` → Management API `http://127.0.0.1:5116`
-- **Pages:** Home, **Clusters** (list + publish for Admin), **Configuration** (active snapshot version)
+- **Pages:** Home, **Clusters** (list, create/edit/delete + publish for Admin), **Configuration** (active snapshot version)
 
 ```powershell
 cd src\TARA.Management.API

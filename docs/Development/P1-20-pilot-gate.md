@@ -38,7 +38,7 @@ CI on `main` / `Developer` runs restore (locked), build, and test on Ubuntu; con
 
 | Item | Owner | Notes |
 | --- | --- | --- |
-| 24h soak NFR-07 | QA | Record CPU/RAM/GC/RPS/5xx/P95 in run sheet |
+| 24h soak NFR-07 | QA | `P1-24h-soak-runsheet.md` |
 | Windows Service install on Server 2022 | DevOps | `Install-TaraProxyService.ps1` elevated |
 | Stakeholder security review | Security | Threat model + RBAC walkthrough |
 | Pilot Go/No-Go meeting | PO / Architect | Fill `P1-20-signoff-checklist.md` |

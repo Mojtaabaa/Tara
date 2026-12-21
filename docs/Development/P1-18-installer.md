@@ -1,5 +1,9 @@
 # P1-18 — Windows Service installer and runbook
 
+> **مسیر این فایل (مخزن):** `docs/Development/P1-18-installer.md`  
+> **اسکریپت‌ها:** `deployment/WindowsService/` — خلاصه در `deployment/WindowsService/README.md`  
+> **راهنمای HTML (کنسول):** `src/TARA.Console/public/guide/tara-technical-guide.html` → بخش «پیش‌نیاز و نصب»
+
 ## Scope
 
 PowerShell installers under `deployment/WindowsService/` for the data-plane proxy (required) and management API (optional). Configuration stays in `sandbox/` and is **not** overwritten on upgrade (TC-P1-18).

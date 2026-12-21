@@ -194,6 +194,19 @@ npm run build
   TARA.Management.API\
   sandbox\                  ← حفظ شود
 </pre>
+      <h3>نصب خودکار (P1-18)</h3>
+      <p>
+        <strong>راهنمای نصب (Markdown):</strong>
+        <code>docs/Development/P1-18-installer.md</code>
+        — اسکریپت‌ها در <code>deployment/WindowsService/</code>
+      </p>
+<pre>cd deployment\WindowsService
+# PowerShell با دسترسی Administrator
+.\Install-TaraProxyService.ps1
+# ارتقا بدون تغییر sandbox:
+.\Update-TaraProxyService.ps1
+</pre>
+      <p>نام سرویس Data Plane: <code>TARA.Proxy</code> — پورت Production پیش‌فرض: <code>5080</code> (<code>sandbox/TARA.Proxy.Host/appsettings.Production.json</code>).</p>
     </section>
 
     <section id="proxy">
