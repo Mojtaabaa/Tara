@@ -23,6 +23,8 @@ Read [AGENTS.md](AGENTS.md) and `docs/Markdown/07_Agentic_Coding.md` before impl
 ## Phase 0 artifacts
 
 - Sign-off: [docs/Development/P0-03-signoff-checklist.md](docs/Development/P0-03-signoff-checklist.md)
+- P0 gate: [docs/Development/P0-gate-summary.md](docs/Development/P0-gate-summary.md)
+- Benchmark: [docs/Development/P0-04-performance-baseline.md](docs/Development/P0-04-performance-baseline.md)
 - Security: [docs/Security/TARA-Threat-Model.md](docs/Security/TARA-Threat-Model.md)
 
 ## License

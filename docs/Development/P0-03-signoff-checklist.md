@@ -44,7 +44,7 @@
 
 ## Gate
 
-**P0-04** (performance baseline) may proceed in parallel. **P1-01** (solution skeleton) opens after P0 gate Go/No-Go (TC-P1-20 prerequisites include P0).
+**P0-04** baseline: see `P0-04-performance-baseline.md`. **P1-01** opens after P0 Go/No-Go (TC-P1-20).
 
 ## Automated check
 
