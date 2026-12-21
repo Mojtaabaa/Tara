@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-# Tara
-Traffic Allocation &amp; Routing Architecture
-=======
 # TARA — Traffic Allocation & Routing Architecture
 
 Enterprise HTTP reverse proxy and management platform (.NET 10, YARP, Vue 3, SQL Server).
@@ -23,4 +19,7 @@ See [src/TARA.Console/README.md](src/TARA.Console/README.md). User guide: `src/T
 ## Agent workflow
 
 Read [AGENTS.md](AGENTS.md) and `docs/Markdown/07_Agentic_Coding.md` before implementing backlog items.
->>>>>>> d1c0b8e (Initial commit)
+
+## License
+
+See [LICENSE](LICENSE) in the repository root.
