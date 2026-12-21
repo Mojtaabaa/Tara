@@ -4,6 +4,8 @@
 
 ### Added
 
+- P0-02 integration tests: YARP routing, 503 on unhealthy cluster, WebSocket echo, streaming (`tests/TARA.Poc.IntegrationTests`).
+
 - Repository bootstrap and documentation package (v0.1) under `docs/`.
 - P0-01 YARP proof-of-concept (`poc/TARA.Poc.Proxy`, `poc/TARA.Poc.MockBackend`).
 - ADR-01, ADR-02, ADR-06, ADR-P0-01 (YARP vs ARR, health strict) under `docs/ADR/`.

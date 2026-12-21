@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TARA.Poc.IntegrationTests;
 
-public class MockBackendHealthTests : IClassFixture<WebApplicationFactory<Program>>
+public class MockBackendHealthTests : IClassFixture<WebApplicationFactory<TARA.Poc.MockBackend.Program>>
 {
     private readonly HttpClient _client;
 
-    public MockBackendHealthTests(WebApplicationFactory<Program> factory)
+    public MockBackendHealthTests(WebApplicationFactory<TARA.Poc.MockBackend.Program> factory)
     {
+        Environment.SetEnvironmentVariable("TARA_UNHEALTHY", null);
         _client = factory.CreateClient();
     }
 
