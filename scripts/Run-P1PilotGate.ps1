@@ -17,6 +17,7 @@ param(
     [switch] $IncludeP4Smoke,
     [switch] $IncludeP5Smoke,
     [switch] $IncludeP6Smoke,
+    [switch] $IncludeP6K6Smoke,
     [switch] $IncludeFullPilot,
     [switch] $IncludeP2DrainSmoke,
     [switch] $IncludeConsole,
@@ -46,6 +47,7 @@ if ($IncludeFullPilot) {
     $IncludeP4Smoke = $true
     $IncludeP5Smoke = $true
     $IncludeP6Smoke = $true
+    $IncludeP6K6Smoke = $true
     $IncludeConsole = $true
 }
 
@@ -155,6 +157,11 @@ try {
     if ($IncludeP6Smoke) {
         & (Join-Path $Root 'scripts\Run-P6MaintenanceGitOpsSmoke.ps1')
         Add-Result -Step 'Run-P6MaintenanceGitOpsSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP6K6Smoke) {
+        & (Join-Path $Root 'scripts\Run-P6K6CapacitySmoke.ps1')
+        Add-Result -Step 'Run-P6K6CapacitySmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

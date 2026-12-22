@@ -7,6 +7,8 @@
 | P6-03 | Done | `GET .../publish/active/gitops` export |
 | P6-04 | Done | `-IncludeFullPilot` on `Run-P1PilotGate.ps1` |
 | P6-05 | Open | 24h soak, VIP lab sign-off (`P1-20-signoff-checklist.md`) |
+| P6-06 | Done | `Run-P6K6CapacitySmoke.ps1` + `scripts/k6/pilot-proxy-health.js` |
+| P6-07 | Done | `Collect-PilotSignOffEvidence.ps1` — bundle JSON + checklist markdown |
 
 Migration: `P6_MaintenanceWindows`.
 
@@ -16,4 +18,7 @@ Remedial republish **bypasses** maintenance (approved break-glass).
 .\scripts\Run-P1PilotGate.ps1 -IncludeP6Smoke
 # or
 .\scripts\Run-P1PilotGate.ps1 -IncludeFullPilot
+
+# Sign-off bundle for stakeholders:
+.\scripts\Collect-PilotSignOffEvidence.ps1 -RunFullGate -IncludeK6
 ```

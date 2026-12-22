@@ -12,8 +12,10 @@
 | Check | Evidence path / command | Done |
 | --- | --- | --- |
 | CI green on `main` | GitHub Actions `CI` workflow | ☐ (verify on remote) |
-| Local gate script | `scripts/Run-P1PilotGate.ps1 -IncludeConsole` → `artifacts/p1-pilot-gate-*.json` | ☑ 2026-12-21 |
-| Unit + integration tests | `dotnet test TARA.slnx -c Release` (15 unit + 2 proxy integration) | ☑ 2026-12-21 |
+| Local gate script | `scripts/Run-P1PilotGate.ps1 -IncludeFullPilot` → `artifacts/p1-pilot-gate-*.json` | ☐ |
+| Sign-off bundle | `scripts/Collect-PilotSignOffEvidence.ps1 -RunFullGate -IncludeK6` | ☐ |
+| k6 capacity (minimal) | `scripts/Run-P6K6CapacitySmoke.ps1` (skip if k6 missing) | ☐ |
+| Unit + integration tests | Included in pilot gate (`dotnet test TARA.slnx -c Release`) | ☐ |
 
 ## Functional smoke
 
