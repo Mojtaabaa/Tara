@@ -232,7 +232,7 @@ public sealed class IntelligenceAdminService(
 
         if (republish)
         {
-            await publisher.RepublishIfEnabledAsync(environmentId, cancellationToken);
+            await publisher.RepublishForRemedialAsync(environmentId, cancellationToken);
         }
 
         entity.Status = "Executed";

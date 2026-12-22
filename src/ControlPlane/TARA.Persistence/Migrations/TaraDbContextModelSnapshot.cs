@@ -319,6 +319,41 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("IntelligenceSettings", "intelligence");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.MaintenanceWindowRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndsUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("StartsUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "StartsUtc", "EndsUtc");
+
+                    b.ToTable("MaintenanceWindows", "operations");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>
                 {
                     b.Property<Guid>("NodeId")

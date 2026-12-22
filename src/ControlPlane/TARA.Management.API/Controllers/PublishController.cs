@@ -9,6 +9,8 @@ using TARA.Persistence;
 using System.Security.Claims;
 using TARA.Persistence.Release;
 using TARA.Persistence.Snapshots;
+using TARA.Persistence.Operations;
+using TARA.Contracts.Operations;
 
 namespace TARA.Management.API.Controllers;
 
@@ -19,6 +21,8 @@ public sealed class PublishController(
     SnapshotPublishService publishService,
     SnapshotPublishPlanner planner,
     PublishApprovalService approvals,
+    MaintenanceService maintenance,
+    GitOpsSnapshotExporter gitOpsExporter,
     TaraDbContext db,
     IConfiguration configuration) : ControllerBase
 {
@@ -76,6 +80,18 @@ public sealed class PublishController(
             return NotFound();
         }
 
+        if (await maintenance.IsInMaintenanceAsync(environmentId, cancellationToken))
+        {
+            var status = await maintenance.GetStatusAsync(environmentId, cancellationToken);
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new
+                {
+                    title = "Publish blocked during maintenance window.",
+                    endsUtc = status.ActiveWindow?.EndsUtc,
+                });
+        }
+
         if (env.IsProduction && configuration.GetValue("Tara:Publish:RequireProductionApproval", true))
         {
             if (!Request.Headers.TryGetValue("X-Tara-Approval-Id", out var approvalHeader) ||
@@ -120,6 +136,21 @@ public sealed class PublishController(
         return Ok(new { version = state.ActiveVersionNumber, sha256 = state.ActiveSha256 });
     }
 
+    [HttpGet("active/gitops")]
+    public async Task<ActionResult<GitOpsSnapshotExportDto>> GetActiveGitOpsExportAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await gitOpsExporter.ExportActiveAsync(environmentId, cancellationToken));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { title = ex.Message });
+        }
+    }
+
     [HttpPost("rollback/{version:int}")]
     [Authorize(Policy = TaraPolicies.Admin)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -129,6 +160,11 @@ public sealed class PublishController(
         int version,
         CancellationToken cancellationToken)
     {
+        if (await maintenance.IsInMaintenanceAsync(environmentId, cancellationToken))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { title = "Rollback blocked during maintenance window." });
+        }
+
         try
         {
             var result = await publishService.ActivatePublishedVersionAsync(environmentId, version, cancellationToken);

@@ -26,6 +26,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<IntelligenceSettingsRecord> IntelligenceSettings => Set<IntelligenceSettingsRecord>();
     public DbSet<IntelligenceOverrideRecord> IntelligenceOverrides => Set<IntelligenceOverrideRecord>();
     public DbSet<RemedialActionRecord> RemedialActions => Set<RemedialActionRecord>();
+    public DbSet<MaintenanceWindowRecord> MaintenanceWindows => Set<MaintenanceWindowRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -293,6 +294,15 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.RequestedBy).HasMaxLength(128).IsRequired();
             b.Property(x => x.ApprovedBy).HasMaxLength(128);
             b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
+        });
+
+        modelBuilder.Entity<MaintenanceWindowRecord>(b =>
+        {
+            b.ToTable("MaintenanceWindows", "operations");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Reason).HasMaxLength(256).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.StartsUtc, x.EndsUtc });
         });
     }
 }

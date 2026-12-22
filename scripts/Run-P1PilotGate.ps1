@@ -16,6 +16,8 @@ param(
     [switch] $IncludeP3GatewayJwtSmoke,
     [switch] $IncludeP4Smoke,
     [switch] $IncludeP5Smoke,
+    [switch] $IncludeP6Smoke,
+    [switch] $IncludeFullPilot,
     [switch] $IncludeP2DrainSmoke,
     [switch] $IncludeConsole,
     [string] $ReportPath
@@ -35,6 +37,17 @@ function Add-Result {
 }
 
 $GateFailed = $false
+
+if ($IncludeFullPilot) {
+    $IncludeSmoke = $true
+    $IncludeP2Smoke = $true
+    $IncludeP3GatewaySmoke = $true
+    $IncludeP3GatewayJwtSmoke = $true
+    $IncludeP4Smoke = $true
+    $IncludeP5Smoke = $true
+    $IncludeP6Smoke = $true
+    $IncludeConsole = $true
+}
 
 try {
     Push-Location $Root
@@ -135,6 +148,13 @@ try {
         Add-Result -Step 'Run-P5IntelligenceSmoke' -Passed ($LASTEXITCODE -eq 0)
         & (Join-Path $Root 'scripts\Run-P5AdaptiveProxySmoke.ps1')
         Add-Result -Step 'Run-P5AdaptiveProxySmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P5RemedialRepublishSmoke.ps1')
+        Add-Result -Step 'Run-P5RemedialRepublishSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP6Smoke) {
+        & (Join-Path $Root 'scripts\Run-P6MaintenanceGitOpsSmoke.ps1')
+        Add-Result -Step 'Run-P6MaintenanceGitOpsSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

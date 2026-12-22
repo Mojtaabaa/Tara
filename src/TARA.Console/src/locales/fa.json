@@ -106,6 +106,15 @@
     "requests": "درخواست‌ها",
     "tenant": "مستأجر"
   },
+  "maintenance": {
+    "title": "پنجره نگهداری",
+    "refresh": "به‌روزرسانی",
+    "inMaintenance": "در نگهداری",
+    "reason": "دلیل",
+    "hours": "مدت (ساعت)",
+    "schedule": "زمان‌بندی",
+    "scheduled": "پنجره ثبت شد"
+  },
   "intelligence": {
     "title": "مسیریابی هوشمند (فاز ۵)",
     "refresh": "به‌روزرسانی",

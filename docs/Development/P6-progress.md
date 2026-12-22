@@ -1,0 +1,19 @@
+# Phase 6 — post-SRS (ops hardening)
+
+| ID | Status | Notes |
+|----|--------|--------|
+| P6-01 | Done | `Run-P5RemedialRepublishSmoke.ps1` — propose/approve/execute + republish |
+| P6-02 | Done | Maintenance windows API; publish/rollback blocked (**503**) |
+| P6-03 | Done | `GET .../publish/active/gitops` export |
+| P6-04 | Done | `-IncludeFullPilot` on `Run-P1PilotGate.ps1` |
+| P6-05 | Open | 24h soak, VIP lab sign-off (`P1-20-signoff-checklist.md`) |
+
+Migration: `P6_MaintenanceWindows`.
+
+Remedial republish **bypasses** maintenance (approved break-glass).
+
+```powershell
+.\scripts\Run-P1PilotGate.ps1 -IncludeP6Smoke
+# or
+.\scripts\Run-P1PilotGate.ps1 -IncludeFullPilot
+```

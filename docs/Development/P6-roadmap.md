@@ -1,6 +1,8 @@
 # Post-SRS roadmap (optional)
 
-Phases 0–5 from `02_SRS.md` are implemented at MVP. Suggested next investments:
+Phases 0–5 from `02_SRS.md` are implemented at MVP. **P6 ops hardening** — see `P6-progress.md`.
+
+Suggested next investments:
 
 | Theme | Items |
 | --- | --- |

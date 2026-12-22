@@ -106,6 +106,15 @@
     "requests": "Requests",
     "tenant": "Tenant"
   },
+  "maintenance": {
+    "title": "Maintenance windows",
+    "refresh": "Refresh",
+    "inMaintenance": "In maintenance",
+    "reason": "Reason",
+    "hours": "Duration (hours)",
+    "schedule": "Schedule window",
+    "scheduled": "Maintenance window scheduled"
+  },
   "intelligence": {
     "title": "Intelligence (P5)",
     "refresh": "Refresh",

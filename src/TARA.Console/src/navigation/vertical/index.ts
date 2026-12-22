@@ -44,4 +44,9 @@ export default [
     to: { name: 'intelligence' },
     icon: { icon: 'ri-brain-line' },
   },
+  {
+    title: 'Maintenance',
+    to: { name: 'maintenance' },
+    icon: { icon: 'ri-tools-line' },
+  },
 ]
