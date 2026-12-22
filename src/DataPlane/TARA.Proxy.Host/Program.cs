@@ -3,6 +3,7 @@ using TARA.Balancing;
 using TARA.Common.Sandbox;
 using TARA.Health;
 using TARA.Health.CircuitBreaker;
+using TARA.Health.OutlierDetection;
 using TARA.Runtime.Configuration;
 using TARA.Node.Agent;
 using TARA.Telemetry;
@@ -60,6 +61,9 @@ if (app.Environment.IsDevelopment())
 {
     app.MapGet("/_debug/circuit/{destinationId}", (string destinationId, TaraDestinationCircuitRegistry registry) =>
         Results.Json(new { destinationId, open = registry.IsOpen(destinationId) }));
+
+    app.MapGet("/_debug/outlier/{destinationId}", (string destinationId, TaraDestinationOutlierRegistry registry) =>
+        Results.Json(new { destinationId, ejected = registry.IsEjected(destinationId) }));
 }
 
 app.MapReverseProxy(proxy => proxy.UseTaraProxyResilience())

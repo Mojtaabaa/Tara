@@ -53,4 +53,5 @@ On each heartbeat the proxy node agent attaches YARP destination health (`TaraYa
 ## Sandbox smoke
 
 - `TARA.Proxy.Host` → `Tara:CircuitBreaker` and `Tara:SafeRetry` in `appsettings.Development.json`
-- `scripts/Run-P2ResilienceSmoke.ps1` — circuit-open after `/p2/circuit/api/circuit-fail`, flaky GET succeeds via retry on `/p2/flaky/api/flaky`
+- `scripts/Run-P2ResilienceSmoke.ps1` — circuit-open after `/p2/circuit/api/circuit-fail`, flaky GET succeeds via retry on `/p2/flaky/api/flaky`, outlier ejection (uses `TARA_CONFIG_OVERRIDE` to disable circuit for that phase)
+- `scripts/Run-P2HaLabSmoke.ps1` — two proxy nodes (5081/5082), TC-P2-01 N-1 (see `P2-01-vip-ha-lab.md`)

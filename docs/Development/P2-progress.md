@@ -4,7 +4,7 @@
 |----|--------|--------|
 | P2-02 | Done (MVP) | Node APIs, dev JWT, agent, ACK/ETag — see `P2-02-node-sync.md` |
 | P2-04 | Done (MVP) | Readiness unhealthy on drain; heartbeat reports `Degraded` during shutdown |
-| P2-01 | Partial | Node registration (Admin API + Console `nodes.vue`); VIP/L4 lab TBD |
+| P2-01 | Done (lab) | Node registration; `Run-P2HaLabSmoke.ps1` + `P2-01-vip-ha-lab.md` (TC-P2-01 N-1) |
 | Runtime health | Done (MVP) | `GET /environments/{envId}/health` — nodes + destination inventory |
 | P2-05 | Done (MVP) | Per-destination circuit breaker + cooldown — see `P2-05-06-resilience.md` |
 | P2-06 | Done (MVP) | Bounded safe retry (`Tara:SafeRetry`) on 502/503/504 when `Tara.RetryAllowed` |
@@ -16,7 +16,6 @@
 
 ## Next backlog candidates
 
-- Outlier detection — tune thresholds / smoke in pilot gate
-- ~~Report circuit-open state in health API (proxy → heartbeat)~~ Done — `CircuitOpen` destination status
-- P2-01 VIP/L4 lab and TC-P2-01
+- ~~Outlier smoke in `Run-P2ResilienceSmoke`~~ Done
+- ~~P2-01 VIP/L4 lab (TC-P2-01)~~ Done — see `P2-01-vip-ha-lab.md`
 - mTLS for node role (OpenAPI `NodeMTLS`)

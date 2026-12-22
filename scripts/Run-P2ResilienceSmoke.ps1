@@ -27,9 +27,51 @@ function Assert-Status([string]$Name, [string]$Url, [int]$Expected) {
     Write-Host "[PASS] $Name -> $code"
 }
 
+function Restart-Proxy {
+    param([System.Diagnostics.Process]$Existing)
+    if ($Existing -and -not $Existing.HasExited) {
+        Stop-Process -Id $Existing.Id -Force -ErrorAction SilentlyContinue
+    }
+    Get-Process TARA.Proxy.Host -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 2
+    return Start-Process dotnet -ArgumentList @(
+        "run", "--project", "$Root\src\DataPlane\TARA.Proxy.Host",
+        "--launch-profile", "proxy-dev", "--no-build", "-c", "Release"
+    ) -PassThru -WindowStyle Hidden
+}
+
 try {
     # P2-06 first — circuit test below opens mock-1 and would block the same cluster.
     Assert-Status "safe-retry-flaky" "http://127.0.0.1:5081/p2/flaky/api/flaky" 200
+
+    # Outlier detection — sandbox JSON overrides env; use TARA_CONFIG_OVERRIDE to disable circuit.
+    $outlierOverride = Join-Path $env:TEMP "tara-smoke-outlier-$PID.json"
+    @'
+{
+  "Tara": {
+    "CircuitBreaker": { "Enabled": false }
+  }
+}
+'@ | Set-Content -LiteralPath $outlierOverride -Encoding UTF8
+    $env:TARA_CONFIG_OVERRIDE = $outlierOverride
+    $proxy = Restart-Proxy $proxy
+    Start-Sleep -Seconds 8
+    for ($i = 1; $i -le 5; $i++) {
+        Assert-Status "outlier-fail-$i" "http://127.0.0.1:5081/p2/circuit/api/circuit-fail" 500
+    }
+
+    $debug = curl.exe -s "http://127.0.0.1:5081/_debug/outlier/mock-1"
+    if ($debug -notmatch '"ejected"\s*:\s*true') {
+        throw "outlier debug expected ejected:true but got: $debug"
+    }
+    Write-Host "[PASS] outlier ejected mock-1"
+
+    Assert-Status "outlier-no-dest" "http://127.0.0.1:5081/p2/circuit/api/circuit-fail" 503
+
+    Remove-Item Env:\TARA_CONFIG_OVERRIDE -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $outlierOverride -ErrorAction SilentlyContinue
+    $proxy = Restart-Proxy $proxy
+    Start-Sleep -Seconds 8
 
     # P2-05: trip destination circuit on mock-1 (single-destination cluster-api-a).
     for ($i = 1; $i -le 3; $i++) {
@@ -41,8 +83,9 @@ try {
 finally {
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue
     Remove-Item Env:\TARA_FLAKY_FAILS -ErrorAction SilentlyContinue
+    Remove-Item Env:\TARA_CONFIG_OVERRIDE -ErrorAction SilentlyContinue
     Stop-Process -Id $proxy.Id, $mock1.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Poc.MockBackend, TARA.Proxy.Host -ErrorAction SilentlyContinue | Stop-Process -Force
 }
 
-Write-Host "P2-05/P2-06 resilience smoke finished."
+Write-Host "P2-05/P2-06/outlier resilience smoke finished."

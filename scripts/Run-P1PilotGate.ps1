@@ -7,6 +7,7 @@
 param(
     [switch] $IncludeSmoke,
     [switch] $IncludeP2Smoke,
+    [switch] $IncludeP2HaLab,
     [switch] $IncludeConsole,
     [string] $ReportPath
 )
@@ -65,6 +66,11 @@ try {
     if ($IncludeP2Smoke) {
         & (Join-Path $Root 'scripts\Run-P2ResilienceSmoke.ps1')
         Add-Result -Step 'Run-P2ResilienceSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP2HaLab) {
+        & (Join-Path $Root 'scripts\Run-P2HaLabSmoke.ps1')
+        Add-Result -Step 'Run-P2HaLabSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {
