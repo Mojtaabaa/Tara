@@ -106,6 +106,14 @@
     "requests": "درخواست‌ها",
     "tenant": "مستأجر"
   },
+  "intelligence": {
+    "title": "مسیریابی هوشمند (فاز ۵)",
+    "refresh": "به‌روزرسانی",
+    "suggestions": "پیشنهاد ظرفیت",
+    "remedial": "اقدامات اصلاحی",
+    "toggleKillSwitch": "قطع اضطراری",
+    "saved": "تنظیمات ذخیره شد"
+  },
   "releases": {
     "title": "کاناری و انتشار",
     "routeId": "شناسه مسیر",

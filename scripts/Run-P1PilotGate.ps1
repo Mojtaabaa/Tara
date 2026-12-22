@@ -15,6 +15,7 @@ param(
     [switch] $IncludeP3GatewaySmoke,
     [switch] $IncludeP3GatewayJwtSmoke,
     [switch] $IncludeP4Smoke,
+    [switch] $IncludeP5Smoke,
     [switch] $IncludeP2DrainSmoke,
     [switch] $IncludeConsole,
     [string] $ReportPath
@@ -127,6 +128,11 @@ try {
         Add-Result -Step 'Run-P4DockerLabSmoke' -Passed ($LASTEXITCODE -eq 0)
         & (Join-Path $Root 'scripts\Run-P4PublishApprovalSmoke.ps1')
         Add-Result -Step 'Run-P4PublishApprovalSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP5Smoke) {
+        & (Join-Path $Root 'scripts\Run-P5IntelligenceSmoke.ps1')
+        Add-Result -Step 'Run-P5IntelligenceSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

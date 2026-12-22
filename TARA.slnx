@@ -19,6 +19,7 @@
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/TARA.Common/TARA.Common.csproj" />
     <Project Path="src/Shared/TARA.Contracts/TARA.Contracts.csproj" />
+    <Project Path="src/Shared/TARA.Intelligence/TARA.Intelligence.csproj" />
   </Folder>
   <Folder Name="/poc/">
     <Project Path="poc/TARA.Poc.MockBackend/TARA.Poc.MockBackend.csproj" />

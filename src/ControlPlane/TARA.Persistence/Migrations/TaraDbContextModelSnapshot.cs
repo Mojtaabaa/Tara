@@ -247,6 +247,78 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("ApiKeys", "gateway");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.IntelligenceOverrideRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClusterId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DestinationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ExpiresUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "ClusterId", "DestinationId");
+
+                    b.ToTable("IntelligenceOverrides", "intelligence");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.IntelligenceSettingsRecord", b =>
+                {
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AdaptiveEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<double>("AnomalyZScoreThreshold")
+                        .HasColumnType("float");
+
+                    b.Property<int>("CooldownSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("KillSwitchActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxWeight")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MetricStaleSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinWeight")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ResourceRoutingEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShadowMode")
+                        .HasColumnType("bit");
+
+                    b.HasKey("EnvironmentId");
+
+                    b.ToTable("IntelligenceSettings", "intelligence");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>
                 {
                     b.Property<Guid>("NodeId")
@@ -430,6 +502,55 @@ namespace TARA.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ReleasePolicies", "deployment");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.RemedialActionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ExecutedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TargetId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "CreatedUtc");
+
+                    b.ToTable("RemedialActions", "intelligence");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.RevokedJwtRecord", b =>
@@ -640,6 +761,15 @@ namespace TARA.Persistence.Migrations
                     b.Navigation("Environment");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.IntelligenceSettingsRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", null)
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>

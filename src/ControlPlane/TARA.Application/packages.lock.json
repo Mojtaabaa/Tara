@@ -79,6 +79,12 @@
       "tara.domain": {
         "type": "Project"
       },
+      "tara.intelligence": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Contracts": "[1.0.0, )"
+        }
+      },
       "Microsoft.Extensions.Configuration": {
         "type": "CentralTransitive",
         "requested": "[10.0.0, )",

@@ -39,4 +39,9 @@ export default [
     to: { name: 'analytics' },
     icon: { icon: 'ri-bar-chart-line' },
   },
+  {
+    title: 'Intelligence',
+    to: { name: 'intelligence' },
+    icon: { icon: 'ri-brain-line' },
+  },
 ]

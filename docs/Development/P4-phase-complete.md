@@ -52,4 +52,4 @@ Enable when proxy analytics URI is configured:
 
 Proxy exposes `/ops/analytics/canary` (traffic to destinations whose id starts with `canary-`).
 
-**Phase 5** started — see `P5-progress.md`.
+**Phase 5** complete — see `P5-phase-complete.md`.

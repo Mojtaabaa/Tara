@@ -14,6 +14,9 @@ public static class TaraBalancingServiceExtensions
         builder.Services.AddSingleton<ILoadBalancingPolicy, WeightedLeastRequestsLoadBalancingPolicy>();
         builder.Services.AddSingleton<EwmaLatencyStore>();
         builder.Services.AddSingleton<ILoadBalancingPolicy, EwmaLeastLatencyLoadBalancingPolicy>();
+        builder.Services.AddSingleton<IntelligenceRuntimeStore>();
+        builder.Services.AddSingleton<ILoadBalancingPolicy, AdaptiveWeightedLoadBalancingPolicy>();
+        builder.Services.AddSingleton<ILoadBalancingPolicy, ResourceAwareLoadBalancingPolicy>();
         return builder;
     }
 }

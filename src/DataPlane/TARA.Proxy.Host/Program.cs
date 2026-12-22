@@ -8,6 +8,8 @@ using TARA.Runtime.Configuration;
 using TARA.Node.Agent;
 using TARA.Gateway;
 using TARA.Telemetry;
+using TARA.Balancing;
+using TARA.Contracts.Intelligence;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -38,6 +40,7 @@ var reverseProxyBuilder = builder.Services
 builder.Services.AddTaraRequestLimits(builder.Configuration, reverseProxyBuilder);
 builder.Services.AddTaraGateway(builder.Configuration);
 builder.Services.AddHttpClient("TaraShadowMirror", c => c.Timeout = TimeSpan.FromSeconds(3));
+builder.Services.AddHostedService<TARA.Proxy.Host.Intelligence.IntelligenceBundlePollingHostedService>();
 
 builder.Services.Configure<HostOptions>(options =>
     options.ShutdownTimeout = TimeSpan.FromSeconds(30));
@@ -74,6 +77,14 @@ app.MapGet("/ops/analytics/tenants", (TaraAnalyticsCollector collector) =>
 
 app.MapGet("/ops/analytics/canary", (TaraAnalyticsCollector collector) =>
     Results.Json(collector.GetCanarySummary()));
+
+app.MapPost("/ops/intelligence/resource-metrics", (
+    DestinationResourceMetricDto metric,
+    IntelligenceRuntimeStore runtime) =>
+{
+    runtime.ReportResource(metric);
+    return Results.Accepted();
+});
 
 app.UseMiddleware<EwmaLatencyRecordingMiddleware>();
 

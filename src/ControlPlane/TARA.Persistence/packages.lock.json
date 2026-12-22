@@ -345,7 +345,8 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.0, )",
           "TARA.Common": "[1.0.0, )",
           "TARA.Contracts": "[1.0.0, )",
-          "TARA.Domain": "[1.0.0, )"
+          "TARA.Domain": "[1.0.0, )",
+          "TARA.Intelligence": "[1.0.0, )"
         }
       },
       "tara.common": {
@@ -360,6 +361,12 @@
       },
       "tara.domain": {
         "type": "Project"
+      },
+      "tara.intelligence": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Contracts": "[1.0.0, )"
+        }
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

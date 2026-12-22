@@ -713,13 +713,15 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.0, )",
           "TARA.Common": "[1.0.0, )",
           "TARA.Contracts": "[1.0.0, )",
-          "TARA.Domain": "[1.0.0, )"
+          "TARA.Domain": "[1.0.0, )",
+          "TARA.Intelligence": "[1.0.0, )"
         }
       },
       "tara.balancing": {
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.Http.Abstractions": "[2.3.0, )",
+          "TARA.Intelligence": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
@@ -753,6 +755,12 @@
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
+      "tara.intelligence": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Contracts": "[1.0.0, )"
+        }
+      },
       "tara.management.api": {
         "type": "Project",
         "dependencies": {
@@ -764,6 +772,7 @@
           "TARA.Application": "[1.0.0, )",
           "TARA.Common": "[1.0.0, )",
           "TARA.Contracts": "[1.0.0, )",
+          "TARA.Intelligence": "[1.0.0, )",
           "TARA.Persistence": "[1.0.0, )",
           "TARA.Telemetry": "[1.0.0, )"
         }

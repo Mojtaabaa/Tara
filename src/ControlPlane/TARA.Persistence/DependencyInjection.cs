@@ -7,6 +7,7 @@ using TARA.Persistence.Nodes;
 using TARA.Persistence.Snapshots;
 using TARA.Persistence.Gateway;
 using TARA.Persistence.Release;
+using TARA.Persistence.Intelligence;
 using TARA.Persistence.Stores;
 
 namespace TARA.Persistence;
@@ -36,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<SnapshotPublishPlanner>();
         services.AddScoped<ReleaseAdminService>();
         services.AddScoped<PublishApprovalService>();
+        services.AddScoped<IntelligenceAdminService>();
         services.AddScoped<GatewaySnapshotCompiler>();
         services.AddScoped<GatewayAdminService>();
         services.AddScoped<IAuditWriter, AuditWriter>();

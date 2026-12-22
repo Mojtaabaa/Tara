@@ -106,6 +106,14 @@
     "requests": "Requests",
     "tenant": "Tenant"
   },
+  "intelligence": {
+    "title": "Intelligence (P5)",
+    "refresh": "Refresh",
+    "suggestions": "Capacity suggestions",
+    "remedial": "Remedial actions",
+    "toggleKillSwitch": "Toggle kill switch",
+    "saved": "Settings updated"
+  },
   "releases": {
     "title": "Canary & releases",
     "routeId": "Route ID",

@@ -23,6 +23,9 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<RevokedJwtRecord> RevokedJwts => Set<RevokedJwtRecord>();
     public DbSet<ReleasePolicyRecord> ReleasePolicies => Set<ReleasePolicyRecord>();
     public DbSet<PublishApprovalRecord> PublishApprovals => Set<PublishApprovalRecord>();
+    public DbSet<IntelligenceSettingsRecord> IntelligenceSettings => Set<IntelligenceSettingsRecord>();
+    public DbSet<IntelligenceOverrideRecord> IntelligenceOverrides => Set<IntelligenceOverrideRecord>();
+    public DbSet<RemedialActionRecord> RemedialActions => Set<RemedialActionRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -259,6 +262,37 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
                 .WithMany()
                 .HasForeignKey(x => x.EnvironmentId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<IntelligenceSettingsRecord>(b =>
+        {
+            b.ToTable("IntelligenceSettings", "intelligence");
+            b.HasKey(x => x.EnvironmentId);
+            b.HasOne<EnvironmentRecord>()
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<IntelligenceOverrideRecord>(b =>
+        {
+            b.ToTable("IntelligenceOverrides", "intelligence");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.ClusterId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.DestinationId).HasMaxLength(64).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.ClusterId, x.DestinationId });
+        });
+
+        modelBuilder.Entity<RemedialActionRecord>(b =>
+        {
+            b.ToTable("RemedialActions", "intelligence");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.ActionType).HasMaxLength(64).IsRequired();
+            b.Property(x => x.TargetId).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(32).IsRequired();
+            b.Property(x => x.RequestedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.ApprovedBy).HasMaxLength(128);
+            b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
         });
     }
 }
