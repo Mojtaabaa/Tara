@@ -46,7 +46,10 @@ public class Program
 
         app.MapGet("/api/circuit-fail", () => Results.StatusCode(StatusCodes.Status500InternalServerError));
 
-        app.MapGet("/api/flaky", () =>
+        app.MapGet("/api/flaky", FlakyHandler);
+        app.MapPost("/api/flaky", FlakyHandler);
+
+        IResult FlakyHandler()
         {
             if (TryConsumeFlakyFailure())
             {
@@ -54,7 +57,7 @@ public class Program
             }
 
             return Results.Ok(new { status = "ok", instanceId });
-        });
+        }
 
         app.Map("/ws", async context =>
         {

@@ -80,6 +80,7 @@ Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-user-gu
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\sandbox-configuration.md') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-node-mtls.md') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-04-rolling-upgrade.md') -Destination $docsDest
+Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-07-balancing.md') -Destination $docsDest
 
 $consoleDest = Join-Path $OutputDirectory 'TARA.Console'
 New-Item -ItemType Directory -Path $consoleDest -Force | Out-Null

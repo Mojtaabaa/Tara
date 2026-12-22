@@ -23,7 +23,9 @@ public static class TaraNodeMtlsExtensions
 
             serverOptions.ConfigureHttpsDefaults(httpsOptions =>
             {
-                httpsOptions.ClientCertificateMode = ClientCertificateMode.AllowCertificate;
+                httpsOptions.ClientCertificateMode = mtls.RequireClientCertificate
+                    ? ClientCertificateMode.RequireCertificate
+                    : ClientCertificateMode.AllowCertificate;
                 if (mtls.AllowInvalidClientCertificateChain)
                 {
                     httpsOptions.ClientCertificateValidation = static (_, _, _) => true;

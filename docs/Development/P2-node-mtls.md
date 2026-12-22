@@ -13,6 +13,7 @@ Section `Tara:NodeMtls`:
 | `Bindings` | `[]` | Legacy/dev: `{ "NodeId": "...", "Thumbprint": "40-hex" }` in config |
 | `UseDatabaseThumbprintBindings` | `true` | Prefer `ops.ProxyNodes.ClientCertificateThumbprint` (set via Console or API) |
 | `DisableJwtNodeLogin` | `false` | Set `true` in production when all nodes use mTLS only |
+| `RequireClientCertificate` | `false` | Kestrel `RequireCertificate` on HTTPS (nodes must present cert at TLS layer) |
 | `AllowInvalidClientCertificateChain` | `false` | **Dev/smoke only** — accept self-signed client certs (e.g. `Run-P2NodeMtlsSmoke.ps1` via `TARA_CONFIG_OVERRIDE`) |
 
 When `Enabled`, Kestrel HTTPS endpoints use `ClientCertificateMode.AllowCertificate`.

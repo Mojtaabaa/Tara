@@ -10,6 +10,8 @@ public static class TaraBalancingServiceExtensions
     {
         builder.Services.AddSingleton<ILoadBalancingPolicy, WeightedRoundRobinLoadBalancingPolicy>();
         builder.Services.AddSingleton<ILoadBalancingPolicy, IpHashLoadBalancingPolicy>();
+        builder.Services.AddSingleton<ILoadBalancingPolicy, ConsistentHashLoadBalancingPolicy>();
+        builder.Services.AddSingleton<ILoadBalancingPolicy, WeightedLeastRequestsLoadBalancingPolicy>();
         return builder;
     }
 }

@@ -44,6 +44,20 @@ try {
     # P2-06 first — circuit test below opens mock-1 and would block the same cluster.
     Assert-Status "safe-retry-flaky" "http://127.0.0.1:5081/p2/flaky/api/flaky" 200
 
+    $env:TARA_FLAKY_FAILS = "1"
+    $postFail = curl.exe -s -o NUL -w "%{http_code}" -X POST "http://127.0.0.1:5081/p2/flaky/api/flaky"
+    if ([int]$postFail -ne 503) {
+        throw "POST without idempotency expected single 503 but got $postFail"
+    }
+    Write-Host "[PASS] POST without idempotency-key -> $postFail (no retry)"
+
+    $env:TARA_FLAKY_FAILS = "1"
+    $postOk = curl.exe -s -o NUL -w "%{http_code}" -X POST "http://127.0.0.1:5081/p2/flaky/api/flaky" -H "Idempotency-Key: smoke-1"
+    if ([int]$postOk -ne 200) {
+        throw "POST with Idempotency-Key expected 200 after retry but got $postOk"
+    }
+    Write-Host "[PASS] POST with Idempotency-Key -> $postOk"
+
     # Outlier detection — sandbox JSON overrides env; use TARA_CONFIG_OVERRIDE to disable circuit.
     $outlierOverride = Join-Path $env:TEMP "tara-smoke-outlier-$PID.json"
     @'

@@ -27,6 +27,8 @@ const policyOptions = [
   'PowerOfTwoChoices',
   'WeightedRoundRobin',
   'IpHash',
+  'ConsistentHash',
+  'WeightedLeastRequests',
   'FirstAlphabetical',
 ]
 
