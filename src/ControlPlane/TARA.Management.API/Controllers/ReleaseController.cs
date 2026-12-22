@@ -10,7 +10,7 @@ namespace TARA.Management.API.Controllers;
 [ApiController]
 [Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/releases")]
-public sealed class ReleaseController(ReleaseAdminService releases) : ControllerBase
+public sealed class ReleaseController(ReleaseAdminService releases, ReleaseChangePublisher publisher) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ReleasePolicyDto>>> ListAsync(
@@ -36,7 +36,9 @@ public sealed class ReleaseController(ReleaseAdminService releases) : Controller
     {
         try
         {
-            return Ok(await releases.UpsertAsync(environmentId, request, cancellationToken));
+            var policy = await releases.UpsertAsync(environmentId, request, cancellationToken);
+            var published = await publisher.RepublishIfEnabledAsync(environmentId, cancellationToken);
+            return Ok(new { policy, publishedVersion = published?.Version });
         }
         catch (KeyNotFoundException ex)
         {
@@ -57,7 +59,9 @@ public sealed class ReleaseController(ReleaseAdminService releases) : Controller
     {
         try
         {
-            return Ok(await releases.RollbackAsync(environmentId, routeId, cancellationToken));
+            var policy = await releases.RollbackAsync(environmentId, routeId, cancellationToken);
+            var published = await publisher.RepublishIfEnabledAsync(environmentId, cancellationToken);
+            return Ok(new { policy, publishedVersion = published?.Version });
         }
         catch (KeyNotFoundException ex)
         {

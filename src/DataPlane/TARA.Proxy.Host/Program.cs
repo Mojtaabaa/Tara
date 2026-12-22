@@ -8,7 +8,6 @@ using TARA.Runtime.Configuration;
 using TARA.Node.Agent;
 using TARA.Gateway;
 using TARA.Telemetry;
-using TARA.Balancing;
 using TARA.Contracts.Intelligence;
 
 Log.Logger = new LoggerConfiguration()

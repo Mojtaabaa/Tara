@@ -33,10 +33,12 @@ async function save() {
   await load()
 }
 
-async function rollback(id: string) {
+async function rollback(route: string) {
   if (!auth.isAdmin) return
-  await $fetch(`/api/v1/environments/${environmentId}/releases/${id}/rollback`, { method: 'POST' })
-  message.value = t('releases.rolledBack')
+  const res = await $fetch<{ publishedVersion?: number }>(`/api/v1/environments/${environmentId}/releases/${route}/rollback`, { method: 'POST' })
+  message.value = res.publishedVersion
+    ? `${t('releases.rolledBack')} (v${res.publishedVersion})`
+    : t('releases.rolledBack')
   await load()
 }
 

@@ -38,9 +38,13 @@ try {
         } | ConvertTo-Json -Compress) | Out-Null
     Write-Host '[PASS] release policy set 10%'
 
+    $activeBefore = Invoke-RestMethod -Uri "$apiBase/environments/$envId/publish/active" -Headers $headers
     $rb = Invoke-RestMethod -Method Post -Uri "$apiBase/environments/$envId/releases/path-service-b/rollback" -Headers $headers
-    if ($rb.canaryWeightPercent -ne 0) { throw 'Rollback did not zero canary weight' }
-    Write-Host '[PASS] canary rollback weight=0'
+    if ($rb.policy.canaryWeightPercent -ne 0) { throw 'Rollback did not zero canary weight' }
+    if (-not $rb.publishedVersion -or $rb.publishedVersion -le $activeBefore.version) {
+        throw 'Rollback did not republish snapshot'
+    }
+    Write-Host "[PASS] canary rollback + republish v$($rb.publishedVersion)"
 }
 finally {
     Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue

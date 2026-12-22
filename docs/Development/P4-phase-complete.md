@@ -52,4 +52,6 @@ Enable when proxy analytics URI is configured:
 
 Proxy exposes `/ops/analytics/canary` (traffic to destinations whose id starts with `canary-`).
 
+Release policy **upsert/rollback** and canary auto-rollback call `ReleaseChangePublisher` when `Tara:Release:AutoRepublish` is true (default).
+
 **Phase 5** complete — see `P5-phase-complete.md`.

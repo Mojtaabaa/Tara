@@ -14,6 +14,7 @@ public sealed class IntelligenceAdminService(
     TaraDbContext db,
     IClusterStore clusters,
     ReleaseAdminService releases,
+    ReleaseChangePublisher publisher,
     IAuditWriter audit)
 {
     public async Task<IntelligenceSettingsDto> GetSettingsAsync(Guid environmentId, CancellationToken cancellationToken)
@@ -211,19 +212,27 @@ public sealed class IntelligenceAdminService(
             throw new InvalidOperationException("Kill switch blocks execution.");
         }
 
+        var republish = false;
         switch (entity.ActionType.ToUpperInvariant())
         {
             case "ROLLBACK_CANARY":
                 await releases.RollbackAsync(environmentId, entity.TargetId, cancellationToken);
+                republish = true;
                 break;
             case "KILL_SWITCH_ON":
                 if (settings is not null) settings.KillSwitchActive = true;
                 break;
             case "DRAIN_DESTINATION":
                 await DrainDestinationAsync(environmentId, entity.TargetId, cancellationToken);
+                republish = true;
                 break;
             default:
                 throw new InvalidOperationException($"Unsupported remedial action '{entity.ActionType}'.");
+        }
+
+        if (republish)
+        {
+            await publisher.RepublishIfEnabledAsync(environmentId, cancellationToken);
         }
 
         entity.Status = "Executed";

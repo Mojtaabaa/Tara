@@ -133,6 +133,8 @@ try {
     if ($IncludeP5Smoke) {
         & (Join-Path $Root 'scripts\Run-P5IntelligenceSmoke.ps1')
         Add-Result -Step 'Run-P5IntelligenceSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P5AdaptiveProxySmoke.ps1')
+        Add-Result -Step 'Run-P5AdaptiveProxySmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

@@ -79,9 +79,11 @@ public sealed class CanaryReleaseWatchdogHostedService(
             .Where(p => p.CanaryWeightPercent > 0)
             .ToListAsync(cancellationToken);
 
+        var publisher = scope.ServiceProvider.GetRequiredService<ReleaseChangePublisher>();
         foreach (var policy in active)
         {
             await releases.RollbackAsync(policy.EnvironmentId, policy.RouteId, cancellationToken);
+            await publisher.RepublishIfEnabledAsync(policy.EnvironmentId, cancellationToken);
             await audit.AppendAsync(
                 "system/canary-watchdog",
                 "Release.AutoRollback",

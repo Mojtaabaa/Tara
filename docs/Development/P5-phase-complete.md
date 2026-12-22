@@ -19,6 +19,8 @@
 .\scripts\Run-P1PilotGate.ps1 -IncludeP5Smoke
 ```
 
+Includes `Run-P5AdaptiveProxySmoke.ps1` (live proxy + `AdaptiveWeighted` policy).
+
 ## Proxy bundle poll (optional)
 
 ```json
