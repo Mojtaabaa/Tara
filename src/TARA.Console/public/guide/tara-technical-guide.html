@@ -104,13 +104,21 @@
       margin-top: 0.5rem;
     }
     footer { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
+    h3.step {
+      margin-top: 1.25rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+    }
+    h3.step:first-of-type { border-top: none; padding-top: 0; }
+    .checklist { list-style: none; padding-right: 0; }
+    .checklist li::before { content: "☐ "; color: var(--accent); }
   </style>
 </head>
 <body>
   <div class="page">
     <header>
       <h1>راهنمای فنی <span lang="en" class="en">TARA</span></h1>
-      <p class="subtitle">نصب، به‌روزرسانی، پیکربندی <span lang="en" class="en">sandbox</span>، توسعه و عملیات</p>
+      <p class="subtitle">راهنمای نصب قدم‌به‌قدم برای همه · <span lang="en" class="en">sandbox</span> · توسعه و عملیات</p>
     </header>
 
     <nav class="toc" aria-label="فهرست">
@@ -119,7 +127,9 @@
         <li><a href="#tara-structure">ساختار تارا</a></li>
         <li><a href="tara-architecture.html">سند معماری تارا (کامل)</a></li>
         <li><a href="#sandbox">فولدر sandbox و به‌روزرسانی</a></li>
-        <li><a href="#install">پیش‌نیاز و نصب</a></li>
+        <li><a href="#install-guide"><strong>راهنمای نصب ساده (قدم‌به‌قدم)</strong></a></li>
+        <li><a href="#install-guide-settings">جدول تنظیمات sandbox</a></li>
+        <li><a href="#install-dev">نصب از مخزن (برنامه‌نویسان)</a></li>
         <li><a href="#proxy">Data Plane — Proxy</a></li>
         <li><a href="#management">Control Plane — Management API</a></li>
         <li><a href="#database">پایگاه داده</a></li>
@@ -278,8 +288,298 @@
       </div>
     </section>
 
-    <section id="install">
-      <h2>پیش‌نیاز و نصب</h2>
+    <section id="install-guide">
+      <h2>راهنمای نصب ساده (قدم‌به‌قدم)</h2>
+      <p>
+        این بخش برای <strong>نصب روی سرور ویندوز</strong> نوشته شده است؛ نیازی به دانش برنامه‌نویسی ندارید.
+        کافی است بتوانید فایل را کپی کنید، در <strong>PowerShell</strong> چند دستور را طبق دستورالعمل اجرا کنید،
+        و یک فایل متنی (<span lang="en" class="en">JSON</span>) را با <strong>Notepad</strong> ویرایش کنید.
+        برای دید کلی معماری: <a href="tara-architecture.html#installation">سند معماری — نصب</a>.
+        پس از نصب، کار روزمره در <a href="tara-user-guide.html">راهنمای کاربری</a> است.
+      </p>
+
+      <h3>تارا از چه بخش‌هایی تشکیل شده است؟</h3>
+      <table>
+        <thead>
+          <tr><th>نام</th><th>برای چه کسی است؟</th><th>بعد از نصب کجاست؟</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>پراکسی</strong> (<code>TARA.Proxy</code>)</td>
+            <td>کاربران نهایی سازمان؛ ترافیک وب از اینجا عبور می‌کند</td>
+            <td>سرویس ویندوز · پورت پیش‌فرض <strong>5080</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Management API</strong></td>
+            <td>مغز مدیریت؛ کنسول و نود پراکسی با آن صحبت می‌کنند</td>
+            <td>سرویس ویندوز · پورت پیش‌فرض <strong>5116</strong></td>
+          </tr>
+          <tr>
+            <td><strong>کنسول مدیریت</strong></td>
+            <td>اپراتور/ادمین؛ تعریف مسیرها و انتشار تنظیمات</td>
+            <td>صفحهٔ وب روی <strong>IIS</strong> (پورت پیش‌فرض <strong>8080</strong>)</td>
+          </tr>
+          <tr>
+            <td><strong>پایگاه داده</strong> (<code>TARA_DB</code>)</td>
+            <td>ذخیرهٔ تنظیمات و نسخه‌ها — کاربر نهایی مستقیم به آن وصل نمی‌شود</td>
+            <td><span lang="en" class="en">SQL Server</span> روی همان سرور یا سرور جدا</td>
+          </tr>
+          <tr>
+            <td><strong>پوشهٔ <code>sandbox</code></strong></td>
+            <td>تنظیمات پایدار شما (پورت، اتصال SQL، JWT، …)</td>
+            <td><code>C:\inetpub\Tara\sandbox\</code> — در به‌روزرسانی <strong>حذف نکنید</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>قبل از شروع — چک‌لیست</h3>
+      <ul class="checklist">
+        <li>سرور <strong>Windows Server 2022</strong> یا Windows 10/11 (۶۴ بیتی)</li>
+        <li>حساب کاربری با حق <strong>Administrator</strong> (اجرای نصب)</li>
+        <li>نصب
+          <a href="https://dotnet.microsoft.com/download/dotnet/10.0" lang="en" class="en">ASP.NET Core 10 Hosting Bundle</a>
+          (بعد از نصب یک‌بار <strong>Restart</strong> سرور توصیه می‌شود)</li>
+        <li><span lang="en" class="en">SQL Server</span> آماده و نام دیتابیس (مثلاً <code>TARA_DB</code>)</li>
+        <li>اگر کنسول روی IIS است: نقش <strong>Web Server (IIS)</strong> + ماژول
+          <a href="https://www.iis.net/downloads/microsoft/url-rewrite" lang="en" class="en">URL Rewrite</a></li>
+        <li>فایل ZIP پکیج <strong>TARA-Site-Install</strong> (از تیم فنی / build)</li>
+      </ul>
+
+      <h3 class="step">قدم ۱ — استخراج پکیج نصب</h3>
+      <ol>
+        <li>فایل <code>TARA-Site-Install-v… .zip</code> را در مسیری مثل <code>C:\TaraSetup</code> کپی کنید.</li>
+        <li>روی ZIP راست‌کلیک → <strong>Extract All</strong> (استخراج همه).</li>
+        <li>وارد پوشهٔ استخراج‌شده شوید؛ باید فایل‌هایی مثل <code>Install-TaraSite.ps1</code> و
+          <code>tara.package.manifest.json</code> را <strong>در همان سطح</strong> ببینید.</li>
+      </ol>
+      <div class="note">
+        <strong>اشتباه رایج:</strong> اجرای نصب از <code>C:\inetpub\Tara</code> وقتی فقط اسکریپت کپی شده و باینری‌ها نیستند.
+        نصب اولیه همیشه از <strong>ریشهٔ پکیج استخراج‌شده</strong> است.
+      </div>
+
+      <h3 class="step">قدم ۲ — اجرای اسکریپت نصب (PowerShell مدیر)</h3>
+      <ol>
+        <li>منوی Start → <code>powershell</code> → راست‌کلیک → <strong>Run as administrator</strong>.</li>
+        <li>به پوشهٔ پکیج بروید، مثلاً:
+<pre>cd C:\TaraSetup\TARA-Site-Install-v0.1.3-20261221-123456</pre>
+        </li>
+        <li>نصب پیشنهادی MVP (پراکسی + API + کنسول IIS):
+<pre>.\Install-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -IncludeManagementApi -ConfigureIis</pre>
+        </li>
+        <li>منتظر بمانید تا پیام‌های سبز/پایان اسکریپت؛ سرویس‌ها ساخته و در حالت اجرا باشند.</li>
+      </ol>
+      <p><strong>معنی پارامترها (خلاصه):</strong></p>
+      <table>
+        <thead><tr><th>پارامتر</th><th>معنی ساده</th></tr></thead>
+        <tbody>
+          <tr><td><code>-InstallRoot</code></td><td>محل نصب روی دیسک؛ پیش‌فرض <code>C:\inetpub\Tara</code></td></tr>
+          <tr><td><code>-IncludeManagementApi</code></td><td>سرویس Management API هم نصب شود (برای کنسول لازم است)</td></tr>
+          <tr><td><code>-ConfigureIis</code></td><td>سایت IIS برای کنسول + <code>web.config</code> برای هدایت <code>/api</code> به API</td></tr>
+          <tr><td><code>-IisHostName</code></td><td>نام دامنهٔ کنسول، مثلاً <code>tara.company.local</code> (اختیاری)</td></tr>
+          <tr><td><code>-IisEnableHttps</code> + <code>-IisSslThumbprint</code></td><td>HTTPS روی IIS با گواهی نصب‌شده در Windows</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="step">قدم ۳ — مطمئن شوید سرویس‌ها روشن هستند</h3>
+      <ol>
+        <li><code>Win + R</code> → بنویسید <code>services.msc</code> → Enter.</li>
+        <li>سرویس‌های <strong>TARA.Proxy</strong> و در صورت نصب کامل <strong>TARA.Management.API</strong> باید
+          وضعیت <strong>Running</strong> داشته باشند.</li>
+        <li>اگر Stopped بود: راست‌کلیک → Start؛ اگر خطا داد، قدم ۵ (لاگ) و بخش عیب‌یابی پایین را ببینید.</li>
+      </ol>
+
+      <h3 class="step">قدم ۴ — اتصال به پایگاه داده (فایل تنظیمات)</h3>
+      <p>
+        مسیر فایل:
+        <code>C:\inetpub\Tara\sandbox\TARA.Management.API\appsettings.Production.json</code>
+      </p>
+      <ol>
+        <li>Notepad را باز کنید → File → Open → همین مسیر را باز کنید (نوع فایل: All Files).</li>
+        <li>بخش <code>ConnectionStrings</code> → <code>TARA_DB</code> را با اطلاعات SQL خود عوض کنید:</li>
+      </ol>
+<pre>{
+  "ConnectionStrings": {
+    "TARA_DB": "Server=NAME_OR_IP_SQL;Database=TARA_DB;User Id=tara_app;Password=YOUR_STRONG_PASSWORD;TrustServerCertificate=True"
+  }
+}
+</pre>
+      <p>
+        <strong>Server=</strong> نام یا IP سرور SQL ·
+        <strong>Database=</strong> نام پایگاه (معمولاً <code>TARA_DB</code>) ·
+        برای ورود ویندوزی به‌جای User/Password می‌توانید از <code>Trusted_Connection=True</code> استفاده کنید (با هماهنگی DBA).
+      </p>
+      <p>فایل را Save کنید.</p>
+
+      <h3 class="step">قدم ۵ — ساخت جداول پایگاه (Migration)</h3>
+      <p>
+        این مرحله یک‌بار (و پس از هر به‌روزرسانیی که نسخهٔ schema عوض شده) لازم است.
+        معمولاً تیم فنی با دسترسی به مخزن و SDK این کار را انجام می‌دهد؛ شما می‌توانید خروجی را به DBA بسپارید.
+      </p>
+      <p>روی ماشینی که <span lang="en" class="en">.NET SDK</span> و کد TARA دارد:</p>
+<pre>cd C:\Projects\Tara
+dotnet ef database update `
+  --project src\ControlPlane\TARA.Persistence\TARA.Persistence.csproj `
+  --startup-project src\ControlPlane\TARA.Management.API\TARA.Management.API.csproj `
+  --connection "Server=...;Database=TARA_DB;..."
+</pre>
+      <p>بعد از موفقیت، در <strong>services.msc</strong> سرویس <code>TARA.Management.API</code> را یک‌بار <strong>Restart</strong> کنید.</p>
+
+      <h3 class="step">قدم ۶ — امنیت ورود به کنسول (JWT)</h3>
+      <p>همان فایل <code>appsettings.Production.json</code> (یا لایهٔ مناسب محیط شما در sandbox):</p>
+      <ul>
+        <li><code>Tara:Jwt:SigningKey</code> — یک رشتهٔ طولانی و تصادفی (حداقل ۳۲ کاراکتر)؛
+          <strong>مثل رمز اصلی سیستم</strong>؛ هرگز برای دیگران ارسال نکنید.</li>
+        <li>در تولید، کاربران باید از طریق سازوکار واقعی سازمان تعریف شوند؛
+          حساب‌های نمونهٔ <code>admin@tara.local</code> فقط در فایل <code>appsettings.Development.json</code> هستند و برای آزمایش روی سرور تولید مناسب نیستند.</li>
+      </ul>
+
+      <h3 class="step">قدم ۷ — باز کردن کنسول در مرورگر</h3>
+      <ol>
+        <li>اگر IIS روی پورت 8080 است: در مرورگر سرور باز کنید:
+          <code>http://آدرس-سرور:8080</code> یا با hostname تنظیم‌شده.</li>
+        <li>صفحهٔ ورود TARA باید دیده شود.</li>
+        <li>با حسابی که مدیر سیستم داده وارد شوید (نقش Admin برای تغییر تنظیمات).</li>
+      </ol>
+      <div class="note">
+        کنسول فقط با مرورگر به <strong>API</strong> حرف می‌زند (مسیر <code>/api/v1</code>).
+        به‌خاطر <code>web.config</code>، نیازی نیست پورت 5116 را در مرورگر کاربران باز کنید.
+      </div>
+
+      <h3 class="step">قدم ۸ — همگام‌سازی نود پراکسی با API (اولین بار)</h3>
+      <p>تا وقتی پراکسی snapshot نگرفته، ممکن است مسیرهای تعریف‌شده در کنسول روی ترافیک واقعی اعمال نشوند.</p>
+      <ol>
+        <li>در کنسول: محیط (Environment) → کلاسترها و مقصدها → انتشار (Publish).</li>
+        <li>در sandbox پراکسی: <code>sandbox\TARA.Proxy.Host\appsettings.Production.json</code> — بخش
+          <code>Tara:Node</code> را در صورت نیاز فعال کنید (<code>Enabled: true</code>) و
+          <code>ManagementApiBaseUri</code> را روی آدرس داخلی API بگذارید (مثلاً <code>http://127.0.0.1:5116</code>).</li>
+        <li>سرویس <code>TARA.Proxy</code> را Restart کنید.</li>
+      </ol>
+      <p>جزئیات اختیاری mTLS نود: بخش <a href="#node-mtls">هویت نود و mTLS</a>.</p>
+
+      <h3 class="step">قدم ۹ — آزمایش سلامت (بدون برنامه‌نویسی)</h3>
+      <p>در PowerShell یا مرورگر (روی سرور):</p>
+      <ul>
+        <li>پراکسی: <code>http://127.0.0.1:5080/health/live</code> — باید پاسخ موفق بدهد.</li>
+        <li>API: <code>http://127.0.0.1:5116/health/live</code></li>
+        <li>کنسول: صفحهٔ اصلی بدون خطای شبکه در F12 (برای پشتیبان فنی).</li>
+      </ul>
+
+      <h3 id="install-guide-settings">جدول تنظیمات مهم در <code>sandbox</code></h3>
+      <p>فقط این فایل‌ها را ویرایش کنید؛ از جابه‌جایی دستی فایل‌های داخل <code>TARA.Proxy.Host</code> (باینری) خودداری کنید.</p>
+
+      <h4>پراکسی — <code>sandbox\TARA.Proxy.Host\appsettings.Production.json</code></h4>
+      <table>
+        <thead><tr><th>مسیر تنظیم</th><th>چه کاری می‌کند؟</th><th>مقدار نمونه</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>Kestrel:Endpoints:Http:Url</code></td>
+            <td>پورت گوش دادن پراکسی به اینترنت/شبکه</td>
+            <td><code>http://0.0.0.0:5080</code></td>
+          </tr>
+          <tr>
+            <td><code>Tara:Node:Enabled</code></td>
+            <td>آیا این سرور به API وصل شود و snapshot بگیرد؟</td>
+            <td><code>true</code> در تولید</td>
+          </tr>
+          <tr>
+            <td><code>Tara:Node:NodeId</code></td>
+            <td>شناسه یکتا این نود (از کنسول / ثبت نود)</td>
+            <td>GUID</td>
+          </tr>
+          <tr>
+            <td><code>Tara:Node:ManagementApiBaseUri</code></td>
+            <td>آدرس داخلی Management API</td>
+            <td><code>http://127.0.0.1:5116</code></td>
+          </tr>
+          <tr>
+            <td><code>Tara:Node:HeartbeatIntervalSeconds</code></td>
+            <td>هر چند ثانیه «زنده‌ام» به API بگوید</td>
+            <td><code>30</code></td>
+          </tr>
+          <tr>
+            <td><code>ReverseProxy</code> (در Development یا LKG)</td>
+            <td>مسیرها و مقصدها — معمولاً از کنسول publish می‌شود نه دستی</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4>Management API — <code>sandbox\TARA.Management.API\appsettings.Production.json</code></h4>
+      <table>
+        <thead><tr><th>مسیر تنظیم</th><th>چه کاری می‌کند؟</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>Kestrel:Endpoints:Http:Url</code></td>
+            <td>پورت API؛ باید با <code>web.config</code> IIS هم‌خوان باشد (پیش‌فرض 5116)</td>
+          </tr>
+          <tr>
+            <td><code>ConnectionStrings:TARA_DB</code></td>
+            <td>اتصال SQL</td>
+          </tr>
+          <tr>
+            <td><code>Tara:Jwt:SigningKey</code></td>
+            <td>کلید امضای توکن ورود کنسول — در تولید حتماً عوض شود</td>
+          </tr>
+          <tr>
+            <td><code>Tara:NodeMtls</code></td>
+            <td>اختیاری — احراز هویت نود با گواهی TLS به‌جای API Key</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4>کنسول IIS — <code>TARA.Console\web.config</code></h4>
+      <p>
+        قانون <strong>TARA.Management.API</strong> درخواست‌های <code>/api/...</code> را به
+        <code>http://127.0.0.1:5116/api/...</code> می‌فرستد. اگر پورت API را عوض کردید، اسکریپت
+        <code>Install-TaraIisConsole.ps1 -ManagementApiBaseUri "http://127.0.0.1:پورت-جدید"</code> را اجرا کنید.
+      </p>
+
+      <h3 class="step">به‌روزرسانی نسخه (خلاصه)</h3>
+      <ol>
+        <li>پکیج <code>TARA-Site-Update-v… .zip</code> را استخراج کنید.</li>
+        <li>از ریشهٔ پکیج:
+<pre>.\Update-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -IncludeManagementApi -UpdateDocs</pre>
+        </li>
+        <li>اگر تیم فنی گفت migration جدید دارید، همان را روی SQL اجرا کنید، سپس API را Restart کنید.</li>
+        <li>پوشهٔ <code>sandbox</code> را <strong>حذف یا جایگزین کامل نکنید</strong>.</li>
+      </ol>
+      <p>جزئیات: <code>README-UPDATE.md</code> داخل پکیج به‌روزرسانی.</p>
+
+      <h3>اگر کار نکرد — چند علت شایع</h3>
+      <table>
+        <thead><tr><th>علامت</th><th>احتمال</th><th>کار شما</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>کنسول باز می‌شود ولی ورود / داده نمی‌آید</td>
+            <td>API خاموش یا <code>web.config</code> / URL Rewrite</td>
+            <td>سرویس API را Running کنید؛ URL Rewrite را نصب کنید؛ <code>/health/live</code> روی 5116 را تست کنید</td>
+          </tr>
+          <tr>
+            <td>خطای اتصال SQL</td>
+            <td>Connection string اشتباه یا دسترسی SQL</td>
+            <td>رشته را با DBA چک کنید؛ migration اجرا شده باشد</td>
+          </tr>
+          <tr>
+            <td>کاربران به اپلیکیشن پشت TARA نمی‌رسند</td>
+            <td>پراکسی یا publish نشده</td>
+            <td><code>TARA.Proxy</code> Running؛ در کنسول Publish؛ فایروال پورت 5080</td>
+          </tr>
+          <tr>
+            <td>بعد از آپدیت همه‌چیز خراب شد</td>
+            <td>بازنویسی <code>sandbox</code></td>
+            <td>از backup بازگردانید؛ آپدیت فقط باینری‌ها را عوض می‌کند نه sandbox شما را</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        نسخهٔ متنی کامل‌تر نصب در پکیج: <code>README-INSTALL.md</code>.
+        نصب جداگانهٔ فقط IIS یا فقط یک سرویس: <a href="#install-dev">بخش توسعه‌دهندگان</a> و
+        <code>deployment\WindowsService\</code>.
+      </p>
+    </section>
+
+    <section id="install-dev">
+      <h2>نصب از مخزن (برنامه‌نویسان و build)</h2>
       <ul>
         <li><span lang="en" class="en">.NET 10 SDK</span> (نسخه در <code>global.json</code>)</li>
         <li><span lang="en" class="en">SQL Server</span> یا <span lang="en" class="en">LocalDB</span> برای Control Plane</li>
@@ -293,13 +593,18 @@ cd src\TARA.Console
 npm ci
 npm run build
 </pre>
+      <h3>ساخت پکیج نصب سایت</h3>
+<pre>.\deployment\Package\Build-TaraSiteInstallPackage.ps1 -Version 0.1.3
+.\deployment\Package\Build-TaraSiteUpdatePackage.ps1 -Version 0.1.3
+</pre>
       <h3>چیدمان پیشنهادی نصب (Windows Service)</h3>
 <pre>C:\inetpub\Tara\
   TARA.Proxy.Host\          ← قابل جایگزینی در آپدیت
   TARA.Management.API\
+  TARA.Console\
   sandbox\                  ← حفظ شود
 </pre>
-      <h3>نصب خودکار (P1-18)</h3>
+      <h3>نصب خودکار سرویس (P1-18)</h3>
       <p>
         <strong>راهنمای نصب (Markdown):</strong>
         <code>docs/Development/P1-18-installer.md</code>
@@ -425,7 +730,7 @@ npm run dev
     </section>
 
     <footer>
-      راهنمای فنی TARA — ۲۲ آذر ۱۴۰۴ (mTLS نود) · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
+      راهنمای فنی TARA — ۱ دی ۱۴۰۴ (نصب قدم‌به‌قدم) · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
     </footer>
   </div>
 </body>

@@ -126,7 +126,9 @@
         لایهٔ ۷، تفکیک Control/Data Plane، ارتباطات، و پیامد حذف هر جزء · نسخهٔ هم‌راستا با محصول ۰.۱ (P1–P2)
       </p>
       <p class="subtitle">
-        <a href="tara-technical-guide.html">بازگشت به راهنمای فنی</a>
+        <a href="tara-technical-guide.html">راهنمای فنی</a>
+        · <a href="tara-technical-guide.html#install-guide">نصب ساده</a>
+        · <a href="tara-user-guide.html">راهنمای کاربری</a>
         · مرجع رسمی: <code>docs/Markdown/03_SAD.md</code>
       </p>
     </header>
@@ -137,6 +139,7 @@
         <li><a href="#summary">خلاصه و مدل استقرار</a></li>
         <li><a href="#project-types">نوع هر پروژه در Solution</a></li>
         <li><a href="#installation">نصب و استقرار (توسعه و تولید)</a></li>
+        <li><a href="tara-technical-guide.html#install-guide">راهنمای نصب ساده (قدم‌به‌قدم)</a></li>
         <li><a href="#dns-endpoints">DNS، hostname و پورت‌ها</a></li>
         <li><a href="#iis-web-config">IIS و web.config (پروکسی /api)</a></li>
         <li><a href="#node-mtls-arch">احراز هویت نود (mTLS)</a></li>
@@ -324,6 +327,12 @@
 
     <section id="installation">
       <h2>نصب و استقرار (توسعه و تولید)</h2>
+      <div class="note">
+        <strong>برای اپراتور و نصب‌کننده بدون پیش‌زمینهٔ برنامه‌نویسی:</strong>
+        همهٔ مراحل عملی (استخراج ZIP، PowerShell، ویرایش <code>sandbox</code>، تست سلامت، به‌روزرسانی)
+        در <a href="tara-technical-guide.html#install-guide"><strong>راهنمای فنی — راهنمای نصب ساده</strong></a>
+        با زبان روزمره و جدول تنظیمات آمده است. این بخش از معماری، نمای فنی و نقش هر جزء در نصب را خلاصه می‌کند.
+      </div>
 
       <h3>پیش‌نیازهای مشترک</h3>
       <ul>
@@ -592,7 +601,12 @@ proxy-node-02 --> tara-api.contoso.local:5116 (heartbeat + snapshot)
         جایگزین بدون URL Rewrite: هنگام build مقدار
         <code>VITE_API_BASE_URL=https://…:5116/api/v1</code> و سرو استاتیک ساده در IIS (بدون rewrite به API).
       </p>
-      <p>راهنمای گام‌به‌گام نصب: <code>deployment\Package\README-INSTALL.md</code> در پکیج site-install.</p>
+      <p>
+        راهنمای گام‌به‌گام:
+        <a href="tara-technical-guide.html#install-guide">HTML (ساده، داخل کنسول)</a>
+        · <code>deployment\Package\README-INSTALL.md</code> در پکیج site-install
+        · کار با کنسول پس از نصب: <a href="tara-user-guide.html">راهنمای کاربری</a>
+      </p>
     </section>
 
     <section id="node-mtls-arch">
@@ -919,7 +933,7 @@ proxy-node-02 --> tara-api.contoso.local:5116 (heartbeat + snapshot)
     </section>
 
     <footer>
-      سند معماری TARA — ۲۱ آذر ۱۴۰۴ (به‌روز: نصب، نوع پروژه، DNS) ·
+      سند معماری TARA — ۱ دی ۱۴۰۴ (راهنمای نصب ساده در راهنمای فنی) ·
       <a href="tara-technical-guide.html">راهنمای فنی</a>
     </footer>
   </div>

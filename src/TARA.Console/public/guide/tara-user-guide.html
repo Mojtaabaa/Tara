@@ -117,18 +117,58 @@
         <span lang="en" class="en">Reverse Proxy</span> لایهٔ
         <span lang="en" class="en">HTTP/HTTPS</span> برای سرویس‌های سازمان است. این راهنما به زبان فارسی نوشته شده و اصطلاحات فنی انگلیسی بدون به‌هم‌ریختگی متن نمایش داده می‌شوند.
       </p>
+      <p>
+        <strong>دو نقش متفاوت:</strong>
+        <em>نصب‌کننده/مدیر فنی</em> سرور را آماده می‌کند (سرویس‌ها، SQL، IIS) —
+        <a href="tara-technical-guide.html#install-guide">راهنمای نصب ساده در راهنمای فنی</a>.
+        <em>اپراتور</em> (شما در این سند) بعد از نصب، از <strong>کنسول وب</strong> مسیرها و مقصدها را مدیریت می‌کند.
+      </p>
+    </section>
+
+    <section id="before-start">
+      <h2>پیش از اولین ورود</h2>
+      <p>این موارد را از تیم نصب بگیرید؛ بدون آن‌ها کنسول کار نمی‌کند:</p>
+      <ul>
+        <li><strong>آدرس کنسول</strong> در مرورگر — مثلاً <code>http://نام-سرور:8080</code> یا آدرس HTTPS سازمان</li>
+        <li><strong>نام کاربری و رمز</strong> حساب شما (ادمین یا بیننده)</li>
+        <li>اطمینان از روشن بودن سرویس‌های <code>TARA.Management.API</code> و <code>TARA.Proxy</code> روی سرور</li>
+      </ul>
+      <div class="note">
+        اگر صفحه باز می‌شود ولی بعد از ورود خطای شبکه می‌بینید، مشکل معمولاً از API یا تنظیم IIS است —
+        به <a href="tara-technical-guide.html#install-guide">راهنمای نصب</a> بخش عیب‌یابی مراجعه کنید یا با پشتیبان تماس بگیرید.
+      </div>
     </section>
 
     <section id="login">
       <h2>ورود به کنسول</h2>
       <ul>
-        <li>از صفحهٔ ورود، نام کاربری و رمز عبور حساب صادرشده توسط مدیر سیستم را وارد کنید.</li>
+        <li>آدرس کنسول را در مرورگر باز کنید.</li>
+        <li>نام کاربری و رمز عبور را وارد کنید و ورود را بزنید.</li>
         <li>پس از ورود موفق، به داشبورد مدیریت هدایت می‌شوید.</li>
-        <li>نقش <span lang="en" class="en">Viewer</span> فقط مشاهده دارد؛ نقش <span lang="en" class="en">Admin</span> امکان تغییر تنظیمات را دارد.</li>
+        <li>نقش <span lang="en" class="en">Viewer</span> فقط مشاهده دارد؛ نقش <span lang="en" class="en">Admin</span> امکان تعریف مسیر، کلاستر و انتشار (<span lang="en" class="en">Publish</span>) را دارد.</li>
       </ul>
       <div class="note">
-        در فاز فعلی (<span lang="en" class="en">PoC</span>) احراز هویت کامل ممکن است هنوز فعال نباشد؛ صفحهٔ ورود نمای Template است.
+        <strong>فقط محیط آزمایش روی ماشین توسعه:</strong> ممکن است حساب‌های نمونه
+        <code>admin@tara.local</code> / <code>Admin123!</code> و
+        <code>viewer@tara.local</code> / <code>Viewer123!</code>
+        در <code>appsettings.Development.json</code> تعریف شده باشند.
+        روی سرور تولید از این رمزها استفاده نکنید؛ مدیر سیستم باید <code>SigningKey</code> و کاربران واقعی را تنظیم کند.
       </div>
+    </section>
+
+    <section id="first-steps">
+      <h2>اولین کارها بعد از ورود (اپراتور)</h2>
+      <ol>
+        <li>محیط کاری (مثلاً تولید یا آزمایش) را در کنسول انتخاب کنید.</li>
+        <li>یک <strong>Cluster</strong> با حداقل یک <strong>Destination</strong> (آدرس سرویس پشت TARA) بسازید.</li>
+        <li><strong>Route</strong> تعریف کنید تا درخواست‌های کاربران (بر اساس آدرس یا مسیر) به آن کلاستر بروند.</li>
+        <li>دکمهٔ <strong>Publish</strong> را بزنید تا تنظیمات به سرور پراکسی برسد.</li>
+        <li>از منوی سلامت، وضعیت نود و مقصدها را بررسی کنید.</li>
+      </ol>
+      <p>
+        کاربران نهایی سازمان معمولاً به <strong>پورت پراکسی</strong> (مثلاً 5080) یا نام دامنهٔ جلوی TARA وصل می‌شوند،
+        نه به آدرس کنسول مدیریت.
+      </p>
     </section>
 
     <section id="concepts">
@@ -163,14 +203,16 @@
     <section id="support">
       <h2>پشتیبانی و مستندات فنی</h2>
       <p>
-        <a href="tara-technical-guide.html">راهنمای فنی (HTML)</a> — نصب، ساختار، sandbox
+        <a href="tara-technical-guide.html#install-guide"><strong>راهنمای نصب قدم‌به‌قدم (ساده)</strong></a>
+        · <a href="tara-technical-guide.html">راهنمای فنی کامل</a>
         · <a href="tara-architecture.html">سند معماری</a>
-        <code>sandbox</code> و عملیات. مستندات معماری در مخزن: <code>docs/</code>.
+        (پوشهٔ <code>sandbox</code>، پورت‌ها، IIS).
+        در پکیج نصب: <code>README-INSTALL.md</code> و راهنماهای HTML داخل <code>docs\</code>.
       </p>
     </section>
 
     <footer>
-      © TARA — آخرین به‌روزرسانی راهنما: ۲۱ آذر ۱۴۰۴ (۱۴۰۴/۰۹/۲۱)
+      © TARA — آخرین به‌روزرسانی راهنما: ۱ دی ۱۴۰۴ (نصب و ورود اپراتور)
     </footer>
   </div>
 </body>

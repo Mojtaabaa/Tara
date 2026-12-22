@@ -129,10 +129,12 @@ Console از JWT روی IIS/HTTP استفاده می‌کند. **Node Agent** م
 
 | سند | مسیر داخل پکیج |
 | --- | --- |
+| **نصب قدم‌به‌قدم (ساده، فارسی)** | `docs\tara-technical-guide.html` — بخش «راهنمای نصب ساده» (`#install-guide`) |
+| راهنمای کاربری (کنسول) | `docs\tara-user-guide.html` |
 | Runbook نصب سرویس | `docs\P1-18-installer.md` |
 | Sandbox و آپدیت | `docs\sandbox-configuration.md` |
 | Node mTLS | `docs\P2-node-mtls.md` |
-| راهنمای فنی HTML | `docs\tara-technical-guide.html` |
+| راهنمای فنی HTML (کامل) | `docs\tara-technical-guide.html` |
 | سند معماری HTML | `docs\tara-architecture.html` |
 
 ## ارتقا
