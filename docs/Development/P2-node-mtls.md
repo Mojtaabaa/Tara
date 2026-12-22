@@ -67,6 +67,22 @@ Pilot gate: `Run-P1PilotGate.ps1 -IncludeP2MtlsSmoke`
 
 PowerShell: format GUIDs with `$nodeId.ToString('D')` — avoid `$($nodeId:D)` (parsed as scope, not format).
 
+## Enterprise CA (production)
+
+1. Issue a **client authentication** certificate from your organizational CA (EKU 1.3.6.1.5.5.7.3.2).
+2. Deliver PFX to the proxy host; import with least privilege:
+
+```powershell
+.\scripts\Import-TaraNodeClientCertificate.ps1 -PfxPath \\secure\share\node.pfx -Password (Read-Host -AsSecureString) -StoreLocation LocalMachine
+```
+
+3. Set `AllowInvalidClientCertificateChain`: **false**; install issuing CA in `LocalMachine\Root` on Management API and proxies.
+4. Console → register thumbprint; enable `RequireClientCertificate` when all nodes present certs at TLS layer.
+5. Set `DisableJwtNodeLogin`: **true** after migration.
+6. **HSM / smart card**: use `ClientCertificateThumbprint` pointing at a machine-store cert whose private key is non-exportable; do not copy PFX to disk.
+
+Backup/restore of node identity: export policy per security team; thumbprint re-bind via Console after cert renewal (`P2-08-backup-chaos.md`).
+
 ## Private keys
 
 Store client PFX and server TLS keys in **Windows certificate store** or restricted filesystem — not in SQL (see data model).

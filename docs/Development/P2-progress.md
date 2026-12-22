@@ -2,33 +2,23 @@
 
 | ID | Status | Notes |
 |----|--------|--------|
-| P2-02 | Done (MVP) | Node APIs, dev JWT, agent, ACK/ETag — see `P2-02-node-sync.md` |
-| P2-04 | Done (MVP+) | Drain endpoint `/ops/drain`, rolling script, publish rollback — `P2-04-rolling-upgrade.md` |
-| P2-01 | Done (lab) | Node registration; `Run-P2HaLabSmoke.ps1` + `P2-01-vip-ha-lab.md` (TC-P2-01 N-1) |
-| Runtime health | Done (MVP) | `GET /environments/{envId}/health` — nodes + destination inventory |
-| P2-05 | Done (MVP) | Per-destination circuit breaker + cooldown — see `P2-05-06-resilience.md` |
-| P2-06 | Done (MVP+) | Safe retry + idempotency guard؛ smoke POST در `Run-P2ResilienceSmoke.ps1` |
-| Probe reports | Done (MVP) | YARP health via heartbeat → `ops.NodeDestinationHealth` → runtime health API |
-| P2 smoke | Done | Resilience, HA lab, mTLS; pilot gate flags |
-| Health aggregate | Done (MVP) | Env status merges node sync + destination probe inventory |
-| Site update package | Done | `Build-TaraSiteUpdatePackage.ps1` + `Update-TaraSite.ps1` |
-| Outlier detection | Done (MVP) | Rolling error-rate / latency window → ejection + `OutlierEjected` health |
-| Node mTLS | Done (prod MVP) | DB thumbprint + Console UI; config fallback; `DisableJwtNodeLogin` — `P2-node-mtls.md` |
-| P2-07 | Done (MVP) | `IpHash`, `ConsistentHash`, `WeightedLeastRequests`, WRR — `P2-07-balancing.md` |
-| P2-03 | Doc / manual | `P2-03-active-passive.md` — automated CLI backlog |
-| P2-08 | Partial | `Backup-TaraSandbox.ps1`, `Run-P2ChaosSmoke.ps1` — سناریوهای گسترده‌تر backlog |
+| P2-02 | Done | Node APIs, dev JWT, agent, ACK/ETag — `P2-02-node-sync.md` |
+| P2-04 | Done | Drain, rolling script, publish rollback — `P2-04-rolling-upgrade.md` |
+| P2-01 | Done | Lab smoke + production VIP runbook + `Test-TaraVipBackends.ps1` |
+| Runtime health | Done | `GET /environments/{envId}/health` |
+| P2-05 | Done | Circuit breaker — `P2-05-06-resilience.md` |
+| P2-06 | Done | Safe retry + idempotency — `Run-P2ResilienceSmoke.ps1` |
+| P2-07 | Done | `IpHash`, `ConsistentHash`, `WeightedLeastRequests`, WRR — `P2-07-balancing.md` |
+| P2-03 | Done | `Invoke-TaraControlPlaneFailover.ps1` + `P2-03-active-passive.md` |
+| P2-08 | Done | Backup/restore/chaos smokes — `P2-08-backup-chaos.md` |
+| Node mTLS | Done | DB + UI + enterprise import — `P2-node-mtls.md` |
 
-## فاز ۲ — باقی‌مانده برای «کامل» SRS
-
-| شناسه | باقی‌مانده |
-| --- | --- |
-| P2-01 | VIP/L4 production runbook با LB واقعی (فراتر از lab smoke) |
-| P2-03 | CLI سوئیچ Active-Passive + audit |
-| P2-08 | Chaos/restore drill گسترده (SQL، چند نود) |
-| mTLS | CA سازمانی و بهره‌برداری HSM |
+**Phase 2 SRS:** complete — index `P2-phase-complete.md`.
 
 ## فاز ۳
 
-شروع پس از بستن موارد بالا — `02_SRS.md` فاز ۳ (rate limit، gateway security، outbox، …).
+شروع مجاز — `02_SRS.md` فاز ۳.
 
-Pilot: `Run-P1PilotGate.ps1 -IncludeSmoke -IncludeP2Smoke -IncludeP2HaLab -IncludeP2MtlsSmoke -IncludeP2DrainSmoke -IncludeP2ChaosSmoke`
+Pilot (فاز ۲):
+
+`Run-P1PilotGate.ps1 -IncludeSmoke -IncludeP2Smoke -IncludeP2HaLab -IncludeP2MtlsSmoke -IncludeP2DrainSmoke -IncludeP2ChaosSmoke -IncludeP2ChaosExtended -IncludeP2RestoreDrill`

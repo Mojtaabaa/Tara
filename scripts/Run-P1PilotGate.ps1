@@ -10,6 +10,8 @@ param(
     [switch] $IncludeP2HaLab,
     [switch] $IncludeP2MtlsSmoke,
     [switch] $IncludeP2ChaosSmoke,
+    [switch] $IncludeP2ChaosExtended,
+    [switch] $IncludeP2RestoreDrill,
     [switch] $IncludeP2DrainSmoke,
     [switch] $IncludeConsole,
     [string] $ReportPath
@@ -89,6 +91,16 @@ try {
     if ($IncludeP2ChaosSmoke) {
         & (Join-Path $Root 'scripts\Run-P2ChaosSmoke.ps1')
         Add-Result -Step 'Run-P2ChaosSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP2ChaosExtended) {
+        & (Join-Path $Root 'scripts\Run-P2ChaosExtendedSmoke.ps1')
+        Add-Result -Step 'Run-P2ChaosExtendedSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP2RestoreDrill) {
+        & (Join-Path $Root 'scripts\Run-P2RestoreDrillSmoke.ps1')
+        Add-Result -Step 'Run-P2RestoreDrillSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

@@ -29,4 +29,4 @@
 .\scripts\Run-P1SessionAffinitySmoke.ps1
 ```
 
-**Phase 2** starts with P2-01 (VIP/HA) per backlog.
+**Phase 2** complete — see `P2-phase-complete.md`.

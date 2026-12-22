@@ -29,6 +29,10 @@ Optional in pilot gate:
 .\scripts\Run-P1PilotGate.ps1 -IncludeP2Smoke -IncludeP2HaLab
 ```
 
+## Production runbook
+
+Full L4/VIP operations: **`P2-01-vip-production-runbook.md`** and `Test-TaraVipBackends.ps1`.
+
 ## Production-style checklist
 
 1. Install two (or more) hosts with `Install-TaraSite.ps1` (same published config via Control Plane).
