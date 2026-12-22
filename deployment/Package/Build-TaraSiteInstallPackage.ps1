@@ -76,6 +76,7 @@ Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\sandbox-configuration.md'
 Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-technical-guide.html') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-architecture.html') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-node-mtls.md') -Destination $docsDest
+Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-04-rolling-upgrade.md') -Destination $docsDest
 
 $consoleDest = Join-Path $OutputDirectory 'TARA.Console'
 New-Item -ItemType Directory -Path $consoleDest -Force | Out-Null

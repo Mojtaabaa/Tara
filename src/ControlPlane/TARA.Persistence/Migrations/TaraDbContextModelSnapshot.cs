@@ -262,6 +262,10 @@ namespace TARA.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ClientCertificateThumbprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("bit");
 
@@ -285,6 +289,10 @@ namespace TARA.Persistence.Migrations
                         .HasColumnType("nvarchar(16)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientCertificateThumbprint")
+                        .IsUnique()
+                        .HasFilter("[ClientCertificateThumbprint] IS NOT NULL");
 
                     b.HasIndex("EnvironmentId", "Name")
                         .IsUnique();

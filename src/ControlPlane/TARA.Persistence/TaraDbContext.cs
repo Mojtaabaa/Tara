@@ -108,7 +108,11 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasKey(x => x.Id);
             b.Property(x => x.Name).HasMaxLength(64).IsRequired();
             b.Property(x => x.ReportedState).HasMaxLength(16).IsRequired();
+            b.Property(x => x.ClientCertificateThumbprint).HasMaxLength(64);
             b.HasIndex(x => new { x.EnvironmentId, x.Name }).IsUnique();
+            b.HasIndex(x => x.ClientCertificateThumbprint)
+                .IsUnique()
+                .HasFilter("[ClientCertificateThumbprint] IS NOT NULL");
             b.HasOne(x => x.Environment)
                 .WithMany()
                 .HasForeignKey(x => x.EnvironmentId)

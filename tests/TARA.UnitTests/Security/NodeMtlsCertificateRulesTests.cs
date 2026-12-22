@@ -1,4 +1,4 @@
-using TARA.Management.API.Security;
+using TARA.Common.Security;
 
 namespace TARA.UnitTests.Security;
 

@@ -9,6 +9,7 @@ public static class TaraBalancingServiceExtensions
     public static IReverseProxyBuilder AddTaraBalancingPolicies(this IReverseProxyBuilder builder)
     {
         builder.Services.AddSingleton<ILoadBalancingPolicy, WeightedRoundRobinLoadBalancingPolicy>();
+        builder.Services.AddSingleton<ILoadBalancingPolicy, IpHashLoadBalancingPolicy>();
         return builder;
     }
 }

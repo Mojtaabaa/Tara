@@ -9,6 +9,9 @@ public sealed record ProxyNodeDto(
 
 public sealed record RegisterProxyNodeRequest(string Name);
 
+/// <summary>40-hex SHA-1 thumbprint, or null/empty to clear binding.</summary>
+public sealed record UpdateProxyNodeClientCertificateRequest(string? Thumbprint);
+
 public sealed record DestinationProbeReportDto(
     string ClusterId,
     string DestinationId,

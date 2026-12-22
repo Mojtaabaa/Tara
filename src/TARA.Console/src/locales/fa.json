@@ -58,7 +58,11 @@
     "destinationHint": "وضعیت runtime از heartbeat پروکسی (probeهای YARP)",
     "destinationCluster": "کلاستر",
     "destinationId": "مقصد",
-    "destinationStatus": "وضعیت"
+    "destinationStatus": "وضعیت",
+    "mtls": "گواهی mTLS",
+    "mtlsTitle": "اثرانگشت گواهی کلاینت نود",
+    "mtlsThumbprint": "Thumbprint (۴۰ کاراکتر hex)",
+    "mtlsHint": "پس از نصب گواهی روی سرور پراکسی، SHA-1 thumbprint را اینجا ثبت کنید. خالی = حذف binding."
   },
   "config": {
     "activeVersion": "نسخهٔ فعال",

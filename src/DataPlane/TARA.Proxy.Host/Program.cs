@@ -48,6 +48,7 @@ app.UseTaraRequestLimits();
 app.UseTaraCorrelationId();
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
+app.MapTaraOpsDrain();
 app.MapTaraMetrics();
 
 app.MapGet("/", () => Results.Json(new

@@ -26,6 +26,7 @@ const policyOptions = [
   'Random',
   'PowerOfTwoChoices',
   'WeightedRoundRobin',
+  'IpHash',
   'FirstAlphabetical',
 ]
 

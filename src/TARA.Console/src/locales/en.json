@@ -58,7 +58,11 @@
     "destinationHint": "Runtime status from proxy heartbeats (YARP probes)",
     "destinationCluster": "Cluster",
     "destinationId": "Destination",
-    "destinationStatus": "Status"
+    "destinationStatus": "Status",
+    "mtls": "mTLS cert",
+    "mtlsTitle": "Node client certificate thumbprint",
+    "mtlsThumbprint": "Thumbprint (40 hex chars)",
+    "mtlsHint": "Register the SHA-1 thumbprint after installing the cert on the proxy node. Clear the field to remove binding."
   },
   "config": {
     "activeVersion": "Active version",

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using TARA.Contracts;
 using TARA.Contracts.Auth;
 using TARA.Management.API.Security;
@@ -14,7 +15,8 @@ public sealed class AuthController(
     DevAuthUserStore users,
     DevAuthNodeStore nodes,
     JwtTokenService tokens,
-    ProxyNodeSyncService nodeSync) : ControllerBase
+    ProxyNodeSyncService nodeSync,
+    IOptions<TaraNodeMtlsOptions> nodeMtlsOptions) : ControllerBase
 {
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -38,6 +40,11 @@ public sealed class AuthController(
         [FromBody] NodeLoginRequest request,
         CancellationToken cancellationToken)
     {
+        if (nodeMtlsOptions.Value.DisableJwtNodeLogin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { title = "JWT node-login is disabled. Use mutual TLS." });
+        }
+
         var credential = nodes.Validate(request.NodeId, request.ApiKey);
         if (credential is null)
         {

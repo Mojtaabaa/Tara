@@ -10,6 +10,8 @@ param(
     [switch] $IncludeManagementApi,
     [switch] $UpdateConsole,
     [switch] $UpdateDocs,
+    [switch] $RollingProxyUpgrade,
+    [string] $ProxyHealthBaseUrl = 'http://127.0.0.1:5080',
     [switch] $Force
 )
 
@@ -82,7 +84,13 @@ $commonArgs = @{
 }
 if ($Force) { $commonArgs['Force'] = $true }
 
-& (Join-Path $installerDir 'Update-TaraProxyService.ps1') @commonArgs
+if ($RollingProxyUpgrade) {
+    & (Join-Path $installerDir 'Invoke-TaraRollingProxyUpgrade.ps1') `
+        -InstallRoot $InstallRoot -RepoRoot $PackageRoot -ProxyHealthBaseUrl $ProxyHealthBaseUrl
+}
+else {
+    & (Join-Path $installerDir 'Update-TaraProxyService.ps1') @commonArgs
+}
 
 if ($IncludeManagementApi) {
     & (Join-Path $installerDir 'Update-TaraManagementApiService.ps1') @commonArgs

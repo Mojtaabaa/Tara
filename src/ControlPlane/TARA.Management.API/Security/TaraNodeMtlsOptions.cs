@@ -12,6 +12,12 @@ public sealed class TaraNodeMtlsOptions
     /// <summary>Development/smoke only — accept self-signed node certs at TLS layer; thumbprint still enforced in app code.</summary>
     public bool AllowInvalidClientCertificateChain { get; set; }
 
+    /// <summary>Resolve node identity from ops.ProxyNodes.ClientCertificateThumbprint before config bindings.</summary>
+    public bool UseDatabaseThumbprintBindings { get; set; } = true;
+
+    /// <summary>When true, POST /api/v1/auth/node-login returns 403 (mTLS-only nodes).</summary>
+    public bool DisableJwtNodeLogin { get; set; }
+
     public IReadOnlyList<NodeMtlsBinding> Bindings { get; set; } = [];
 }
 

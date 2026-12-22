@@ -10,7 +10,9 @@ Section `Tara:NodeMtls`:
 |---------|---------|---------|
 | `Enabled` | `false` | Turn on client-certificate authentication for `/api/v1/nodes/*` |
 | `AllowClientCertificateAuthentication` | `true` | Accept TLS client certs |
-| `Bindings` | `[]` | `{ "NodeId": "...", "Thumbprint": "40-hex" }` |
+| `Bindings` | `[]` | Legacy/dev: `{ "NodeId": "...", "Thumbprint": "40-hex" }` in config |
+| `UseDatabaseThumbprintBindings` | `true` | Prefer `ops.ProxyNodes.ClientCertificateThumbprint` (set via Console or API) |
+| `DisableJwtNodeLogin` | `false` | Set `true` in production when all nodes use mTLS only |
 | `AllowInvalidClientCertificateChain` | `false` | **Dev/smoke only** — accept self-signed client certs (e.g. `Run-P2NodeMtlsSmoke.ps1` via `TARA_CONFIG_OVERRIDE`) |
 
 When `Enabled`, Kestrel HTTPS endpoints use `ClientCertificateMode.AllowCertificate`.
@@ -40,6 +42,19 @@ Section `Tara:Node`:
 Writes `node-{nodeId}.pfx`, companion `node-{nodeId}.meta.json` (thumbprint path), removes prior dev certs with the same friendly name, and prints a sandbox binding snippet. Prefer **meta.json** thumbprint in automation (do not pick an older cert from the user store by friendly name).
 
 Enable HTTPS listener (e.g. Kestrel profile `api-node-mtls-smoke` → `https://127.0.0.1:5117`) and point agent `ManagementApiBaseUri` there with `UseMutualTls: true`.
+
+## Console / API (production binding)
+
+1. Register node under **Nodes** in the console.
+2. Install client certificate on the proxy host; copy SHA-1 thumbprint (40 hex).
+3. **Nodes → mTLS** or:
+
+```http
+PUT /api/v1/environments/{envId}/nodes/{nodeId}/client-certificate
+{ "thumbprint": "ABCD..." }
+```
+
+Clear binding: `{ "thumbprint": null }`.
 
 ## Smoke
 

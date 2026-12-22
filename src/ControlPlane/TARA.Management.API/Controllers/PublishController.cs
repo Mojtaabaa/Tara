@@ -52,4 +52,28 @@ public sealed class PublishController(SnapshotPublishService publishService) : C
 
         return Ok(new { version = state.ActiveVersionNumber, sha256 = state.ActiveSha256 });
     }
+
+    [HttpPost("rollback/{version:int}")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RollbackToVersion(
+        Guid environmentId,
+        int version,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await publishService.ActivatePublishedVersionAsync(environmentId, version, cancellationToken);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { title = ex.Message });
+        }
+        catch (SnapshotValidationException ex)
+        {
+            return BadRequest(new { title = ex.Message, errors = ex.Errors });
+        }
+    }
 }

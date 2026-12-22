@@ -78,4 +78,47 @@ public sealed class SnapshotPublishService(IClusterStore clusterStore, TaraDbCon
 
         return new PublishedSnapshot(nextVersion, sha256, LkgPaths.GetLkgDirectory());
     }
+
+    public async Task<PublishedSnapshot> ActivatePublishedVersionAsync(
+        Guid environmentId,
+        int versionNumber,
+        CancellationToken cancellationToken = default)
+    {
+        var version = await db.ConfigurationVersions.AsNoTracking()
+            .FirstOrDefaultAsync(
+                v => v.EnvironmentId == environmentId && v.VersionNumber == versionNumber,
+                cancellationToken)
+            ?? throw new KeyNotFoundException(
+                $"Configuration version {versionNumber} was not found for environment '{environmentId}'.");
+
+        var reverseProxyElement = ExtractReverseProxyElement(version.PayloadJson);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var state = await db.EnvironmentStates.FindAsync([environmentId], cancellationToken)
+            ?? throw new KeyNotFoundException($"Environment '{environmentId}' has no active state.");
+
+        state.ActiveVersionNumber = version.VersionNumber;
+        state.ActiveSha256 = version.Sha256;
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await LkgSnapshotWriter.WriteAsync(
+            version.VersionNumber,
+            reverseProxyElement,
+            version.Sha256,
+            cancellationToken);
+
+        return new PublishedSnapshot(version.VersionNumber, version.Sha256, LkgPaths.GetLkgDirectory());
+    }
+
+    private static JsonElement ExtractReverseProxyElement(string payloadJson)
+    {
+        using var doc = JsonDocument.Parse(payloadJson);
+        if (!doc.RootElement.TryGetProperty("ReverseProxy", out var reverseProxy))
+        {
+            throw new SnapshotValidationException(["Stored payload is missing ReverseProxy."]);
+        }
+
+        return reverseProxy.Clone();
+    }
 }

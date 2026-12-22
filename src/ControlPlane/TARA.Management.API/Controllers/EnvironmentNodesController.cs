@@ -54,4 +54,31 @@ public sealed class EnvironmentNodesController(ProxyNodeSyncService nodes) : Con
             return Conflict(new { title = ex.Message });
         }
     }
+
+    [HttpPut("{nodeId:guid}/client-certificate")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    [ProducesResponseType(typeof(ProxyNodeDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ProxyNodeDto>> SetClientCertificate(
+        Guid environmentId,
+        Guid nodeId,
+        [FromBody] UpdateProxyNodeClientCertificateRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await nodes.SetClientCertificateThumbprintAsync(environmentId, nodeId, request, cancellationToken));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { title = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { title = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { title = ex.Message });
+        }
+    }
 }

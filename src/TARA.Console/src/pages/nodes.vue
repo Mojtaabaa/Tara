@@ -11,6 +11,7 @@ interface NodeListItem {
   appliedVersion: number
   lastSeenUtc: string | null
   state: string
+  clientCertificateThumbprint: string | null
 }
 
 interface HealthSummary {
@@ -29,12 +30,18 @@ const error = ref<string | null>(null)
 const registerOpen = ref(false)
 const registerName = ref('')
 
+const certOpen = ref(false)
+const certNode = ref<NodeListItem | null>(null)
+const certThumbprint = ref('')
+
 const headers = computed(() => ([
   { title: t('nodes.name'), key: 'name' },
   { title: 'ID', key: 'id' },
   { title: t('nodes.appliedVersion'), key: 'appliedVersion' },
   { title: t('nodes.state'), key: 'state' },
   { title: t('nodes.lastSeen'), key: 'lastSeenUtc' },
+  { title: t('nodes.mtlsThumbprint'), key: 'clientCertificateThumbprint' },
+  { title: '', key: 'actions', sortable: false },
 ]))
 
 const destinationHeaders = computed(() => ([
@@ -89,6 +96,25 @@ async function load() {
   finally {
     loading.value = false
   }
+}
+
+function openCertDialog(node: NodeListItem) {
+  certNode.value = node
+  certThumbprint.value = node.clientCertificateThumbprint ?? ''
+  certOpen.value = true
+}
+
+async function saveCertThumbprint() {
+  if (!certNode.value)
+    return
+  const raw = certThumbprint.value.trim()
+  await $api(`/environments/${environmentId}/nodes/${certNode.value.id}/client-certificate`, {
+    method: 'PUT',
+    body: { thumbprint: raw.length ? raw : null },
+  })
+  certOpen.value = false
+  certNode.value = null
+  await load()
 }
 
 async function registerNode() {
@@ -207,6 +233,20 @@ onMounted(load)
         <span v-if="item.lastSeenUtc">{{ new Date(item.lastSeenUtc).toLocaleString() }}</span>
         <span v-else class="text-medium-emphasis">—</span>
       </template>
+      <template #item.clientCertificateThumbprint="{ item }">
+        <span v-if="item.clientCertificateThumbprint" class="text-caption font-weight-medium">{{ item.clientCertificateThumbprint }}</span>
+        <span v-else class="text-medium-emphasis">—</span>
+      </template>
+      <template #item.actions="{ item }">
+        <VBtn
+          v-if="auth.isAdmin"
+          size="small"
+          variant="text"
+          @click="openCertDialog(item)"
+        >
+          {{ t('nodes.mtls') }}
+        </VBtn>
+      </template>
     </VDataTable>
 
     <VDialog v-model="registerOpen" max-width="480">
@@ -225,6 +265,32 @@ onMounted(load)
             {{ t('nodes.cancel') }}
           </VBtn>
           <VBtn color="primary" @click="registerNode">
+            {{ t('nodes.save') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <VDialog v-model="certOpen" max-width="560">
+      <VCard :title="t('nodes.mtlsTitle')">
+        <VCardText>
+          <p class="text-body-2 text-medium-emphasis mb-3">
+            {{ t('nodes.mtlsHint') }}
+          </p>
+          <VTextField
+            v-model="certThumbprint"
+            :label="t('nodes.mtlsThumbprint')"
+            placeholder="A1B2C3D4E5F6..."
+            autofocus
+            @keyup.enter="saveCertThumbprint"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn variant="text" @click="certOpen = false">
+            {{ t('nodes.cancel') }}
+          </VBtn>
+          <VBtn color="primary" @click="saveCertThumbprint">
             {{ t('nodes.save') }}
           </VBtn>
         </VCardActions>

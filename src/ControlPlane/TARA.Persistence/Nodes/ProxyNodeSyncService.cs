@@ -4,6 +4,7 @@ using TARA.Application.Configuration;
 using TARA.Contracts.Configuration;
 using TARA.Contracts.Health;
 using TARA.Contracts.Nodes;
+using TARA.Common.Security;
 using TARA.Persistence.Entities;
 
 namespace TARA.Persistence.Nodes;
@@ -62,6 +63,62 @@ public sealed class ProxyNodeSyncService(
         db.ProxyNodes.Add(node);
         await db.SaveChangesAsync(cancellationToken);
         return MapDto(node);
+    }
+
+    public async Task<ProxyNodeDto> SetClientCertificateThumbprintAsync(
+        Guid environmentId,
+        Guid nodeId,
+        UpdateProxyNodeClientCertificateRequest request,
+        CancellationToken cancellationToken)
+    {
+        var node = await db.ProxyNodes.FirstOrDefaultAsync(
+            n => n.Id == nodeId && n.EnvironmentId == environmentId && n.Enabled,
+            cancellationToken)
+            ?? throw new KeyNotFoundException($"Node '{nodeId}' was not found.");
+
+        string? normalized = null;
+        if (!string.IsNullOrWhiteSpace(request.Thumbprint))
+        {
+            if (!NodeMtlsCertificateRules.IsValidSha1Thumbprint(request.Thumbprint))
+            {
+                throw new ArgumentException("Thumbprint must be a 40-character SHA-1 hex string.");
+            }
+
+            normalized = NodeMtlsCertificateRules.NormalizeThumbprint(request.Thumbprint);
+            var conflict = await db.ProxyNodes.AsNoTracking()
+                .FirstOrDefaultAsync(
+                    n => n.Id != nodeId &&
+                         n.ClientCertificateThumbprint != null &&
+                         n.ClientCertificateThumbprint == normalized,
+                    cancellationToken);
+            if (conflict is not null)
+            {
+                throw new InvalidOperationException(
+                    $"Thumbprint is already assigned to node '{conflict.Name}' ({conflict.Id:D}).");
+            }
+        }
+
+        node.ClientCertificateThumbprint = normalized;
+        await db.SaveChangesAsync(cancellationToken);
+        return MapDto(node);
+    }
+
+    public async Task<Guid?> ResolveNodeIdByClientCertificateThumbprintAsync(
+        string thumbprint,
+        CancellationToken cancellationToken)
+    {
+        var normalized = NodeMtlsCertificateRules.NormalizeThumbprint(thumbprint);
+        if (!NodeMtlsCertificateRules.IsValidSha1Thumbprint(normalized))
+        {
+            return null;
+        }
+
+        var nodeId = await db.ProxyNodes.AsNoTracking()
+            .Where(n => n.Enabled && n.ClientCertificateThumbprint == normalized)
+            .Select(n => (Guid?)n.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return nodeId;
     }
 
     public async Task RecordHeartbeatAsync(
@@ -225,7 +282,8 @@ public sealed class ProxyNodeSyncService(
             node.Name,
             node.ReportedAppliedVersion,
             node.LastSeenUtc,
-            ResolvePresenceState(node));
+            ResolvePresenceState(node),
+            node.ClientCertificateThumbprint);
 
     private static ProxyNodeDto MapDto(ProxyNodeRecord node) =>
         new(
@@ -315,7 +373,8 @@ public sealed record NodeListItem(
     string Name,
     int AppliedVersion,
     DateTime? LastSeenUtc,
-    string State);
+    string State,
+    string? ClientCertificateThumbprint);
 
 public sealed record SnapshotDraftPayload(
     int SchemaVersion,
