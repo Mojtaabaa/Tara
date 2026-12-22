@@ -38,6 +38,7 @@ public static class TaraGatewayExtensions
     {
         pipeline.UseMiddleware<GatewayEdgeMiddleware>();
         pipeline.UseMiddleware<GatewayAuthenticationMiddleware>();
+        pipeline.UseMiddleware<TaraTenantIsolationMiddleware>();
         pipeline.UseMiddleware<GatewayConcurrencyMiddleware>();
         pipeline.UseMiddleware<GatewayRateLimitMiddleware>();
         return pipeline;

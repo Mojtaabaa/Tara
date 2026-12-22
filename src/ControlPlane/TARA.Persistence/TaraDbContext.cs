@@ -21,6 +21,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<GatewayApiKeyRecord> GatewayApiKeys => Set<GatewayApiKeyRecord>();
     public DbSet<OutboxRecord> Outbox => Set<OutboxRecord>();
     public DbSet<RevokedJwtRecord> RevokedJwts => Set<RevokedJwtRecord>();
+    public DbSet<ReleasePolicyRecord> ReleasePolicies => Set<ReleasePolicyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -219,6 +220,19 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.EventType).HasMaxLength(64).IsRequired();
             b.Property(x => x.Payload).IsRequired();
             b.HasIndex(x => x.NextAttemptUtc);
+        });
+
+        modelBuilder.Entity<ReleasePolicyRecord>(b =>
+        {
+            b.ToTable("ReleasePolicies", "deployment");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.RouteId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.CanaryClusterId).HasMaxLength(64).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.RouteId }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<RevokedJwtRecord>(b =>

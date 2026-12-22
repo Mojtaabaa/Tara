@@ -6,6 +6,7 @@ using TARA.Application.Snapshots;
 using TARA.Common.Snapshots;
 using TARA.Contracts.Snapshots;
 using TARA.Persistence.Entities;
+using TARA.Persistence.Release;
 
 namespace TARA.Persistence.Snapshots;
 
@@ -13,7 +14,8 @@ public sealed class SnapshotPublishService(
     IClusterStore clusterStore,
     TaraDbContext db,
     GatewaySnapshotCompiler gatewayCompiler,
-    IOutboxWriter outbox)
+    IOutboxWriter outbox,
+    ReleaseAdminService releases)
 {
     public async Task<PublishedSnapshot> PublishDevelopmentSnapshotAsync(
         Guid environmentId,
@@ -35,6 +37,8 @@ public sealed class SnapshotPublishService(
         }
 
         var routes = SandboxRouteTemplateProvider.LoadDevelopmentRoutes();
+        var releasePolicies = await releases.ListForCompileAsync(environmentId, cancellationToken);
+        clusters = CanaryClusterMerger.Apply(clusters, routes, releasePolicies);
         var reverseProxy = YarpSnapshotCompiler.CompileReverseProxy(routes, clusters);
         var reverseProxyElement = JsonSerializer.SerializeToElement(reverseProxy);
         var canonical = SnapshotIntegrity.CanonicalUtf8(reverseProxyElement);

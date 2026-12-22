@@ -48,6 +48,7 @@ app.UseTaraSpoofedForwardedHeaderSanitizer();
 app.UseForwardedHeaders();
 app.UseTaraRequestLimits();
 app.UseTaraCorrelationId();
+app.UseMiddleware<TaraAnalyticsMiddleware>();
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
 app.MapTaraOpsDrain();
@@ -59,6 +60,9 @@ app.MapGet("/", () => Results.Json(new
     plane = "Data",
     sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Proxy.Host"),
 }));
+
+app.MapGet("/ops/analytics/summary", (TaraAnalyticsCollector collector) =>
+    Results.Json(collector.GetSummary()));
 
 app.UseMiddleware<EwmaLatencyRecordingMiddleware>();
 

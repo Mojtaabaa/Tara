@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using TARA.Application.Snapshots;
 using TARA.Contracts;
 using TARA.Contracts.Security;
+using Microsoft.Extensions.Configuration;
 using TARA.Persistence;
 using TARA.Persistence.Snapshots;
 
@@ -12,8 +13,32 @@ namespace TARA.Management.API.Controllers;
 [ApiController]
 [Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/publish")]
-public sealed class PublishController(SnapshotPublishService publishService) : ControllerBase
+public sealed class PublishController(
+    SnapshotPublishService publishService,
+    SnapshotPublishPlanner planner,
+    TaraDbContext db,
+    IConfiguration configuration) : ControllerBase
 {
+    [HttpPost("validate")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    public async Task<IActionResult> ValidateAsync(Guid environmentId, CancellationToken cancellationToken)
+    {
+        var errors = await planner.ValidateAsync(environmentId, cancellationToken);
+        return errors.Count == 0
+            ? Ok(new { valid = true })
+            : BadRequest(new { title = "Validation failed.", errors });
+    }
+
+    [HttpPost("plan")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    public async Task<IActionResult> PlanAsync(Guid environmentId, CancellationToken cancellationToken)
+    {
+        var plan = await planner.PlanAsync(environmentId, cancellationToken);
+        return plan.ValidationErrors.Count == 0
+            ? Ok(plan)
+            : BadRequest(plan);
+    }
+
     [HttpPost("snapshot")]
     [Authorize(Policy = TaraPolicies.Admin)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -21,6 +46,22 @@ public sealed class PublishController(SnapshotPublishService publishService) : C
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> PublishSnapshot(Guid environmentId, CancellationToken cancellationToken)
     {
+        var env = await db.Environments.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == environmentId, cancellationToken);
+        if (env is null)
+        {
+            return NotFound();
+        }
+
+        if (env.IsProduction &&
+            configuration.GetValue("Tara:Publish:RequireProductionApproval", true) &&
+            !Request.Headers.ContainsKey("X-Tara-Approval-Id"))
+        {
+            return StatusCode(
+                StatusCodes.Status428PreconditionRequired,
+                new { title = "Production publish requires X-Tara-Approval-Id header." });
+        }
+
         try
         {
             var result = await publishService.PublishDevelopmentSnapshotAsync(environmentId, cancellationToken);

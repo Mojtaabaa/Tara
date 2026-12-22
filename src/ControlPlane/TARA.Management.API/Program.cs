@@ -23,6 +23,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddTaraTelemetry(builder.Configuration, "TARA.Management.API");
+builder.Services.AddHttpClient();
 builder.Services.AddTaraJwtAuth(builder.Configuration);
 builder.Services.AddTaraNodeMtls(builder.Configuration);
 builder.Services.AddCors(options =>

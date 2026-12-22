@@ -24,6 +24,7 @@ public static class TaraTelemetryExtensions
             ?? new TaraTelemetryOptions();
         services.Configure<TaraTelemetryOptions>(configuration.GetSection(TaraTelemetryOptions.SectionName));
 
+        services.AddSingleton<TaraAnalyticsCollector>();
         services.AddSingleton<IHealthCheckPublisher, TaraHealthMetricsPublisher>();
         services.Configure<HealthCheckPublisherOptions>(publisherOptions =>
         {
