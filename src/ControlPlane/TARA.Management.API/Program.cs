@@ -41,6 +41,7 @@ builder.Services.AddTaraPersistence(builder.Configuration);
 builder.Services.AddSingleton<TARA.Management.API.Integrations.LoggingIntegrationBroker>();
 builder.Services.AddSingleton<TARA.Management.API.Integrations.IIntegrationBroker, TARA.Management.API.Integrations.RabbitMqIntegrationBroker>();
 builder.Services.AddHostedService<TARA.Management.API.Integrations.OutboxDispatcherHostedService>();
+builder.Services.AddHostedService<TARA.Management.API.Release.CanaryReleaseWatchdogHostedService>();
 
 var app = builder.Build();
 await app.ApplyMigrationsAndSeedDevelopmentAsync();

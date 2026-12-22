@@ -27,4 +27,10 @@ public sealed record AnalyticsSummaryDto(
 
 public sealed record TenantUsageDto(string TenantExternalKey, long RequestCount, long BytesApprox);
 
+public sealed record CanaryAnalyticsDto(
+    string Window,
+    long RequestCount,
+    long ServerErrorCount,
+    double ErrorPercent);
+
 public sealed record PublishApprovalDto(Guid ApprovalId, Guid EnvironmentId, DateTime CreatedUtc, DateTime? ConsumedUtc);

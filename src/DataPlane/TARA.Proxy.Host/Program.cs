@@ -72,6 +72,9 @@ app.MapGet("/ops/analytics/summary", (TaraAnalyticsCollector collector) =>
 app.MapGet("/ops/analytics/tenants", (TaraAnalyticsCollector collector) =>
     Results.Json(collector.GetTenantUsage()));
 
+app.MapGet("/ops/analytics/canary", (TaraAnalyticsCollector collector) =>
+    Results.Json(collector.GetCanarySummary()));
+
 app.UseMiddleware<EwmaLatencyRecordingMiddleware>();
 
 if (app.Environment.IsDevelopment())

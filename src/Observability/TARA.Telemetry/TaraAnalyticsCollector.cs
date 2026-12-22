@@ -9,14 +9,29 @@ public sealed class TaraAnalyticsCollector
     private readonly ConcurrentDictionary<string, TenantCounter> _tenantCounters = new(StringComparer.OrdinalIgnoreCase);
     private long _requestCount;
     private long _serverErrorCount;
+    private long _canaryRequestCount;
+    private long _canaryServerErrorCount;
     private const int MaxSamples = 4096;
 
-    public void Record(int statusCode, double elapsedMs, string? tenantExternalKey = null)
+    public void Record(
+        int statusCode,
+        double elapsedMs,
+        string? tenantExternalKey = null,
+        bool routedToCanaryDestination = false)
     {
         Interlocked.Increment(ref _requestCount);
         if (statusCode >= 500)
         {
             Interlocked.Increment(ref _serverErrorCount);
+        }
+
+        if (routedToCanaryDestination)
+        {
+            Interlocked.Increment(ref _canaryRequestCount);
+            if (statusCode >= 500)
+            {
+                Interlocked.Increment(ref _canaryServerErrorCount);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(tenantExternalKey))
@@ -47,6 +62,14 @@ public sealed class TaraAnalyticsCollector
             Percentile(samples, 0.50),
             Percentile(samples, 0.95),
             Percentile(samples, 0.99));
+    }
+
+    public CanaryAnalyticsDto GetCanarySummary(string window = "5m")
+    {
+        var total = Interlocked.Read(ref _canaryRequestCount);
+        var errors = Interlocked.Read(ref _canaryServerErrorCount);
+        var errorPercent = total == 0 ? 0 : errors * 100.0 / total;
+        return new CanaryAnalyticsDto(window, total, errors, Math.Round(errorPercent, 2));
     }
 
     public IReadOnlyList<TenantUsageDto> GetTenantUsage()

@@ -1,8 +1,10 @@
 # Phase 4 — progress
 
+**Signed off:** see `P4-phase-complete.md` (commit after P4 extension on `main`).
+
 | ID | Status | Notes |
 |----|--------|--------|
-| P4-01 | MVP+ | Canary merge + rollback API; `Run-P4CanaryPublishSmoke.ps1` |
+| P4-01 | MVP+ | Canary merge + rollback API; auto-rollback watchdog (TC-CRIT-11) |
 | P4-02 | MVP | Shadow mirroring middleware (`Tara:Mirroring`, no Authorization) |
 | P4-03 | MVP+ | Tenant isolation, API version header, environment id guard |
 | P4-04 | MVP | `P4-04-container.md`, `Run-P4DockerLabSmoke.ps1` |
@@ -21,6 +23,7 @@ Console: **Releases** (`/releases`), **Analytics** (`/analytics`).
 .\scripts\Run-P4CanaryRollbackSmoke.ps1
 .\scripts\Run-P4CanaryPublishSmoke.ps1
 .\scripts\Run-P4DockerLabSmoke.ps1
+.\scripts\Run-P4PublishApprovalSmoke.ps1
 ```
 
 Migration: `P4_PublishApprovals` (after `P4_ReleasePolicies`).

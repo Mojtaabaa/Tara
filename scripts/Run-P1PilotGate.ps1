@@ -125,6 +125,8 @@ try {
         Add-Result -Step 'Run-P4CanaryPublishSmoke' -Passed ($LASTEXITCODE -eq 0)
         & (Join-Path $Root 'scripts\Run-P4DockerLabSmoke.ps1')
         Add-Result -Step 'Run-P4DockerLabSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P4PublishApprovalSmoke.ps1')
+        Add-Result -Step 'Run-P4PublishApprovalSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

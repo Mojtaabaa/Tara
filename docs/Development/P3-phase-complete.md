@@ -25,4 +25,4 @@ Phase 3 acceptance items from `02_SRS.md` are covered at **MVP** (P0) or **docum
 
 Apply DB migrations `P3_GatewayFoundation` and `P3_RevokedJwt` before API smoke that hits Management DB.
 
-**Phase 4** started — see `P4-progress.md`.
+**Phase 4** complete — see `P4-phase-complete.md`. **Phase 5** — `P5-progress.md`.
