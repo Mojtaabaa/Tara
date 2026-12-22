@@ -375,6 +375,33 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("ProxyNodes", "ops");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.PublishApprovalRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConsumedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "CreatedUtc");
+
+                    b.ToTable("PublishApprovals", "deployment");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.ReleasePolicyRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -638,6 +665,17 @@ namespace TARA.Persistence.Migrations
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.PublishApprovalRecord", b =>
                 {
                     b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
                         .WithMany()

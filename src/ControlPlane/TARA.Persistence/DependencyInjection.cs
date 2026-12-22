@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<SnapshotPublishService>();
         services.AddScoped<SnapshotPublishPlanner>();
         services.AddScoped<ReleaseAdminService>();
+        services.AddScoped<PublishApprovalService>();
         services.AddScoped<GatewaySnapshotCompiler>();
         services.AddScoped<GatewayAdminService>();
         services.AddScoped<IAuditWriter, AuditWriter>();

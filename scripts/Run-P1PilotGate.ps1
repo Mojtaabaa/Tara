@@ -14,6 +14,7 @@ param(
     [switch] $IncludeP2RestoreDrill,
     [switch] $IncludeP3GatewaySmoke,
     [switch] $IncludeP3GatewayJwtSmoke,
+    [switch] $IncludeP4Smoke,
     [switch] $IncludeP2DrainSmoke,
     [switch] $IncludeConsole,
     [string] $ReportPath
@@ -113,6 +114,17 @@ try {
     if ($IncludeP3GatewayJwtSmoke) {
         & (Join-Path $Root 'scripts\Run-P3GatewayJwtSmoke.ps1')
         Add-Result -Step 'Run-P3GatewayJwtSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP4Smoke) {
+        & (Join-Path $Root 'scripts\Run-P4PublishValidateSmoke.ps1')
+        Add-Result -Step 'Run-P4PublishValidateSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P4CanaryRollbackSmoke.ps1')
+        Add-Result -Step 'Run-P4CanaryRollbackSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P4CanaryPublishSmoke.ps1')
+        Add-Result -Step 'Run-P4CanaryPublishSmoke' -Passed ($LASTEXITCODE -eq 0)
+        & (Join-Path $Root 'scripts\Run-P4DockerLabSmoke.ps1')
+        Add-Result -Step 'Run-P4DockerLabSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

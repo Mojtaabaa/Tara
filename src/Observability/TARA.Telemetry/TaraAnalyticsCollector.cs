@@ -6,16 +6,23 @@ namespace TARA.Telemetry;
 public sealed class TaraAnalyticsCollector
 {
     private readonly ConcurrentQueue<double> _latenciesMs = new();
+    private readonly ConcurrentDictionary<string, TenantCounter> _tenantCounters = new(StringComparer.OrdinalIgnoreCase);
     private long _requestCount;
     private long _serverErrorCount;
     private const int MaxSamples = 4096;
 
-    public void Record(int statusCode, double elapsedMs)
+    public void Record(int statusCode, double elapsedMs, string? tenantExternalKey = null)
     {
         Interlocked.Increment(ref _requestCount);
         if (statusCode >= 500)
         {
             Interlocked.Increment(ref _serverErrorCount);
+        }
+
+        if (!string.IsNullOrWhiteSpace(tenantExternalKey))
+        {
+            _tenantCounters.GetOrAdd(tenantExternalKey.Trim(), static _ => new TenantCounter())
+                .Record(statusCode, elapsedMs);
         }
 
         _latenciesMs.Enqueue(elapsedMs);
@@ -42,6 +49,17 @@ public sealed class TaraAnalyticsCollector
             Percentile(samples, 0.99));
     }
 
+    public IReadOnlyList<TenantUsageDto> GetTenantUsage()
+    {
+        return _tenantCounters
+            .Select(pair => new TenantUsageDto(
+                pair.Key,
+                Interlocked.Read(ref pair.Value.RequestCount),
+                Interlocked.Read(ref pair.Value.BytesApprox)))
+            .OrderByDescending(t => t.RequestCount)
+            .ToList();
+    }
+
     private static double Percentile(double[] sorted, double p)
     {
         if (sorted.Length == 0)
@@ -52,5 +70,18 @@ public sealed class TaraAnalyticsCollector
         var index = (int)Math.Ceiling(sorted.Length * p) - 1;
         index = Math.Clamp(index, 0, sorted.Length - 1);
         return Math.Round(sorted[index], 2);
+    }
+
+    private sealed class TenantCounter
+    {
+        public long RequestCount;
+        public long BytesApprox;
+
+        public void Record(int statusCode, double elapsedMs)
+        {
+            Interlocked.Increment(ref RequestCount);
+            Interlocked.Add(ref BytesApprox, (long)Math.Max(1, elapsedMs));
+            _ = statusCode;
+        }
     }
 }

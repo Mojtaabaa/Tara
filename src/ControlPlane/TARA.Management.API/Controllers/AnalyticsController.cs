@@ -12,6 +12,31 @@ namespace TARA.Management.API.Controllers;
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/analytics")]
 public sealed class AnalyticsController(IConfiguration configuration, IHttpClientFactory httpClientFactory) : ControllerBase
 {
+    [HttpGet("tenants/usage")]
+    public async Task<ActionResult<IReadOnlyList<TenantUsageDto>>> GetTenantUsageAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken = default)
+    {
+        _ = environmentId;
+        var baseUri = configuration["Tara:Analytics:ProxyBaseUri"];
+        if (string.IsNullOrWhiteSpace(baseUri))
+        {
+            return Ok(Array.Empty<TenantUsageDto>());
+        }
+
+        var client = httpClientFactory.CreateClient();
+        var uri = new Uri(new Uri(baseUri.TrimEnd('/') + "/"), "ops/analytics/tenants");
+        try
+        {
+            var usage = await client.GetFromJsonAsync<List<TenantUsageDto>>(uri, cancellationToken);
+            return Ok((IReadOnlyList<TenantUsageDto>?)usage ?? Array.Empty<TenantUsageDto>());
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { title = "Proxy analytics unavailable." });
+        }
+    }
+
     [HttpGet("summary")]
     public async Task<ActionResult<AnalyticsSummaryDto>> GetSummaryAsync(
         Guid environmentId,

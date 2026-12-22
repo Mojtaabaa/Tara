@@ -100,6 +100,22 @@
     "jwtId": "شناسه JWT (jti)",
     "revokeJwt": "لغو JWT"
   },
+  "analytics": {
+    "title": "تحلیل و SLA",
+    "refresh": "به‌روزرسانی",
+    "requests": "درخواست‌ها",
+    "tenant": "مستأجر"
+  },
+  "releases": {
+    "title": "کاناری و انتشار",
+    "routeId": "شناسه مسیر",
+    "canaryCluster": "کلاستر کاناری",
+    "weight": "درصد کاناری",
+    "save": "ذخیره سیاست",
+    "rollback": "بازگشت (۰٪)",
+    "saved": "سیاست انتشار ذخیره شد",
+    "rolledBack": "وزن کاناری صفر شد"
+  },
   "role": {
     "admin": "مدیر",
     "viewer": "مشاهده‌گر"

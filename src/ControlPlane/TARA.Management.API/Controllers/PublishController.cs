@@ -6,6 +6,8 @@ using TARA.Contracts;
 using TARA.Contracts.Security;
 using Microsoft.Extensions.Configuration;
 using TARA.Persistence;
+using System.Security.Claims;
+using TARA.Persistence.Release;
 using TARA.Persistence.Snapshots;
 
 namespace TARA.Management.API.Controllers;
@@ -16,9 +18,30 @@ namespace TARA.Management.API.Controllers;
 public sealed class PublishController(
     SnapshotPublishService publishService,
     SnapshotPublishPlanner planner,
+    PublishApprovalService approvals,
     TaraDbContext db,
     IConfiguration configuration) : ControllerBase
 {
+    [HttpPost("approvals")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    public async Task<IActionResult> CreateApprovalAsync(Guid environmentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var user = User.FindFirstValue(ClaimTypes.Name) ?? "admin";
+            var dto = await approvals.CreateAsync(environmentId, user, cancellationToken);
+            return Ok(dto);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { title = ex.Message });
+        }
+    }
+
+    [HttpGet("approvals")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    public async Task<IActionResult> ListApprovalsAsync(Guid environmentId, CancellationToken cancellationToken) =>
+        Ok(await approvals.ListAsync(environmentId, cancellationToken));
     [HttpPost("validate")]
     [Authorize(Policy = TaraPolicies.Admin)]
     public async Task<IActionResult> ValidateAsync(Guid environmentId, CancellationToken cancellationToken)
@@ -53,13 +76,16 @@ public sealed class PublishController(
             return NotFound();
         }
 
-        if (env.IsProduction &&
-            configuration.GetValue("Tara:Publish:RequireProductionApproval", true) &&
-            !Request.Headers.ContainsKey("X-Tara-Approval-Id"))
+        if (env.IsProduction && configuration.GetValue("Tara:Publish:RequireProductionApproval", true))
         {
-            return StatusCode(
-                StatusCodes.Status428PreconditionRequired,
-                new { title = "Production publish requires X-Tara-Approval-Id header." });
+            if (!Request.Headers.TryGetValue("X-Tara-Approval-Id", out var approvalHeader) ||
+                !Guid.TryParse(approvalHeader.ToString(), out var approvalId) ||
+                !await approvals.TryConsumeAsync(approvalId, environmentId, cancellationToken))
+            {
+                return StatusCode(
+                    StatusCodes.Status428PreconditionRequired,
+                    new { title = "Production publish requires valid X-Tara-Approval-Id header." });
+            }
         }
 
         try

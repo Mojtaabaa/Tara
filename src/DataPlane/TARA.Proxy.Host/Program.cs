@@ -37,6 +37,7 @@ var reverseProxyBuilder = builder.Services
     .AddTaraProxyConfiguration(builder.Environment);
 builder.Services.AddTaraRequestLimits(builder.Configuration, reverseProxyBuilder);
 builder.Services.AddTaraGateway(builder.Configuration);
+builder.Services.AddHttpClient("TaraShadowMirror", c => c.Timeout = TimeSpan.FromSeconds(3));
 
 builder.Services.Configure<HostOptions>(options =>
     options.ShutdownTimeout = TimeSpan.FromSeconds(30));
@@ -48,7 +49,11 @@ app.UseTaraSpoofedForwardedHeaderSanitizer();
 app.UseForwardedHeaders();
 app.UseTaraRequestLimits();
 app.UseTaraCorrelationId();
+app.UseMiddleware<TaraEnvironmentGuardMiddleware>();
+app.UseMiddleware<TaraApiVersionRoutingMiddleware>();
+app.UseMiddleware<TaraResponseCacheMiddleware>();
 app.UseMiddleware<TaraAnalyticsMiddleware>();
+app.UseMiddleware<TaraShadowMirroringMiddleware>();
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
 app.MapTaraOpsDrain();
@@ -63,6 +68,9 @@ app.MapGet("/", () => Results.Json(new
 
 app.MapGet("/ops/analytics/summary", (TaraAnalyticsCollector collector) =>
     Results.Json(collector.GetSummary()));
+
+app.MapGet("/ops/analytics/tenants", (TaraAnalyticsCollector collector) =>
+    Results.Json(collector.GetTenantUsage()));
 
 app.UseMiddleware<EwmaLatencyRecordingMiddleware>();
 

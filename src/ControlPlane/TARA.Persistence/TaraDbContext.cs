@@ -22,6 +22,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<OutboxRecord> Outbox => Set<OutboxRecord>();
     public DbSet<RevokedJwtRecord> RevokedJwts => Set<RevokedJwtRecord>();
     public DbSet<ReleasePolicyRecord> ReleasePolicies => Set<ReleasePolicyRecord>();
+    public DbSet<PublishApprovalRecord> PublishApprovals => Set<PublishApprovalRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -220,6 +221,18 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.EventType).HasMaxLength(64).IsRequired();
             b.Property(x => x.Payload).IsRequired();
             b.HasIndex(x => x.NextAttemptUtc);
+        });
+
+        modelBuilder.Entity<PublishApprovalRecord>(b =>
+        {
+            b.ToTable("PublishApprovals", "deployment");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.RequestedBy).HasMaxLength(128).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ReleasePolicyRecord>(b =>

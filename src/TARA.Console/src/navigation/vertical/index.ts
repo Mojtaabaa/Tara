@@ -29,4 +29,14 @@ export default [
     to: { name: 'gateway' },
     icon: { icon: 'ri-shield-keyhole-line' },
   },
+  {
+    title: 'Releases',
+    to: { name: 'releases' },
+    icon: { icon: 'ri-percent-line' },
+  },
+  {
+    title: 'Analytics',
+    to: { name: 'analytics' },
+    icon: { icon: 'ri-bar-chart-line' },
+  },
 ]

@@ -100,6 +100,22 @@
     "jwtId": "JWT ID (jti)",
     "revokeJwt": "Revoke JWT"
   },
+  "analytics": {
+    "title": "Analytics & SLA",
+    "refresh": "Refresh",
+    "requests": "Requests",
+    "tenant": "Tenant"
+  },
+  "releases": {
+    "title": "Canary & releases",
+    "routeId": "Route ID",
+    "canaryCluster": "Canary cluster",
+    "weight": "Canary %",
+    "save": "Save policy",
+    "rollback": "Rollback (0%)",
+    "saved": "Release policy saved",
+    "rolledBack": "Canary weight set to zero"
+  },
   "role": {
     "admin": "Admin",
     "viewer": "Viewer"

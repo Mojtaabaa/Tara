@@ -17,6 +17,7 @@ public sealed class TaraAnalyticsMiddleware(RequestDelegate next, TaraAnalyticsC
         var sw = Stopwatch.StartNew();
         await next(context);
         sw.Stop();
-        collector.Record(context.Response.StatusCode, sw.Elapsed.TotalMilliseconds);
+        var tenant = context.Items["Tara.Gateway.Tenant"] as string;
+        collector.Record(context.Response.StatusCode, sw.Elapsed.TotalMilliseconds, tenant);
     }
 }
