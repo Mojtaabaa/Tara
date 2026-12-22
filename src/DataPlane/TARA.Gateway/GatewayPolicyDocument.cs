@@ -9,12 +9,14 @@ public sealed class GatewayPolicyDocument
     public string ApiKeySalt { get; init; } = string.Empty;
     public GatewayJwtOptions Jwt { get; init; } = new();
     public List<string> RevokedJwtIds { get; init; } = [];
+    public List<string> EnabledTenants { get; init; } = [];
 }
 
 public sealed class GatewayRoutePolicy
 {
     public GatewayRouteSecuritySpec? Security { get; init; }
     public GatewayRouteTrafficSpec? Traffic { get; init; }
+    public List<GatewayRouteTrafficSpec>? TrafficRules { get; init; }
 }
 
 public sealed class GatewayApiKeyEntry

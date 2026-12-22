@@ -38,17 +38,34 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
             routeNode["Security"] = JsonNode.Parse(policy.PolicyJson);
         }
 
-        foreach (var policy in traffic)
+        foreach (var group in traffic.GroupBy(p => p.RouteId ?? "*"))
         {
-            var routeKey = policy.RouteId ?? "*";
-            var routeNode = EnsureRoute(routes, routeKey);
-            var trafficNode = JsonNode.Parse(policy.PolicyJson)!.AsObject();
-            if (policy.TenantId is not null && policy.Tenant?.ExternalKey is not null)
+            var routeNode = EnsureRoute(routes, group.Key);
+            var rules = new JsonArray();
+            foreach (var policy in group)
             {
-                trafficNode["TenantExternalKey"] = policy.Tenant.ExternalKey;
+                var trafficNode = JsonNode.Parse(policy.PolicyJson)!.AsObject();
+                if (policy.TenantId is not null && policy.Tenant?.ExternalKey is not null)
+                {
+                    trafficNode["TenantExternalKey"] = policy.Tenant.ExternalKey;
+                }
+
+                rules.Add(trafficNode);
             }
 
-            routeNode["Traffic"] = trafficNode;
+            routeNode["TrafficRules"] = rules;
+            JsonNode? defaultRule = null;
+            foreach (var node in rules)
+            {
+                if (node is JsonObject obj && obj["tenantExternalKey"] is null)
+                {
+                    defaultRule = node;
+                    break;
+                }
+            }
+
+            defaultRule ??= rules.Count > 0 ? rules[0] : null;
+            routeNode["Traffic"] = defaultRule?.DeepClone();
         }
 
         var revokedJwts = await db.RevokedJwts.AsNoTracking()
@@ -79,6 +96,7 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
                 ["Audience"] = configuration["Tara:Gateway:Jwt:Audience"] ?? "TARA.Gateway",
             },
             ["RevokedJwtIds"] = JsonSerializer.SerializeToNode(revokedJwts),
+            ["EnabledTenants"] = JsonSerializer.SerializeToNode(tenants.Select(t => t.ExternalKey).ToList()),
         };
     }
 

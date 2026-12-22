@@ -37,7 +37,8 @@ builder.Services.AddCors(options =>
 });
 builder.Services.AddTaraApplication();
 builder.Services.AddTaraPersistence(builder.Configuration);
-builder.Services.AddSingleton<TARA.Management.API.Integrations.IIntegrationBroker, TARA.Management.API.Integrations.LoggingIntegrationBroker>();
+builder.Services.AddSingleton<TARA.Management.API.Integrations.LoggingIntegrationBroker>();
+builder.Services.AddSingleton<TARA.Management.API.Integrations.IIntegrationBroker, TARA.Management.API.Integrations.RabbitMqIntegrationBroker>();
 builder.Services.AddHostedService<TARA.Management.API.Integrations.OutboxDispatcherHostedService>();
 
 var app = builder.Build();

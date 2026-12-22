@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TARA.Contracts;
 using TARA.Contracts.Gateway;
 using TARA.Contracts.Security;
+using TARA.Management.API.Security;
 using TARA.Persistence.Gateway;
 
 namespace TARA.Management.API.Controllers;
@@ -51,7 +52,12 @@ public sealed class GatewayPoliciesController(GatewayAdminService gateway) : Con
     {
         try
         {
-            return Ok(await gateway.ListTrafficPoliciesAsync(environmentId, cancellationToken));
+            var (_, tenantId) = await GatewayControllerScope.ResolveAsync(gateway, environmentId, User, cancellationToken);
+            return Ok(await gateway.ListTrafficPoliciesAsync(environmentId, cancellationToken, tenantId));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: ex.Message);
         }
         catch (KeyNotFoundException ex)
         {
@@ -77,14 +83,19 @@ public sealed class GatewayPoliciesController(GatewayAdminService gateway) : Con
     }
 
     [HttpGet("api-keys")]
-    [Authorize(Policy = TaraPolicies.Admin)]
+    [Authorize(Policy = TaraPolicies.TenantGateway)]
     public async Task<ActionResult<IReadOnlyList<GatewayApiKeyDto>>> ListKeysAsync(
         Guid environmentId,
         CancellationToken cancellationToken)
     {
         try
         {
-            return Ok(await gateway.ListApiKeysAsync(environmentId, cancellationToken));
+            var (_, tenantId) = await GatewayControllerScope.ResolveAsync(gateway, environmentId, User, cancellationToken);
+            return Ok(await gateway.ListApiKeysAsync(environmentId, cancellationToken, tenantId));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: ex.Message);
         }
         catch (KeyNotFoundException ex)
         {
@@ -111,14 +122,19 @@ public sealed class GatewayPoliciesController(GatewayAdminService gateway) : Con
     }
 
     [HttpGet("revoked-jwts")]
-    [Authorize(Policy = TaraPolicies.Admin)]
+    [Authorize(Policy = TaraPolicies.TenantGateway)]
     public async Task<ActionResult<IReadOnlyList<GatewayJwtRevocationDto>>> ListRevokedJwtsAsync(
         Guid environmentId,
         CancellationToken cancellationToken)
     {
         try
         {
-            return Ok(await gateway.ListRevokedJwtsAsync(environmentId, cancellationToken));
+            var (scope, _) = await GatewayControllerScope.ResolveAsync(gateway, environmentId, User, cancellationToken);
+            return Ok(await gateway.ListRevokedJwtsAsync(environmentId, cancellationToken, scope.TenantExternalKey));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: ex.Message);
         }
         catch (KeyNotFoundException ex)
         {
@@ -127,7 +143,7 @@ public sealed class GatewayPoliciesController(GatewayAdminService gateway) : Con
     }
 
     [HttpPost("revoked-jwts")]
-    [Authorize(Policy = TaraPolicies.Admin)]
+    [Authorize(Policy = TaraPolicies.TenantGateway)]
     public async Task<ActionResult<GatewayJwtRevocationDto>> RevokeJwtAsync(
         Guid environmentId,
         [FromBody] RevokeGatewayJwtRequest request,
@@ -135,7 +151,13 @@ public sealed class GatewayPoliciesController(GatewayAdminService gateway) : Con
     {
         try
         {
+            var (scope, _) = await GatewayControllerScope.ResolveAsync(gateway, environmentId, User, cancellationToken);
+            scope.EnsureTenantAccess(request.TenantExternalKey);
             return Ok(await gateway.RevokeJwtAsync(environmentId, request, cancellationToken));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: ex.Message);
         }
         catch (KeyNotFoundException ex)
         {

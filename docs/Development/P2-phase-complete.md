@@ -29,4 +29,4 @@ Phase 2 acceptance items from `02_SRS.md` are covered by the following automatio
 
 Production cutover additionally archives `Test-TaraVipBackends` output and failover `ops-audit` files.
 
-**Phase 3** started — see `P3-progress.md`.
+**Phase 3** complete — see `P3-phase-complete.md`.

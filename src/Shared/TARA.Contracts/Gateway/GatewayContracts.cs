@@ -49,6 +49,8 @@ public sealed class GatewayRouteSecuritySpec
 
 public sealed class GatewayRouteTrafficSpec
 {
+    public string? TenantExternalKey { get; set; }
     public int RequestsPerMinute { get; set; }
     public int MaxConcurrent { get; set; }
+    public int MaxQueueDepth { get; set; }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TARA.Contracts;
 using TARA.Contracts.Gateway;
 using TARA.Contracts.Security;
+using TARA.Management.API.Security;
 using TARA.Persistence.Gateway;
 
 namespace TARA.Management.API.Controllers;
@@ -17,7 +18,12 @@ public sealed class GatewayTenantsController(GatewayAdminService gateway) : Cont
     {
         try
         {
-            return Ok(await gateway.ListTenantsAsync(environmentId, cancellationToken));
+            var (scope, _) = await GatewayControllerScope.ResolveAsync(gateway, environmentId, User, cancellationToken);
+            return Ok(await gateway.ListTenantsAsync(environmentId, cancellationToken, scope.TenantExternalKey));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: ex.Message);
         }
         catch (KeyNotFoundException ex)
         {

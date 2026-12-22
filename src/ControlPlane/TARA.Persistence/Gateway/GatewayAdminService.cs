@@ -19,11 +19,19 @@ public sealed class GatewayAdminService(TaraDbContext db, IConfiguration configu
         }
     }
 
-    public async Task<IReadOnlyList<TenantDto>> ListTenantsAsync(Guid environmentId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TenantDto>> ListTenantsAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken,
+        string? scopeTenantExternalKey = null)
     {
         await EnsureEnvironmentAsync(environmentId, cancellationToken);
-        return await db.Tenants.AsNoTracking()
-            .Where(t => t.EnvironmentId == environmentId)
+        var query = db.Tenants.AsNoTracking().Where(t => t.EnvironmentId == environmentId);
+        if (!string.IsNullOrWhiteSpace(scopeTenantExternalKey))
+        {
+            query = query.Where(t => t.ExternalKey == scopeTenantExternalKey);
+        }
+
+        return await query
             .OrderBy(t => t.ExternalKey)
             .Select(t => new TenantDto(t.Id, t.ExternalKey, t.Enabled))
             .ToListAsync(cancellationToken);
@@ -100,11 +108,19 @@ public sealed class GatewayAdminService(TaraDbContext db, IConfiguration configu
         return MapSecurity(existing);
     }
 
-    public async Task<IReadOnlyList<GatewayTrafficPolicyDto>> ListTrafficPoliciesAsync(Guid environmentId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GatewayTrafficPolicyDto>> ListTrafficPoliciesAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken,
+        Guid? scopeTenantId = null)
     {
         await EnsureEnvironmentAsync(environmentId, cancellationToken);
-        var list = await db.TrafficPolicies.AsNoTracking()
-            .Where(p => p.EnvironmentId == environmentId)
+        var query = db.TrafficPolicies.AsNoTracking().Where(p => p.EnvironmentId == environmentId);
+        if (scopeTenantId is Guid tenantId)
+        {
+            query = query.Where(p => p.TenantId == tenantId);
+        }
+
+        var list = await query
             .Include(p => p.Tenant)
             .ToListAsync(cancellationToken);
         return list.Select(MapTraffic).ToList();
@@ -191,11 +207,19 @@ public sealed class GatewayAdminService(TaraDbContext db, IConfiguration configu
         }
     }
 
-    public async Task<IReadOnlyList<GatewayApiKeyDto>> ListApiKeysAsync(Guid environmentId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GatewayApiKeyDto>> ListApiKeysAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken,
+        Guid? scopeTenantId = null)
     {
         await EnsureEnvironmentAsync(environmentId, cancellationToken);
-        return await db.GatewayApiKeys.AsNoTracking()
-            .Where(k => k.EnvironmentId == environmentId)
+        var query = db.GatewayApiKeys.AsNoTracking().Where(k => k.EnvironmentId == environmentId);
+        if (scopeTenantId is Guid tenantId)
+        {
+            query = query.Where(k => k.TenantId == tenantId);
+        }
+
+        return await query
             .OrderByDescending(k => k.CreatedUtc)
             .Select(k => new GatewayApiKeyDto(k.Id, k.Prefix, k.TenantId, k.RevokedUtc))
             .ToListAsync(cancellationToken);
@@ -203,11 +227,17 @@ public sealed class GatewayAdminService(TaraDbContext db, IConfiguration configu
 
     public async Task<IReadOnlyList<GatewayJwtRevocationDto>> ListRevokedJwtsAsync(
         Guid environmentId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? scopeTenantExternalKey = null)
     {
         await EnsureEnvironmentAsync(environmentId, cancellationToken);
-        return await db.RevokedJwts.AsNoTracking()
-            .Where(j => j.EnvironmentId == environmentId)
+        var query = db.RevokedJwts.AsNoTracking().Where(j => j.EnvironmentId == environmentId);
+        if (!string.IsNullOrWhiteSpace(scopeTenantExternalKey))
+        {
+            query = query.Where(j => j.TenantExternalKey == scopeTenantExternalKey);
+        }
+
+        return await query
             .OrderByDescending(j => j.RevokedUtc)
             .Select(j => new GatewayJwtRevocationDto(j.Id, j.JwtId, j.TenantExternalKey, j.RevokedUtc))
             .ToListAsync(cancellationToken);
@@ -244,6 +274,17 @@ public sealed class GatewayAdminService(TaraDbContext db, IConfiguration configu
         db.RevokedJwts.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
         return new GatewayJwtRevocationDto(entity.Id, entity.JwtId, entity.TenantExternalKey, entity.RevokedUtc);
+    }
+
+    public async Task<Guid?> ResolveTenantIdByExternalKeyAsync(
+        Guid environmentId,
+        string tenantExternalKey,
+        CancellationToken cancellationToken)
+    {
+        return await db.Tenants.AsNoTracking()
+            .Where(t => t.EnvironmentId == environmentId && t.ExternalKey == tenantExternalKey)
+            .Select(t => (Guid?)t.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private static string? NormalizeRouteId(string? routeId) =>

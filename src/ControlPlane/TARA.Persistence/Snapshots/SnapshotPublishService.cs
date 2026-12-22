@@ -12,7 +12,8 @@ namespace TARA.Persistence.Snapshots;
 public sealed class SnapshotPublishService(
     IClusterStore clusterStore,
     TaraDbContext db,
-    GatewaySnapshotCompiler gatewayCompiler)
+    GatewaySnapshotCompiler gatewayCompiler,
+    IOutboxWriter outbox)
 {
     public async Task<PublishedSnapshot> PublishDevelopmentSnapshotAsync(
         Guid environmentId,
@@ -80,6 +81,10 @@ public sealed class SnapshotPublishService(
         await LkgSnapshotWriter.WriteAsync(nextVersion, reverseProxyElement, sha256, cancellationToken);
         var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
         await GatewayLkgWriter.WriteAsync(gateway, cancellationToken);
+        await outbox.EnqueueAsync(
+            "Configuration.Published",
+            JsonSerializer.Serialize(new { environmentId, version = nextVersion, sha256 }),
+            cancellationToken);
 
         return new PublishedSnapshot(nextVersion, sha256, LkgPaths.GetLkgDirectory());
     }
@@ -114,6 +119,10 @@ public sealed class SnapshotPublishService(
             cancellationToken);
         var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
         await GatewayLkgWriter.WriteAsync(gateway, cancellationToken);
+        await outbox.EnqueueAsync(
+            "Configuration.Activated",
+            JsonSerializer.Serialize(new { environmentId, version = version.VersionNumber, sha256 = version.Sha256 }),
+            cancellationToken);
 
         return new PublishedSnapshot(version.VersionNumber, version.Sha256, LkgPaths.GetLkgDirectory());
     }

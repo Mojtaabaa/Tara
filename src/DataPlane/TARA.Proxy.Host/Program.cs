@@ -60,6 +60,8 @@ app.MapGet("/", () => Results.Json(new
     sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Proxy.Host"),
 }));
 
+app.UseMiddleware<EwmaLatencyRecordingMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapGet("/_debug/circuit/{destinationId}", (string destinationId, TaraDestinationCircuitRegistry registry) =>

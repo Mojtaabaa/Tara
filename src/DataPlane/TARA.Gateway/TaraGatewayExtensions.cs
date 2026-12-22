@@ -21,6 +21,8 @@ public static class TaraGatewayExtensions
         {
             services.AddSingleton<IGatewayRateLimiter, InMemoryGatewayRateLimiter>();
         }
+
+        services.AddSingleton<IGatewayConcurrencyLimiter, InMemoryGatewayConcurrencyLimiter>();
         services.PostConfigure<TaraGatewayOptions>(o =>
         {
             if (o.AllowedOrigins.Length == 0)
@@ -36,6 +38,7 @@ public static class TaraGatewayExtensions
     {
         pipeline.UseMiddleware<GatewayEdgeMiddleware>();
         pipeline.UseMiddleware<GatewayAuthenticationMiddleware>();
+        pipeline.UseMiddleware<GatewayConcurrencyMiddleware>();
         pipeline.UseMiddleware<GatewayRateLimitMiddleware>();
         return pipeline;
     }

@@ -1,5 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using TARA.Contracts.Security;
@@ -20,7 +22,7 @@ public static class TaraAuthExtensions
         services.AddHttpContextAccessor();
         services.AddSingleton<IAuthorizationHandler, NodeSelfAuthorizationHandler>();
 
-        services
+        var auth = services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -41,15 +43,40 @@ public static class TaraAuthExtensions
                 };
             });
 
+        var oidc = configuration.GetSection("Tara:Oidc");
+        if (oidc.GetValue("Enabled", false))
+        {
+            var authority = oidc["Authority"];
+            var clientId = oidc["ClientId"];
+            if (string.IsNullOrWhiteSpace(authority) || string.IsNullOrWhiteSpace(clientId))
+            {
+                throw new InvalidOperationException("Tara:Oidc:Enabled requires Authority and ClientId.");
+            }
+
+            auth.AddOpenIdConnect("Oidc", options =>
+            {
+                options.Authority = authority;
+                options.ClientId = clientId;
+                options.ClientSecret = oidc["ClientSecret"];
+                options.ResponseType = OpenIdConnectResponseType.Code;
+                options.SaveTokens = true;
+                options.GetClaimsFromUserInfoEndpoint = true;
+            });
+        }
+
         services.AddAuthorization(options =>
         {
             options.AddPolicy(
                 TaraPolicies.Viewer,
-                policy => policy.RequireRole(TaraRoles.Viewer, TaraRoles.Admin));
+                policy => policy.RequireRole(TaraRoles.Viewer, TaraRoles.Admin, TaraRoles.TenantOperator));
 
             options.AddPolicy(
                 TaraPolicies.Admin,
                 policy => policy.RequireRole(TaraRoles.Admin));
+
+            options.AddPolicy(
+                TaraPolicies.TenantGateway,
+                policy => policy.RequireRole(TaraRoles.Admin, TaraRoles.TenantOperator));
 
             options.AddPolicy(
                 TaraPolicies.Node,

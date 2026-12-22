@@ -41,6 +41,12 @@ public sealed class GatewayAuthenticationMiddleware(
         string? tenantKey = null;
         if (security.AllowApiKey && TryValidateApiKey(context, out tenantKey))
         {
+            if (!IsTenantAllowed(policies.Current, tenantKey))
+            {
+                await WriteUnauthorizedAsync(context, "tenant_disabled");
+                return;
+            }
+
             context.Items[TenantItemKey] = tenantKey;
             await next(context);
             return;
@@ -48,6 +54,12 @@ public sealed class GatewayAuthenticationMiddleware(
 
         if (security.AllowJwt && TryValidateJwt(context, out tenantKey))
         {
+            if (!IsTenantAllowed(policies.Current, tenantKey))
+            {
+                await WriteUnauthorizedAsync(context, "tenant_disabled");
+                return;
+            }
+
             context.Items[TenantItemKey] = tenantKey;
             await next(context);
             return;
@@ -140,6 +152,16 @@ public sealed class GatewayAuthenticationMiddleware(
         }
 
         return null;
+    }
+
+    private static bool IsTenantAllowed(GatewayPolicyDocument doc, string? tenantKey)
+    {
+        if (string.IsNullOrWhiteSpace(tenantKey) || doc.EnabledTenants.Count == 0)
+        {
+            return true;
+        }
+
+        return doc.EnabledTenants.Contains(tenantKey, StringComparer.OrdinalIgnoreCase);
     }
 
     private static Task WriteUnauthorizedAsync(HttpContext context, string code)

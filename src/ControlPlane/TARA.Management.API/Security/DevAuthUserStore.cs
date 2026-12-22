@@ -6,6 +6,7 @@ public sealed class DevAuthUser
     public required string Password { get; init; }
     public required string Role { get; init; }
     public required string DisplayName { get; init; }
+    public string? TenantExternalKey { get; init; }
 }
 
 public sealed class DevAuthUserStore(IConfiguration configuration)

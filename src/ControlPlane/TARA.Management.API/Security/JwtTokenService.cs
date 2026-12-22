@@ -8,7 +8,11 @@ namespace TARA.Management.API.Security;
 
 public sealed class JwtTokenService(IConfiguration configuration)
 {
-    public (string Token, int ExpiresInSeconds) CreateToken(string subject, string displayName, string role)
+    public (string Token, int ExpiresInSeconds) CreateToken(
+        string subject,
+        string displayName,
+        string role,
+        string? tenantExternalKey = null)
     {
         var section = configuration.GetSection("Tara:Jwt");
         var signingKey = section["SigningKey"]
@@ -24,6 +28,11 @@ public sealed class JwtTokenService(IConfiguration configuration)
             new(ClaimTypes.Role, role),
             new(ClaimTypes.Name, subject),
         };
+
+        if (!string.IsNullOrWhiteSpace(tenantExternalKey))
+        {
+            claims.Add(new Claim(TaraClaimTypes.TenantExternalKey, tenantExternalKey.Trim()));
+        }
 
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),

@@ -31,7 +31,7 @@ public sealed class AuthController(
             return Unauthorized(new { title = "Invalid username or password." });
         }
 
-        var (token, expiresIn) = tokens.CreateToken(user.Username, user.DisplayName, user.Role);
+        var (token, expiresIn) = tokens.CreateToken(user.Username, user.DisplayName, user.Role, user.TenantExternalKey);
         return Ok(new LoginResponse(token, "Bearer", expiresIn, user.Role, user.DisplayName));
     }
 

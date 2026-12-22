@@ -1,6 +1,8 @@
 using TARA.Contracts.Routing;
 using TARA.Domain.Routing;
 
+// Discovery allowlist validation uses DiscoveryDestinationAllowlist when suffixes are supplied.
+
 namespace TARA.Application.Routing;
 
 public static class ClusterValidation
@@ -13,6 +15,10 @@ public static class ClusterValidation
         "PowerOfTwoChoices",
         "FirstAlphabetical",
         "WeightedRoundRobin",
+        "WeightedLeastRequests",
+        "IpHash",
+        "ConsistentHash",
+        "EwmaLeastLatency",
     };
 
     public static IReadOnlyList<string> ValidateCreate(CreateClusterRequest request)
@@ -29,6 +35,15 @@ public static class ClusterValidation
         }
 
         errors.AddRange(ValidateDestinations(request.Destinations));
+        return errors;
+    }
+
+    public static IReadOnlyList<string> ValidateCreate(
+        CreateClusterRequest request,
+        IReadOnlyList<string> discoveryAllowedHostSuffixes)
+    {
+        var errors = ValidateCreate(request).ToList();
+        errors.AddRange(ValidateDiscoveryAllowlist(request.Destinations, discoveryAllowedHostSuffixes));
         return errors;
     }
 
@@ -73,6 +88,29 @@ public static class ClusterValidation
             if (!DestinationAddressRules.TryNormalize(destination.Address, out _, out var error))
             {
                 yield return $"Destination '{destination.Id}': {error}";
+            }
+        }
+    }
+
+    private static IEnumerable<string> ValidateDiscoveryAllowlist(
+        IReadOnlyList<DestinationDto> destinations,
+        IReadOnlyList<string> allowedHostSuffixes)
+    {
+        if (allowedHostSuffixes.Count == 0)
+        {
+            yield break;
+        }
+
+        foreach (var destination in destinations)
+        {
+            if (!DestinationAddressRules.TryNormalize(destination.Address, out var uri, out _))
+            {
+                continue;
+            }
+
+            if (!DiscoveryDestinationAllowlist.IsHostAllowed(uri!, allowedHostSuffixes))
+            {
+                yield return $"Destination '{destination.Id}' address is outside discovery allowlist.";
             }
         }
     }

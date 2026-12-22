@@ -14,16 +14,20 @@ public sealed class GatewayRateLimitMiddleware(
         var routeId = context.GetReverseProxyFeature()?.Route?.Config.RouteId
             ?? GatewayAuthenticationMiddleware.InferRouteIdFromPath(context.Request.Path);
         var policy = policies.ResolveRoutePolicy(routeId);
-        var traffic = policy?.Traffic;
+        var tenantKey = context.Items[GatewayAuthenticationMiddleware.TenantItemKey] as string;
+        var traffic = GatewayTrafficResolver.Resolve(policy, tenantKey);
         if (traffic is null || traffic.RequestsPerMinute <= 0)
         {
             await next(context);
             return;
         }
 
-        var tenant = context.Items[GatewayAuthenticationMiddleware.TenantItemKey] as string ?? "-";
+        var tenant = tenantKey ?? "-";
+        var user = context.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? context.User?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value
+            ?? "-";
         var clientIp = (context.Connection.RemoteIpAddress ?? IPAddress.Loopback).ToString();
-        var windowKey = $"{routeId ?? "*"}|{tenant}|{clientIp}|{DateTime.UtcNow:yyyyMMddHHmm}";
+        var windowKey = $"{routeId ?? "*"}|{tenant}|{user}|{clientIp}|{DateTime.UtcNow:yyyyMMddHHmm}";
 
         var result = await limiter.TryAcquireAsync(windowKey, traffic.RequestsPerMinute, context.RequestAborted);
         if (!result.Allowed)
