@@ -30,6 +30,11 @@ public sealed class NodeManagementClient(
 
     private async Task EnsureTokenAsync(CancellationToken cancellationToken)
     {
+        if (options.UseMutualTls)
+        {
+            return;
+        }
+
         if (!string.IsNullOrEmpty(_accessToken))
         {
             return;
@@ -126,7 +131,11 @@ public sealed class NodeManagementClient(
     {
         var baseUri = options.ManagementApiBaseUri.ToString().TrimEnd('/');
         var request = new HttpRequestMessage(method, baseUri + relativePath);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        if (!options.UseMutualTls && !string.IsNullOrEmpty(_accessToken))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        }
+
         return request;
     }
 }

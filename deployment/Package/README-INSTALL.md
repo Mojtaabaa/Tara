@@ -121,12 +121,17 @@ dotnet ef database update `
 
 3. سرویس `TARA.Management.API` را restart کنید؛ در مرورگر کنسول را باز کنید و وارد شوید.
 
+## mTLS برای نود پراکسی (اختیاری، P2)
+
+Console از JWT روی IIS/HTTP استفاده می‌کند. **Node Agent** می‌تواند به‌جای `node-login` با **گواهی کلاینت TLS** به API وصل شود (`Tara:NodeMtls` + `Tara:Node:UseMutualTls`). نیاز به listener **HTTPS** روی Management API دارد. جزئیات: `docs\P2-node-mtls.md`.
+
 ## راهنما
 
 | سند | مسیر داخل پکیج |
 | --- | --- |
 | Runbook نصب سرویس | `docs\P1-18-installer.md` |
 | Sandbox و آپدیت | `docs\sandbox-configuration.md` |
+| Node mTLS | `docs\P2-node-mtls.md` |
 | راهنمای فنی HTML | `docs\tara-technical-guide.html` |
 | سند معماری HTML | `docs\tara-architecture.html` |
 

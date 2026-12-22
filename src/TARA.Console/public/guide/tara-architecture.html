@@ -139,6 +139,7 @@
         <li><a href="#installation">نصب و استقرار (توسعه و تولید)</a></li>
         <li><a href="#dns-endpoints">DNS، hostname و پورت‌ها</a></li>
         <li><a href="#iis-web-config">IIS و web.config (پروکسی /api)</a></li>
+        <li><a href="#node-mtls-arch">احراز هویت نود (mTLS)</a></li>
         <li><a href="#layers">لایه‌ها و مرز اعتماد</a></li>
         <li><a href="#runtime">فرایندها و سرویس‌های اجرایی</a></li>
         <li><a href="#libraries">کتابخانه‌ها و ماژول‌های داخل‌فرایندی</a></li>
@@ -489,10 +490,10 @@ cd C:\TaraUpdate\TARA-Site-Update-v0.1.3-*
             <td>نود پراکسی (Node Agent)</td>
             <td>Management API</td>
             <td><strong>داخلی</strong> — <code>tara-api.contoso.local</code> یا IP سرور Control</td>
-            <td>5116 HTTPS (هدف: mTLS در P2)</td>
+            <td><strong>HTTPS</strong> + گواهی کلاینت (mTLS) یا HTTP+JWT در dev</td>
             <td>
-              در <code>sandbox\TARA.Proxy.Host\appsettings.Production.json</code> کلید
-              <code>ManagementApiBaseUri</code> (یا معادل در بخش Node) را به URL قابل دسترس از سرور Data تنظیم کنید.
+              <code>Tara:Node</code> — <code>ManagementApiBaseUri</code> (ترجیحاً <code>https://</code> با mTLS)؛
+              نگاشت thumbprint در <code>Tara:NodeMtls</code> روی API. JWT <code>node-login</code> هنوز برای مهاجرت پشتیبانی می‌شود.
             </td>
           </tr>
           <tr>
@@ -592,6 +593,21 @@ proxy-node-02 --> tara-api.contoso.local:5116 (heartbeat + snapshot)
         <code>VITE_API_BASE_URL=https://…:5116/api/v1</code> و سرو استاتیک ساده در IIS (بدون rewrite به API).
       </p>
       <p>راهنمای گام‌به‌گام نصب: <code>deployment\Package\README-INSTALL.md</code> در پکیج site-install.</p>
+    </section>
+
+    <section id="node-mtls-arch">
+      <h2>احراز هویت نود (mTLS)</h2>
+      <p>
+        Agent روی پراکسی برای snapshot/heartbeat به Management API وصل می‌شود. دو مسیر مجاز (MVP):
+      </p>
+      <ol>
+        <li><strong>JWT</strong> — <code>POST /api/v1/auth/node-login</code> با <code>NodeId</code> + <code>ApiKey</code> (توسعه / مهاجرت)</li>
+        <li><strong>mTLS</strong> — TLS client certificate؛ API thumbprint را به نود ثبت‌شده در <code>ops.ProxyNodes</code> نگاشت می‌کند</li>
+      </ol>
+      <p>
+        نیازمند listener <strong>HTTPS</strong> روی API و (در production) اعتماد به CA سازمان.
+        راهنمای عملیاتی: <code>docs/Development/P2-node-mtls.md</code> · smoke: <code>Run-P2NodeMtlsSmoke.ps1</code>.
+      </p>
     </section>
 
     <section id="layers">
@@ -744,8 +760,8 @@ proxy-node-02 --> tara-api.contoso.local:5116 (heartbeat + snapshot)
           </tr>
           <tr>
             <td>Node (Agent) → Management API</td>
-            <td>HTTPS (+ mTLS هدف P2)</td>
-            <td>login، snapshot، heartbeat، ACK</td>
+            <td>HTTPS + mTLS (MVP) یا JWT پس از node-login</td>
+            <td>snapshot، heartbeat، ACK؛ قرارداد OpenAPI <code>NodeMTLS</code></td>
             <td>poll دوره‌ای؛ eventual consistency</td>
           </tr>
           <tr>

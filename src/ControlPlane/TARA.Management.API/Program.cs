@@ -14,6 +14,7 @@ Log.Logger = new LoggerConfiguration()
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddTaraSandboxConfiguration("TARA.Management.API");
+builder.WebHost.ConfigureTaraNodeMtlsKestrel();
 builder.Host
     .UseSerilog()
     .UseWindowsService(options => options.ServiceName = "TARA.Management.API");
@@ -23,6 +24,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddTaraTelemetry(builder.Configuration, "TARA.Management.API");
 builder.Services.AddTaraJwtAuth(builder.Configuration);
+builder.Services.AddTaraNodeMtls(builder.Configuration);
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -47,6 +49,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors();
 app.UseTaraCorrelationId();
 app.UseAuthentication();
+app.UseTaraNodeClientCertificateAuthentication();
 app.UseTaraAuditLogging();
 app.UseAuthorization();
 

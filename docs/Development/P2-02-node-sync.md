@@ -44,5 +44,5 @@ Enable the agent in `sandbox/TARA.Proxy.Host/appsettings.Development.json`:
 
 ## Not in this increment
 
-- mTLS / `NodeMTLS` security scheme (OpenAPI) — dev JWT only
+- mTLS / `NodeMTLS` — MVP thumbprint auth + agent client cert (`P2-node-mtls.md`); JWT node-login still supported
 - HA/VIP (P2-01) lab validation

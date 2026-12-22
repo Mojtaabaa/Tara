@@ -124,6 +124,7 @@
         <li><a href="#management">Control Plane — Management API</a></li>
         <li><a href="#database">پایگاه داده</a></li>
         <li><a href="#console">کنسول مدیریت</a></li>
+        <li><a href="#node-mtls">هویت نود و mTLS</a></li>
         <li><a href="#verify">تست و smoke</a></li>
         <li><a href="#ci">CI و مخزن</a></li>
         <li><a href="#phase">نقشهٔ فاز P1</a></li>
@@ -170,8 +171,8 @@
           </tr>
           <tr>
             <td><code>TARA.Node.Agent</code></td>
-            <td>heartbeat، دریافت snapshot، ACK</td>
-            <td><code>TARA.Management.API</code>؛ به‌روزرسانی LKG محلی پراکسی</td>
+            <td>heartbeat، دریافت snapshot، ACK؛ اختیاری <strong>mTLS</strong></td>
+            <td><code>TARA.Management.API</code> (HTTPS + JWT یا client cert)؛ به‌روزرسانی LKG</td>
           </tr>
           <tr>
             <td><code>TARA.Telemetry</code></td>
@@ -329,6 +330,51 @@ npm run build
       <p>پروژه: <code>src/ControlPlane/TARA.Management.API</code>. رشتهٔ اتصال در <code>sandbox/TARA.Management.API/appsettings.json</code> → <code>ConnectionStrings:TARA_DB</code>.</p>
       <p>در Development، OpenAPI در <code>/openapi/v1.json</code> در دسترس است. پایهٔ API طبق قرارداد: <code>/api/v1</code>.</p>
       <p>CRUD کلاستر (P1-03): <code>GET/POST/PUT/DELETE /api/v1/environments/{envId}/clusters</code> — محیط نمونه توسعه با شناسهٔ ثابت در seed.</p>
+      <p>API نود: <code>/api/v1/nodes/{nodeId}/heartbeat</code>، <code>.../snapshot</code>، <code>.../ack/{version}</code> — در OpenAPI با scheme <code>NodeMTLS</code>.</p>
+    </section>
+
+    <section id="node-mtls">
+      <h2>هویت نود و <span lang="en" class="en">mTLS</span> (P2)</h2>
+      <p>
+        در تولید، نود پراکسی باید هویت سرویس داشته باشد. قرارداد OpenAPI: <strong>NodeMTLS</strong> (گواهی کلاینت TLS).
+        در MVP فعلی thumbprint گواهی به <code>NodeId</code> در <code>Tara:NodeMtls:Bindings</code> نگاشت می‌شود؛
+        همان claimهای JWT پس از <code>/api/v1/auth/node-login</code> صادر می‌شود.
+      </p>
+      <table>
+        <thead><tr><th>محل</th><th>تنظیم</th><th>توضیح</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Management API</td>
+            <td><code>Tara:NodeMtls</code> در <code>sandbox/TARA.Management.API</code></td>
+            <td><code>Enabled</code>، آرایهٔ <code>Bindings</code> با <code>NodeId</code> + <code>Thumbprint</code></td>
+          </tr>
+          <tr>
+            <td>Node Agent</td>
+            <td><code>Tara:Node</code> در <code>sandbox/TARA.Proxy.Host</code></td>
+            <td><code>UseMutualTls</code>، <code>ClientCertificatePath</code> یا Thumbprint؛ <code>ManagementApiBaseUri</code> باید <strong>https://</strong> باشد</td>
+          </tr>
+          <tr>
+            <td>توسعه</td>
+            <td><code>scripts/New-TaraNodeDevCertificate.ps1</code></td>
+            <td>ساخت PFX آزمایشی؛ binding را دستی در sandbox یا <code>TARA_CONFIG_OVERRIDE</code> اضافه کنید</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Kestrel روی endpointهای HTTPS با <code>ClientCertificateMode.AllowCertificate</code> (وقتی mTLS فعال است).
+        مسیرهای <code>/api/v1/nodes/*</code> ابتدا JWT را می‌پذیرند؛ اگر کاربر احراز نشده و گواهی معتبر باشد، نقش <code>Node</code> اعمال می‌شود.
+      </p>
+      <div class="note">
+        کلید خصوصی گواهی نود در SQL ذخیره نمی‌شود — Windows certificate store یا مسیر امن فایل PFX.
+        جزئیات: <code>docs/Development/P2-node-mtls.md</code> در مخزن و <code>docs/P2-node-mtls.md</code> در پکیج نصب.
+      </div>
+      <h3>endpoint HTTPS توسعه (smoke)</h3>
+<pre>Kestrel profile: api-node-mtls-smoke → https://127.0.0.1:5117
+curl -k --cert-type P12 --cert "sandbox\certs\node-{id}.pfx:password" ^
+  -X POST https://127.0.0.1:5117/api/v1/nodes/{nodeId}/heartbeat ^
+  -H "Content-Type: application/json" ^
+  -d "{\"appliedVersion\":0,\"state\":\"Online\"}"
+</pre>
     </section>
 
     <section id="database">
@@ -348,7 +394,11 @@ npm run dev
       <h2>تست و smoke</h2>
       <ul>
         <li><code>scripts\Run-P0Smoke.ps1</code> — PoC روی پورت 5080</li>
-        <li><code>scripts\Run-P1RoutingSmoke.ps1</code> — Proxy production روی 5081 (TC-P1-02)</li>
+        <li><code>scripts\Run-P1RoutingSmoke.ps1</code> — Proxy روی 5081 (TC-P1-02)</li>
+        <li><code>scripts\Run-P2ResilienceSmoke.ps1</code> — circuit، retry، outlier</li>
+        <li><code>scripts\Run-P2HaLabSmoke.ps1</code> — دو نود پراکسی N-1 (TC-P2-01)</li>
+        <li><code>scripts\Run-P2NodeMtlsSmoke.ps1</code> — heartbeat با client certificate روی HTTPS</li>
+        <li><code>scripts\Run-P1PilotGate.ps1 -IncludeSmoke -IncludeP2Smoke -IncludeP2HaLab -IncludeP2MtlsSmoke</code></li>
       </ul>
       <p>خروجی موفق P1-02: مسیر path و host → 200، مسیر نامربوط → 404.</p>
     </section>
@@ -375,7 +425,7 @@ npm run dev
     </section>
 
     <footer>
-      راهنمای فنی TARA — ۲۱ آذر ۱۴۰۴ · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
+      راهنمای فنی TARA — ۲۲ آذر ۱۴۰۴ (mTLS نود) · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
     </footer>
   </div>
 </body>

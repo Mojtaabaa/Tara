@@ -20,13 +20,28 @@ public sealed class NodeAgentHostedService(
             return;
         }
 
-        if (settings.NodeId == Guid.Empty || string.IsNullOrWhiteSpace(settings.ApiKey))
+        if (settings.NodeId == Guid.Empty)
         {
-            logger.LogWarning("TARA node agent is enabled but NodeId or ApiKey is not configured.");
+            logger.LogWarning("TARA node agent is enabled but NodeId is not configured.");
             return;
         }
 
-        var http = new HttpClient();
+        if (!settings.UseMutualTls && string.IsNullOrWhiteSpace(settings.ApiKey))
+        {
+            logger.LogWarning("TARA node agent requires ApiKey unless UseMutualTls is enabled.");
+            return;
+        }
+
+        HttpClient http;
+        try
+        {
+            http = NodeAgentHttpClientFactory.Create(settings);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to configure node agent HTTP client.");
+            return;
+        }
         try
         {
             var client = new NodeManagementClient(http, settings, probeProvider, presenceProvider);

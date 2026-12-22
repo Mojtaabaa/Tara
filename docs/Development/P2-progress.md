@@ -13,9 +13,9 @@
 | Health aggregate | Done (MVP) | Env status merges node sync + destination probe inventory |
 | Site update package | Done | `Build-TaraSiteUpdatePackage.ps1` + `Update-TaraSite.ps1` |
 | Outlier detection | Done (MVP) | Rolling error-rate / latency window → ejection + `OutlierEjected` health |
+| Node mTLS | Done (MVP) | Thumbprint binding + agent client cert — see `P2-node-mtls.md` |
 
 ## Next backlog candidates
 
-- ~~Outlier smoke in `Run-P2ResilienceSmoke`~~ Done
-- ~~P2-01 VIP/L4 lab (TC-P2-01)~~ Done — see `P2-01-vip-ha-lab.md`
-- mTLS for node role (OpenAPI `NodeMTLS`)
+- Node mTLS — thumbprint in DB / console, require-cert production mode (smoke: `Run-P2NodeMtlsSmoke.ps1` — pilot `-IncludeP2MtlsSmoke`)
+- mTLS hardening (custom CA trust, disable JWT fallback in production)
