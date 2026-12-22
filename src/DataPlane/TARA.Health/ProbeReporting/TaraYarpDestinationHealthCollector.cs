@@ -1,6 +1,7 @@
 using TARA.Contracts.Health;
 using TARA.Contracts.Nodes;
 using TARA.Health.CircuitBreaker;
+using TARA.Health.OutlierDetection;
 using Yarp.ReverseProxy;
 using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Health;
@@ -11,7 +12,8 @@ namespace TARA.Health.ProbeReporting;
 public sealed class TaraYarpDestinationHealthCollector(
     IProxyConfigProvider configProvider,
     IProxyStateLookup stateLookup,
-    TaraDestinationCircuitRegistry circuitRegistry)
+    TaraDestinationCircuitRegistry circuitRegistry,
+    TaraDestinationOutlierRegistry outlierRegistry)
 {
     public IReadOnlyList<DestinationProbeReportDto> Collect()
     {
@@ -32,6 +34,10 @@ public sealed class TaraYarpDestinationHealthCollector(
                 if (circuitRegistry.IsOpen(destination.DestinationId))
                 {
                     status = DestinationRuntimeStatuses.CircuitOpen;
+                }
+                else if (outlierRegistry.IsEjected(destination.DestinationId))
+                {
+                    status = DestinationRuntimeStatuses.OutlierEjected;
                 }
 
                 results.Add(new DestinationProbeReportDto(cluster.ClusterId, destination.DestinationId, status));

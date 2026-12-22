@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using TARA.Health.OutlierDetection;
 using Yarp.ReverseProxy;
 using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Health;
@@ -8,12 +10,15 @@ namespace TARA.Health.CircuitBreaker;
 public sealed class TaraCircuitBreakerOutcomeMiddleware(
     RequestDelegate next,
     TaraDestinationCircuitRegistry registry,
+    TaraDestinationOutlierRegistry outlierRegistry,
     IProxyStateLookup stateLookup,
     IClusterDestinationsUpdater destinationsUpdater)
 {
     public async Task InvokeAsync(HttpContext context)
     {
+        var stopwatch = Stopwatch.StartNew();
         await next(context);
+        stopwatch.Stop();
 
         var proxyFeature = context.Features.Get<IReverseProxyFeature>();
         var destination = proxyFeature?.ProxiedDestination ?? ResolveSingleDestination(proxyFeature);
@@ -25,6 +30,14 @@ public sealed class TaraCircuitBreakerOutcomeMiddleware(
         var destinationId = destination.DestinationId;
         var error = context.Features.Get<IForwarderErrorFeature>()?.Error ?? ForwarderError.None;
         var statusCode = context.Response.StatusCode;
+
+        var success = error == ForwarderError.None && statusCode > 0 && statusCode < 500;
+        var wasOutlierEjected = outlierRegistry.IsEjected(destinationId);
+        if (outlierRegistry.RecordOutcome(destinationId, success, stopwatch.ElapsedMilliseconds)
+            || (wasOutlierEjected && !outlierRegistry.IsEjected(destinationId)))
+        {
+            RefreshDestinations(destinationId);
+        }
 
         if (error != ForwarderError.None || statusCode >= 500)
         {

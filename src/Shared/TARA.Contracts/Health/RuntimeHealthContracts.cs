@@ -17,6 +17,8 @@ public static class DestinationRuntimeStatuses
     public const string Draining = "Draining";
     /// <summary>Application circuit breaker is open; destination is excluded from load balancing.</summary>
     public const string CircuitOpen = "CircuitOpen";
+    /// <summary>Outlier detection ejected destination from load balancing (error rate / latency).</summary>
+    public const string OutlierEjected = "OutlierEjected";
 }
 
 public sealed record DestinationHealthItemDto(

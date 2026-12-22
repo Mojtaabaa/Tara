@@ -12,10 +12,11 @@
 | P2 smoke | Done | `scripts/Run-P2ResilienceSmoke.ps1`; pilot gate `-IncludeP2Smoke` |
 | Health aggregate | Done (MVP) | Env status merges node sync + destination probe inventory |
 | Site update package | Done | `Build-TaraSiteUpdatePackage.ps1` + `Update-TaraSite.ps1` |
+| Outlier detection | Done (MVP) | Rolling error-rate / latency window → ejection + `OutlierEjected` health |
 
 ## Next backlog candidates
 
-- Outlier detection (latency / 5xx rate)
+- Outlier detection — tune thresholds / smoke in pilot gate
 - ~~Report circuit-open state in health API (proxy → heartbeat)~~ Done — `CircuitOpen` destination status
 - P2-01 VIP/L4 lab and TC-P2-01
 - mTLS for node role (OpenAPI `NodeMTLS`)

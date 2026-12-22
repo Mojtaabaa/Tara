@@ -141,3 +141,63 @@ function Backup-TaraSandbox {
     Copy-Item -Path $SandboxRoot -Destination $target -Recurse -Force
     return $target
 }
+
+function Test-TaraIisUrlRewriteModule {
+    Import-Module WebAdministration -ErrorAction Stop
+    $module = Get-WebGlobalModule -Name 'RewriteModule' -ErrorAction SilentlyContinue
+    if (-not $module) {
+        Write-Warning @"
+IIS URL Rewrite Module is not installed. Console API proxy (/api -> Management API) will not work until you install:
+  https://www.iis.net/downloads/microsoft/url-rewrite
+Then re-run Install-TaraIisConsole.ps1 or recycle the site.
+"@
+        return $false
+    }
+
+    return $true
+}
+
+function Set-TaraConsoleIisWebConfig {
+    param(
+        [Parameter(Mandatory)]
+        [string] $ConsolePath,
+        [string] $ManagementApiBaseUri = 'http://127.0.0.1:5116'
+    )
+
+    if (-not (Test-Path -LiteralPath $ConsolePath)) {
+        throw "Console path not found: '$ConsolePath'."
+    }
+
+    $base = $ManagementApiBaseUri.TrimEnd('/')
+    $configPath = Join-Path $ConsolePath 'web.config'
+    $xml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="TARA.Management.API" stopProcessing="true">
+          <match url="^api/(.*)" />
+          <action type="Rewrite" url="$base/api/{R:1}" />
+        </rule>
+        <rule name="TARA.Console SPA" stopProcessing="true">
+          <match url=".*" />
+          <conditions logicalGrouping="MatchAll">
+            <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+            <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
+          </conditions>
+          <action type="Rewrite" url="/index.html" />
+        </rule>
+      </rules>
+    </rewrite>
+    <httpProtocol>
+      <customHeaders>
+        <remove name="X-Powered-By" />
+      </customHeaders>
+    </httpProtocol>
+  </system.webServer>
+</configuration>
+"@
+    Set-Content -LiteralPath $configPath -Value $xml -Encoding UTF8
+    Write-Host "[OK] web.config -> $configPath (API rewrite to $base)"
+}

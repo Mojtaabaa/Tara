@@ -276,6 +276,7 @@ public sealed class ProxyNodeSyncService(
             DestinationRuntimeStatuses.Healthy => DestinationRuntimeStatuses.Healthy,
             DestinationRuntimeStatuses.Unhealthy => DestinationRuntimeStatuses.Unhealthy,
             DestinationRuntimeStatuses.CircuitOpen => DestinationRuntimeStatuses.CircuitOpen,
+            DestinationRuntimeStatuses.OutlierEjected => DestinationRuntimeStatuses.OutlierEjected,
             DestinationRuntimeStatuses.Unknown => DestinationRuntimeStatuses.Unknown,
             _ => DestinationRuntimeStatuses.Unknown,
         };

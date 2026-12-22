@@ -25,7 +25,8 @@ param(
     [string] $CertificateStore = 'My',
     [switch] $UseSni,
     [bool] $HttpEnabled = $true,
-    [string] $PackageRoot
+    [string] $PackageRoot,
+    [string] $ManagementApiBaseUri = 'http://127.0.0.1:5116'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -225,6 +226,9 @@ if ($EnableHttps) {
     Set-TaraHttpsCertificate -Name $SiteName -Port $HttpsPort -HostHeader $HostName `
         -Thumbprint $SslThumbprint -StoreName $CertificateStore -Sni $UseSni
 }
+
+Test-TaraIisUrlRewriteModule | Out-Null
+Set-TaraConsoleIisWebConfig -ConsolePath $consolePath -ManagementApiBaseUri $ManagementApiBaseUri
 
 $hostLabel = if ([string]::IsNullOrWhiteSpace($HostName)) { '*' } else { $HostName.Trim() }
 $urls = @()

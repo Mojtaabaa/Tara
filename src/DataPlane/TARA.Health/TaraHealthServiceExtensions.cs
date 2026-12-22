@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TARA.Health.CircuitBreaker;
+using TARA.Health.OutlierDetection;
 using TARA.Health.ProbeReporting;
 using TARA.Health.Resilience;
 using TARA.Contracts.Nodes;
@@ -16,6 +17,7 @@ public static class TaraHealthServiceExtensions
     public static IReverseProxyBuilder AddTaraHealthPolicies(this IReverseProxyBuilder builder)
     {
         builder.Services.AddSingleton<TaraDestinationCircuitRegistry>();
+        builder.Services.AddSingleton<TaraDestinationOutlierRegistry>();
         builder.Services.AddSingleton<IAvailableDestinationsPolicy, TaraHealthyOnlyDestinationsPolicy>();
         builder.Services.AddSingleton<TaraYarpDestinationHealthCollector>();
         builder.Services.RemoveAll<INodeDestinationProbeProvider>();
@@ -28,6 +30,7 @@ public static class TaraHealthServiceExtensions
         IConfiguration configuration)
     {
         services.Configure<TaraCircuitBreakerOptions>(configuration.GetSection(TaraCircuitBreakerOptions.SectionName));
+        services.Configure<TaraOutlierDetectionOptions>(configuration.GetSection(TaraOutlierDetectionOptions.SectionName));
         services.Configure<TaraSafeRetryOptions>(configuration.GetSection(TaraSafeRetryOptions.SectionName));
         return services;
     }

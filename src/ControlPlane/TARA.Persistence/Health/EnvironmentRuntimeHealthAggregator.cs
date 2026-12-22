@@ -38,7 +38,9 @@ public static class EnvironmentRuntimeHealthAggregator
         }
 
         var unhealthyCount = routable.Count(d =>
-            d.Status is DestinationRuntimeStatuses.Unhealthy or DestinationRuntimeStatuses.CircuitOpen);
+            d.Status is DestinationRuntimeStatuses.Unhealthy
+                or DestinationRuntimeStatuses.CircuitOpen
+                or DestinationRuntimeStatuses.OutlierEjected);
         if (unhealthyCount == routable.Count)
         {
             return RuntimeHealthStatuses.Unhealthy;

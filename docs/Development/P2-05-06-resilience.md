@@ -18,6 +18,21 @@ Implementation:
 
 Acceptance (lab): point a cluster at a failing mock; after threshold, traffic avoids that destination; after cooldown + successful probe/request, destination is eligible again.
 
+## Outlier detection (proxy)
+
+Rolling per-destination window of outcomes (5xx / forwarder errors and optional average latency) can **eject** a destination from load balancing for a cooldown when error rate or latency exceeds configured limits (in addition to circuit breaker and YARP health).
+
+| Setting | Default | Section |
+|---------|---------|---------|
+| `Enabled` | `true` | `Tara:OutlierDetection` |
+| `WindowSize` | `10` | recent samples |
+| `MinRequestCount` | `5` | minimum samples before ejection |
+| `ErrorRateThreshold` | `0.5` | fraction of failures in window |
+| `MaxAverageLatencyMs` | `0` | disabled; set &gt; 0 to eject on slow average |
+| `EjectionSeconds` | `30` | exclusion duration |
+
+Implementation: `TaraDestinationOutlierRegistry`, recorded in `TaraCircuitBreakerOutcomeMiddleware`; `TaraHealthyOnly` skips ejected destinations; heartbeat reports **`OutlierEjected`** in runtime health.
+
 ## P2-06 — Safe upstream retry
 
 | Setting | Default | Section |

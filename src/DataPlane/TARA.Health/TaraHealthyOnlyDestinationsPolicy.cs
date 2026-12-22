@@ -1,4 +1,5 @@
 using TARA.Health.CircuitBreaker;
+using TARA.Health.OutlierDetection;
 using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Health;
 using Yarp.ReverseProxy.Model;
@@ -9,7 +10,9 @@ namespace TARA.Health;
 /// Excludes <see cref="DestinationHealth.Unhealthy"/> and <see cref="DestinationHealth.Unknown"/>
 /// when active health checks are enabled on the cluster (SRS P1-06).
 /// </summary>
-public sealed class TaraHealthyOnlyDestinationsPolicy(TaraDestinationCircuitRegistry circuits)
+public sealed class TaraHealthyOnlyDestinationsPolicy(
+    TaraDestinationCircuitRegistry circuits,
+    TaraDestinationOutlierRegistry outliers)
     : IAvailableDestinationsPolicy
 {
     public string Name => "TaraHealthyOnly";
@@ -30,6 +33,11 @@ public sealed class TaraHealthyOnlyDestinationsPolicy(TaraDestinationCircuitRegi
             }
 
             if (circuits.IsOpen(destination.DestinationId))
+            {
+                continue;
+            }
+
+            if (outliers.IsEjected(destination.DestinationId))
             {
                 continue;
             }
