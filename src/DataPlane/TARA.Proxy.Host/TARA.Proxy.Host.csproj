@@ -12,6 +12,7 @@
     <ProjectReference Include="..\TARA.Health\TARA.Health.csproj" />
     <ProjectReference Include="..\TARA.Runtime.Configuration\TARA.Runtime.Configuration.csproj" />
     <ProjectReference Include="..\TARA.Node.Agent\TARA.Node.Agent.csproj" />
+    <ProjectReference Include="..\TARA.Gateway\TARA.Gateway.csproj" />
     <ProjectReference Include="..\..\Observability\TARA.Telemetry\TARA.Telemetry.csproj" />
     <ProjectReference Include="..\..\Shared\TARA.Common\TARA.Common.csproj" />
   </ItemGroup>

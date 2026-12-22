@@ -5,6 +5,7 @@
     <Project Path="src/DataPlane/TARA.Balancing/TARA.Balancing.csproj" />
     <Project Path="src/DataPlane/TARA.Runtime.Configuration/TARA.Runtime.Configuration.csproj" />
     <Project Path="src/DataPlane/TARA.Node.Agent/TARA.Node.Agent.csproj" />
+    <Project Path="src/DataPlane/TARA.Gateway/TARA.Gateway.csproj" />
   </Folder>
   <Folder Name="/src/ControlPlane/">
     <Project Path="src/ControlPlane/TARA.Domain/TARA.Domain.csproj" />

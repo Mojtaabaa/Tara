@@ -203,6 +203,50 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("EnvironmentStates", "config");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.GatewayApiKeyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ApiKeys", "gateway");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>
                 {
                     b.Property<Guid>("NodeId")
@@ -254,6 +298,37 @@ namespace TARA.Persistence.Migrations
                     b.HasIndex("ClusterId", "DestinationId");
 
                     b.ToTable("NodeDestinationHealth", "ops");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.OutboxRecord", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("NextAttemptUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("SentUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("NextAttemptUtc");
+
+                    b.ToTable("Outbox", "integrations");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
@@ -327,6 +402,98 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("Routes", "config");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.SecurityPolicyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PolicyJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RouteId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "RouteId")
+                        .IsUnique()
+                        .HasFilter("[RouteId] IS NOT NULL");
+
+                    b.ToTable("SecurityPolicies", "gateway");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.TenantRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExternalKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "ExternalKey")
+                        .IsUnique();
+
+                    b.ToTable("Tenants", "gateway");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.TrafficPolicyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PolicyJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RouteId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("TrafficPolicies", "gateway");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.ClusterRecord", b =>
                 {
                     b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
@@ -371,6 +538,24 @@ namespace TARA.Persistence.Migrations
                     b.Navigation("Environment");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.GatewayApiKeyRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TARA.Persistence.Entities.TenantRecord", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Environment");
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.NodeConfigurationStateRecord", b =>
                 {
                     b.HasOne("TARA.Persistence.Entities.ProxyNodeRecord", "Node")
@@ -413,6 +598,46 @@ namespace TARA.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.SecurityPolicyRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.TenantRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.TrafficPolicyRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TARA.Persistence.Entities.TenantRecord", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Environment");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.ClusterRecord", b =>

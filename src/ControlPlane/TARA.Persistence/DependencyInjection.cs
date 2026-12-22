@@ -5,6 +5,7 @@ using TARA.Application.Abstractions;
 using TARA.Persistence.Health;
 using TARA.Persistence.Nodes;
 using TARA.Persistence.Snapshots;
+using TARA.Persistence.Gateway;
 using TARA.Persistence.Stores;
 
 namespace TARA.Persistence;
@@ -31,7 +32,10 @@ public static class DependencyInjection
         services.AddScoped<ProxyNodeSyncService>();
         services.AddScoped<EnvironmentRuntimeHealthService>();
         services.AddScoped<SnapshotPublishService>();
+        services.AddScoped<GatewaySnapshotCompiler>();
+        services.AddScoped<GatewayAdminService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<IOutboxWriter, OutboxWriter>();
 
         return services;
     }

@@ -9,7 +9,10 @@ using TARA.Persistence.Entities;
 
 namespace TARA.Persistence.Snapshots;
 
-public sealed class SnapshotPublishService(IClusterStore clusterStore, TaraDbContext db)
+public sealed class SnapshotPublishService(
+    IClusterStore clusterStore,
+    TaraDbContext db,
+    GatewaySnapshotCompiler gatewayCompiler)
 {
     public async Task<PublishedSnapshot> PublishDevelopmentSnapshotAsync(
         Guid environmentId,
@@ -75,6 +78,8 @@ public sealed class SnapshotPublishService(IClusterStore clusterStore, TaraDbCon
         await transaction.CommitAsync(cancellationToken);
 
         await LkgSnapshotWriter.WriteAsync(nextVersion, reverseProxyElement, sha256, cancellationToken);
+        var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
+        await GatewayLkgWriter.WriteAsync(gateway, cancellationToken);
 
         return new PublishedSnapshot(nextVersion, sha256, LkgPaths.GetLkgDirectory());
     }
@@ -107,6 +112,8 @@ public sealed class SnapshotPublishService(IClusterStore clusterStore, TaraDbCon
             reverseProxyElement,
             version.Sha256,
             cancellationToken);
+        var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
+        await GatewayLkgWriter.WriteAsync(gateway, cancellationToken);
 
         return new PublishedSnapshot(version.VersionNumber, version.Sha256, LkgPaths.GetLkgDirectory());
     }

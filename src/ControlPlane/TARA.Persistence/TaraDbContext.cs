@@ -15,6 +15,11 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<ProxyNodeRecord> ProxyNodes => Set<ProxyNodeRecord>();
     public DbSet<NodeConfigurationStateRecord> NodeConfigurationStates => Set<NodeConfigurationStateRecord>();
     public DbSet<NodeDestinationHealthRecord> NodeDestinationHealthRecords => Set<NodeDestinationHealthRecord>();
+    public DbSet<TenantRecord> Tenants => Set<TenantRecord>();
+    public DbSet<SecurityPolicyRecord> SecurityPolicies => Set<SecurityPolicyRecord>();
+    public DbSet<TrafficPolicyRecord> TrafficPolicies => Set<TrafficPolicyRecord>();
+    public DbSet<GatewayApiKeyRecord> GatewayApiKeys => Set<GatewayApiKeyRecord>();
+    public DbSet<OutboxRecord> Outbox => Set<OutboxRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -143,6 +148,76 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
                 .WithMany()
                 .HasForeignKey(x => x.NodeId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TenantRecord>(b =>
+        {
+            b.ToTable("Tenants", "gateway");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.ExternalKey).HasMaxLength(128).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.ExternalKey }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SecurityPolicyRecord>(b =>
+        {
+            b.ToTable("SecurityPolicies", "gateway");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.RouteId).HasMaxLength(64);
+            b.Property(x => x.PolicyJson).IsRequired();
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.RouteId }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TrafficPolicyRecord>(b =>
+        {
+            b.ToTable("TrafficPolicies", "gateway");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.RouteId).HasMaxLength(64);
+            b.Property(x => x.PolicyJson).IsRequired();
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(x => x.Tenant)
+                .WithMany()
+                .HasForeignKey(x => x.TenantId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<GatewayApiKeyRecord>(b =>
+        {
+            b.ToTable("ApiKeys", "gateway");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.KeyHash).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Prefix).HasMaxLength(12).IsRequired();
+            b.Property(x => x.Label).HasMaxLength(64);
+            b.HasIndex(x => x.KeyHash).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(x => x.Tenant)
+                .WithMany()
+                .HasForeignKey(x => x.TenantId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<OutboxRecord>(b =>
+        {
+            b.ToTable("Outbox", "integrations");
+            b.HasKey(x => x.EventId);
+            b.Property(x => x.EventType).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Payload).IsRequired();
+            b.HasIndex(x => x.NextAttemptUtc);
         });
     }
 }

@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\Shared\TARA.Contracts\TARA.Contracts.csproj" />
     <ProjectReference Include="..\..\src\DataPlane\TARA.Balancing\TARA.Balancing.csproj" />
     <ProjectReference Include="..\..\src\DataPlane\TARA.Health\TARA.Health.csproj" />
+    <ProjectReference Include="..\..\src\DataPlane\TARA.Gateway\TARA.Gateway.csproj" />
     <ProjectReference Include="..\..\src\ControlPlane\TARA.Management.API\TARA.Management.API.csproj" />
   </ItemGroup>
 

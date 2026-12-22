@@ -6,6 +6,7 @@ using TARA.Health.CircuitBreaker;
 using TARA.Health.OutlierDetection;
 using TARA.Runtime.Configuration;
 using TARA.Node.Agent;
+using TARA.Gateway;
 using TARA.Telemetry;
 
 Log.Logger = new LoggerConfiguration()
@@ -35,6 +36,7 @@ var reverseProxyBuilder = builder.Services
     .AddTaraUpstreamForwardedHeaders()
     .AddTaraProxyConfiguration(builder.Environment);
 builder.Services.AddTaraRequestLimits(builder.Configuration, reverseProxyBuilder);
+builder.Services.AddTaraGateway(builder.Configuration);
 
 builder.Services.Configure<HostOptions>(options =>
     options.ShutdownTimeout = TimeSpan.FromSeconds(30));
@@ -67,7 +69,9 @@ if (app.Environment.IsDevelopment())
         Results.Json(new { destinationId, ejected = registry.IsEjected(destinationId) }));
 }
 
-app.MapReverseProxy(proxy => proxy.UseTaraProxyResilience())
+app.MapReverseProxy(proxy => proxy
+        .UseTaraGateway()
+        .UseTaraProxyResilience())
     .WithRequestTimeout("TaraDefault");
 
 app.Run();

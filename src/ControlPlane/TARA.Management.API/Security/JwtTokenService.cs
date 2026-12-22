@@ -74,4 +74,29 @@ public sealed class JwtTokenService(IConfiguration configuration)
         var expiresIn = (int)Math.Max(1, (expires - DateTime.UtcNow).TotalSeconds);
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresIn);
     }
+
+    public (string Token, int ExpiresInSeconds) CreateGatewayToken(string tenantExternalKey)
+    {
+        var section = configuration.GetSection("Tara:Jwt");
+        var signingKey = section["SigningKey"]
+            ?? throw new InvalidOperationException("Tara:Jwt:SigningKey is not configured.");
+        var issuer = configuration["Tara:Gateway:Jwt:Issuer"] ?? section["Issuer"] ?? "TARA";
+        var audience = configuration["Tara:Gateway:Jwt:Audience"] ?? "TARA.Gateway";
+        var expiresMinutes = section.GetValue("GatewayExpiresMinutes", 60);
+
+        var claims = new List<Claim>
+        {
+            new(TaraClaimTypes.TenantExternalKey, tenantExternalKey),
+            new(JwtRegisteredClaimNames.Sub, tenantExternalKey),
+        };
+
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
+            SecurityAlgorithms.HmacSha256);
+
+        var expires = DateTime.UtcNow.AddMinutes(expiresMinutes);
+        var token = new JwtSecurityToken(issuer, audience, claims, expires: expires, signingCredentials: credentials);
+        var expiresIn = (int)Math.Max(1, (expires - DateTime.UtcNow).TotalSeconds);
+        return (new JwtSecurityTokenHandler().WriteToken(token), expiresIn);
+    }
 }
