@@ -109,7 +109,7 @@ namespace TARA.Persistence.Migrations
                         principalSchema: "gateway",
                         principalTable: "Tenants",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -140,7 +140,7 @@ namespace TARA.Persistence.Migrations
                         principalSchema: "gateway",
                         principalTable: "Tenants",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateIndex(

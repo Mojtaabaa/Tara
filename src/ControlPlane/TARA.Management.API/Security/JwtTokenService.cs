@@ -75,7 +75,7 @@ public sealed class JwtTokenService(IConfiguration configuration)
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresIn);
     }
 
-    public (string Token, int ExpiresInSeconds) CreateGatewayToken(string tenantExternalKey)
+    public (string Token, int ExpiresInSeconds, string JwtId) CreateGatewayToken(string tenantExternalKey)
     {
         var section = configuration.GetSection("Tara:Jwt");
         var signingKey = section["SigningKey"]
@@ -84,10 +84,12 @@ public sealed class JwtTokenService(IConfiguration configuration)
         var audience = configuration["Tara:Gateway:Jwt:Audience"] ?? "TARA.Gateway";
         var expiresMinutes = section.GetValue("GatewayExpiresMinutes", 60);
 
+        var jti = Guid.NewGuid().ToString("D");
         var claims = new List<Claim>
         {
             new(TaraClaimTypes.TenantExternalKey, tenantExternalKey),
             new(JwtRegisteredClaimNames.Sub, tenantExternalKey),
+            new(JwtRegisteredClaimNames.Jti, jti),
         };
 
         var credentials = new SigningCredentials(
@@ -97,6 +99,6 @@ public sealed class JwtTokenService(IConfiguration configuration)
         var expires = DateTime.UtcNow.AddMinutes(expiresMinutes);
         var token = new JwtSecurityToken(issuer, audience, claims, expires: expires, signingCredentials: credentials);
         var expiresIn = (int)Math.Max(1, (expires - DateTime.UtcNow).TotalSeconds);
-        return (new JwtSecurityTokenHandler().WriteToken(token), expiresIn);
+        return (new JwtSecurityTokenHandler().WriteToken(token), expiresIn, jti);
     }
 }

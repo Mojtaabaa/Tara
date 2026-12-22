@@ -98,6 +98,17 @@ public static class TaraTelemetryExtensions
                         correlationId);
                 }
 
+                var activity = Activity.Current;
+                if (activity is not null)
+                {
+                    var traceparent = activity.Id;
+                    if (!string.IsNullOrWhiteSpace(traceparent))
+                    {
+                        context.ProxyRequest.Headers.Remove("traceparent");
+                        context.ProxyRequest.Headers.TryAddWithoutValidation("traceparent", traceparent);
+                    }
+                }
+
                 return ValueTask.CompletedTask;
             });
         });

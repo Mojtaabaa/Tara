@@ -110,6 +110,43 @@ public sealed class GatewayPoliciesController(GatewayAdminService gateway) : Con
         }
     }
 
+    [HttpGet("revoked-jwts")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    public async Task<ActionResult<IReadOnlyList<GatewayJwtRevocationDto>>> ListRevokedJwtsAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await gateway.ListRevokedJwtsAsync(environmentId, cancellationToken));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFoundProblem(ex.Message);
+        }
+    }
+
+    [HttpPost("revoked-jwts")]
+    [Authorize(Policy = TaraPolicies.Admin)]
+    public async Task<ActionResult<GatewayJwtRevocationDto>> RevokeJwtAsync(
+        Guid environmentId,
+        [FromBody] RevokeGatewayJwtRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await gateway.RevokeJwtAsync(environmentId, request, cancellationToken));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFoundProblem(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { title = ex.Message });
+        }
+    }
+
     [HttpDelete("api-keys/{keyId:guid}")]
     [Authorize(Policy = TaraPolicies.Admin)]
     public async Task<IActionResult> RevokeKeyAsync(Guid environmentId, Guid keyId, CancellationToken cancellationToken)

@@ -24,4 +24,9 @@ export default [
     to: { name: 'nodes' },
     icon: { icon: 'ri-radar-line' },
   },
+  {
+    title: 'Gateway',
+    to: { name: 'gateway' },
+    icon: { icon: 'ri-shield-keyhole-line' },
+  },
 ]

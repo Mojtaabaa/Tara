@@ -51,6 +51,11 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
             routeNode["Traffic"] = trafficNode;
         }
 
+        var revokedJwts = await db.RevokedJwts.AsNoTracking()
+            .Where(j => j.EnvironmentId == environmentId)
+            .Select(j => j.JwtId)
+            .ToListAsync(cancellationToken);
+
         var keyArray = new JsonArray();
         foreach (var key in keys.OrderBy(k => k.Prefix))
         {
@@ -73,6 +78,7 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
                 ["Issuer"] = configuration["Tara:Gateway:Jwt:Issuer"] ?? configuration["Tara:Jwt:Issuer"] ?? "TARA",
                 ["Audience"] = configuration["Tara:Gateway:Jwt:Audience"] ?? "TARA.Gateway",
             },
+            ["RevokedJwtIds"] = JsonSerializer.SerializeToNode(revokedJwts),
         };
     }
 

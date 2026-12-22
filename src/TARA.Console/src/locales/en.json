@@ -4,6 +4,7 @@
   "Routes": "Routes",
   "Configuration": "Configuration",
   "Nodes": "Proxy nodes",
+  "Gateway": "Gateway",
   "login": {
     "title": "Sign in to TARA Console",
     "subtitle": "Manage routing clusters and published configuration",
@@ -70,6 +71,34 @@
     "none": "Not published yet",
     "export": "Export JSON",
     "import": "Import JSON"
+  },
+  "gateway": {
+    "title": "API gateway",
+    "subtitle": "Tenants, security, rate limits, API keys (publish to apply on proxy)",
+    "refresh": "Refresh",
+    "publish": "Publish snapshot",
+    "tabs": {
+      "tenants": "Tenants",
+      "security": "Security",
+      "traffic": "Rate limits",
+      "apiKeys": "API keys",
+      "jwt": "JWT revoke"
+    },
+    "tenantKey": "External key",
+    "addTenant": "Add tenant",
+    "enabled": "Enabled",
+    "routeId": "Route ID",
+    "requireAuth": "Require authentication",
+    "allowApiKey": "API key",
+    "allowJwt": "JWT",
+    "savePolicy": "Save policy",
+    "rpm": "Requests / minute",
+    "createApiKey": "Create API key",
+    "apiKeyOnce": "Copy this key now",
+    "revoke": "Revoke",
+    "revoked": "Revoked",
+    "jwtId": "JWT ID (jti)",
+    "revokeJwt": "Revoke JWT"
   },
   "role": {
     "admin": "Admin",

@@ -9,6 +9,18 @@ public static class TaraGatewayExtensions
     public static IServiceCollection AddTaraGateway(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<TaraGatewayOptions>(configuration.GetSection(TaraGatewayOptions.SectionName));
+        services.Configure<TaraGatewayRateLimitOptions>(configuration.GetSection(TaraGatewayRateLimitOptions.SectionName));
+
+        var rateLimit = configuration.GetSection(TaraGatewayRateLimitOptions.SectionName).Get<TaraGatewayRateLimitOptions>()
+            ?? new TaraGatewayRateLimitOptions();
+        if (rateLimit.UseRedis)
+        {
+            services.AddSingleton<IGatewayRateLimiter, RedisGatewayRateLimiter>();
+        }
+        else
+        {
+            services.AddSingleton<IGatewayRateLimiter, InMemoryGatewayRateLimiter>();
+        }
         services.PostConfigure<TaraGatewayOptions>(o =>
         {
             if (o.AllowedOrigins.Length == 0)

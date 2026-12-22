@@ -20,6 +20,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<TrafficPolicyRecord> TrafficPolicies => Set<TrafficPolicyRecord>();
     public DbSet<GatewayApiKeyRecord> GatewayApiKeys => Set<GatewayApiKeyRecord>();
     public DbSet<OutboxRecord> Outbox => Set<OutboxRecord>();
+    public DbSet<RevokedJwtRecord> RevokedJwts => Set<RevokedJwtRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -190,7 +191,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasOne(x => x.Tenant)
                 .WithMany()
                 .HasForeignKey(x => x.TenantId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<GatewayApiKeyRecord>(b =>
@@ -208,7 +209,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasOne(x => x.Tenant)
                 .WithMany()
                 .HasForeignKey(x => x.TenantId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<OutboxRecord>(b =>
@@ -218,6 +219,19 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.EventType).HasMaxLength(64).IsRequired();
             b.Property(x => x.Payload).IsRequired();
             b.HasIndex(x => x.NextAttemptUtc);
+        });
+
+        modelBuilder.Entity<RevokedJwtRecord>(b =>
+        {
+            b.ToTable("RevokedJwts", "gateway");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.JwtId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.TenantExternalKey).HasMaxLength(128);
+            b.HasIndex(x => new { x.EnvironmentId, x.JwtId }).IsUnique();
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

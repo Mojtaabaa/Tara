@@ -375,6 +375,35 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("ProxyNodes", "ops");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.RevokedJwtRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("JwtId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("RevokedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TenantExternalKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "JwtId")
+                        .IsUnique();
+
+                    b.ToTable("RevokedJwts", "gateway");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.RouteRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -549,7 +578,7 @@ namespace TARA.Persistence.Migrations
                     b.HasOne("TARA.Persistence.Entities.TenantRecord", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Environment");
 
@@ -579,6 +608,17 @@ namespace TARA.Persistence.Migrations
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.ProxyNodeRecord", b =>
+                {
+                    b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
+                        .WithMany()
+                        .HasForeignKey("EnvironmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.RevokedJwtRecord", b =>
                 {
                     b.HasOne("TARA.Persistence.Entities.EnvironmentRecord", "Environment")
                         .WithMany()
@@ -633,7 +673,7 @@ namespace TARA.Persistence.Migrations
                     b.HasOne("TARA.Persistence.Entities.TenantRecord", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Environment");
 

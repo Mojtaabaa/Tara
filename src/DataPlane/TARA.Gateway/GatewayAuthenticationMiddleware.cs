@@ -108,7 +108,14 @@ public sealed class GatewayAuthenticationMiddleware(
 
         try
         {
-            var principal = new JwtSecurityTokenHandler().ValidateToken(token, parameters, out _);
+            var principal = new JwtSecurityTokenHandler().ValidateToken(token, parameters, out var validated);
+            if (validated is JwtSecurityToken jwt &&
+                !string.IsNullOrEmpty(jwt.Id) &&
+                policies.Current.RevokedJwtIds.Contains(jwt.Id))
+            {
+                return false;
+            }
+
             tenantKey = principal.FindFirstValue(TaraClaimTypes.TenantExternalKey);
             context.User = principal;
             return true;
@@ -119,7 +126,7 @@ public sealed class GatewayAuthenticationMiddleware(
         }
     }
 
-    private static string? InferRouteIdFromPath(PathString path)
+    internal static string? InferRouteIdFromPath(PathString path)
     {
         var value = path.Value;
         if (string.IsNullOrEmpty(value))

@@ -552,7 +552,7 @@ namespace TARA.Persistence.Migrations
                     b.HasOne("TARA.Persistence.Entities.TenantRecord", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Environment");
 
@@ -636,7 +636,7 @@ namespace TARA.Persistence.Migrations
                     b.HasOne("TARA.Persistence.Entities.TenantRecord", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Environment");
 

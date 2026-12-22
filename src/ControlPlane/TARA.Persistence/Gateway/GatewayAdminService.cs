@@ -201,6 +201,51 @@ public sealed class GatewayAdminService(TaraDbContext db, IConfiguration configu
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<GatewayJwtRevocationDto>> ListRevokedJwtsAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken)
+    {
+        await EnsureEnvironmentAsync(environmentId, cancellationToken);
+        return await db.RevokedJwts.AsNoTracking()
+            .Where(j => j.EnvironmentId == environmentId)
+            .OrderByDescending(j => j.RevokedUtc)
+            .Select(j => new GatewayJwtRevocationDto(j.Id, j.JwtId, j.TenantExternalKey, j.RevokedUtc))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<GatewayJwtRevocationDto> RevokeJwtAsync(
+        Guid environmentId,
+        RevokeGatewayJwtRequest request,
+        CancellationToken cancellationToken)
+    {
+        await EnsureEnvironmentAsync(environmentId, cancellationToken);
+        var jwtId = request.JwtId?.Trim();
+        if (string.IsNullOrWhiteSpace(jwtId))
+        {
+            throw new ArgumentException("JwtId is required.");
+        }
+
+        var existing = await db.RevokedJwts.FirstOrDefaultAsync(
+            j => j.EnvironmentId == environmentId && j.JwtId == jwtId,
+            cancellationToken);
+        if (existing is not null)
+        {
+            return new GatewayJwtRevocationDto(existing.Id, existing.JwtId, existing.TenantExternalKey, existing.RevokedUtc);
+        }
+
+        var entity = new RevokedJwtRecord
+        {
+            Id = Guid.NewGuid(),
+            EnvironmentId = environmentId,
+            JwtId = jwtId,
+            TenantExternalKey = request.TenantExternalKey?.Trim(),
+            RevokedUtc = DateTime.UtcNow,
+        };
+        db.RevokedJwts.Add(entity);
+        await db.SaveChangesAsync(cancellationToken);
+        return new GatewayJwtRevocationDto(entity.Id, entity.JwtId, entity.TenantExternalKey, entity.RevokedUtc);
+    }
+
     private static string? NormalizeRouteId(string? routeId) =>
         string.IsNullOrWhiteSpace(routeId) ? null : routeId.Trim();
 

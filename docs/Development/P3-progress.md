@@ -1,45 +1,52 @@
 # Phase 3 — progress
 
-## Started (MVP foundation)
-
 | ID | Status | Notes |
 |----|--------|--------|
-| P3-01 | In progress (MVP) | `TARA.Gateway` — API key + JWT + IP CIDR on YARP routes; revoke via DB + publish `gateway.json` |
-| P3-03 | In progress (MVP) | In-memory per-route/IP/tenant minute limiter; 429 + `Retry-After` |
-| P3-05 | In progress (MVP) | CORS + security headers on proxy pipeline |
-| P3-07 | In progress (MVP) | `integrations.Outbox` + dispatcher host (logging broker stub; no proxy impact) |
-| P3-09 | In progress (MVP) | Tenants + gateway policy Admin API; Console UI backlog |
+| P3-01 | MVP+ | API key + JWT (jti) + IP CIDR; revoke keys + **RevokedJwts** → `gateway.json` |
+| P3-03 | MVP+ | In-memory limiter; **Redis** optional (`Tara:Gateway:RateLimit`) fail-closed |
+| P3-05 | MVP+ | CORS + security headers; **traceparent** forwarded upstream |
+| P3-07 | MVP | Outbox + logging dispatcher |
+| P3-09 | MVP+ | Admin APIs + **Console** `gateway.vue` (tenants, security, traffic, keys, jwt) |
+| P3-04 | Partial | Redis client in proxy; queue/quota policies backlog |
 
-## Schema
+## Console
 
-Migration `P3_GatewayFoundation`: `gateway.Tenants`, `SecurityPolicies`, `TrafficPolicies`, `ApiKeys`; `integrations.Outbox`.
+Navigation → **Gateway** (`/gateway`). Admin: edit policies, API keys, JWT revoke, **Publish snapshot**.
 
-## Publish
+## Redis rate limit (P3-04)
 
-`SnapshotPublishService` writes `sandbox/.../lkg/gateway.json` via `GatewayLkgWriter`.
+```json
+"Tara": {
+  "Gateway": {
+    "RateLimit": {
+      "UseRedis": true,
+      "RedisConnectionString": "localhost:6379",
+      "FailClosedOnRedisError": true
+    }
+  }
+}
+```
 
-## APIs (Admin)
+## JWT revoke
 
-- `GET/POST/PATCH .../gateway/tenants`
-- `GET/PUT .../gateway/security-policies`, `traffic-policies`
-- `POST/DELETE .../gateway/api-keys` (plain key once; revoke clears from next publish)
+- `POST .../gateway/revoked-jwts` with `{ "jwtId": "<jti>" }`
+- Dev token: `POST /api/v1/auth/gateway-dev-token` (Development only)
+- After revoke, **publish** so proxy loads `RevokedJwtIds`
+
+## Migrations
+
+- `P3_GatewayFoundation` — tenant FKs on `ApiKeys` / `TrafficPolicies` use **NoAction** (SQL Server cascade path limit)
+- `P3_RevokedJwt`
+- `dotnet ef database update` on Management API DB after deploy
 
 ## Smoke
 
 ```powershell
 .\scripts\Run-P3GatewaySmoke.ps1
+.\scripts\Run-P3GatewayJwtSmoke.ps1
+.\scripts\Run-P1PilotGate.ps1 -IncludeP3GatewaySmoke -IncludeP3GatewayJwtSmoke
 ```
 
-## Backlog (SRS remainder)
+## Backlog
 
-| ID | Remaining |
-|----|-----------|
-| P3-02 | OAuth/OIDC |
-| P3-04 | Redis distributed limits |
-| P3-06 | Service discovery agent |
-| P3-08 | MIRA integration |
-| P3-10 | Least latency EWMA |
-| P3-09 | Console gateway panel + tenant server filters on all list APIs |
-| P3-01 | Full JWT revoke list; production secret refs |
-| P3-05 | W3C `traceparent` upstream propagation |
-| P3-07 | RabbitMQ + RASA alerts |
+P3-02 OIDC, P3-06 discovery, P3-08 MIRA, P3-10 least latency, tenant filters on all APIs, RabbitMQ/RASA.

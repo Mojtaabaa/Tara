@@ -32,6 +32,12 @@ public sealed record GatewayApiKeyDto(Guid Id, string Prefix, Guid? TenantId, Da
 
 public sealed record CreateGatewayApiKeyRequest(Guid? TenantId, string? Label);
 
+public sealed record GatewayJwtRevocationDto(Guid Id, string JwtId, string? TenantExternalKey, DateTime RevokedUtc);
+
+public sealed record RevokeGatewayJwtRequest(string JwtId, string? TenantExternalKey);
+
+public sealed record GatewayDevTokenResponse(string AccessToken, int ExpiresInSeconds, string JwtId, string TenantExternalKey);
+
 public sealed class GatewayRouteSecuritySpec
 {
     public bool RequireAuthentication { get; set; }

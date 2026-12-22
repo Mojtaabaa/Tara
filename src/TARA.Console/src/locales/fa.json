@@ -4,6 +4,7 @@
   "Routes": "مسیرها",
   "Configuration": "پیکربندی",
   "Nodes": "نودهای پروکسی",
+  "Gateway": "درگاه API",
   "login": {
     "title": "ورود به کنسول TARA",
     "subtitle": "برای مدیریت مسیریابی و کلاسترها وارد شوید",
@@ -70,6 +71,34 @@
     "none": "هنوز منتشر نشده",
     "export": "خروجی JSON",
     "import": "ورود JSON"
+  },
+  "gateway": {
+    "title": "درگاه API",
+    "subtitle": "مستاجر، امنیت، محدودیت نرخ، کلید API (پس از publish روی پراکسی اعمال می‌شود)",
+    "refresh": "بازخوانی",
+    "publish": "انتشار snapshot",
+    "tabs": {
+      "tenants": "مستاجرها",
+      "security": "امنیت",
+      "traffic": "محدودیت نرخ",
+      "apiKeys": "کلید API",
+      "jwt": "لغو JWT"
+    },
+    "tenantKey": "کلید خارجی",
+    "addTenant": "افزودن مستاجر",
+    "enabled": "فعال",
+    "routeId": "شناسه Route",
+    "requireAuth": "احراز هویت اجباری",
+    "allowApiKey": "کلید API",
+    "allowJwt": "JWT",
+    "savePolicy": "ذخیره سیاست",
+    "rpm": "درخواست در دقیقه",
+    "createApiKey": "ایجاد کلید API",
+    "apiKeyOnce": "این کلید را الان کپی کنید",
+    "revoke": "لغو",
+    "revoked": "لغو شده",
+    "jwtId": "شناسه JWT (jti)",
+    "revokeJwt": "لغو JWT"
   },
   "role": {
     "admin": "مدیر",

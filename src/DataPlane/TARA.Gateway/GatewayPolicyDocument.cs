@@ -8,6 +8,7 @@ public sealed class GatewayPolicyDocument
     public List<GatewayApiKeyEntry> ApiKeys { get; init; } = [];
     public string ApiKeySalt { get; init; } = string.Empty;
     public GatewayJwtOptions Jwt { get; init; } = new();
+    public List<string> RevokedJwtIds { get; init; } = [];
 }
 
 public sealed class GatewayRoutePolicy

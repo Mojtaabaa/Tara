@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using TARA.Contracts;
 using TARA.Contracts.Auth;
+using TARA.Contracts.Gateway;
 using TARA.Management.API.Security;
 using TARA.Persistence.Nodes;
 
@@ -16,7 +17,8 @@ public sealed class AuthController(
     DevAuthNodeStore nodes,
     JwtTokenService tokens,
     ProxyNodeSyncService nodeSync,
-    IOptions<TaraNodeMtlsOptions> nodeMtlsOptions) : ControllerBase
+    IOptions<TaraNodeMtlsOptions> nodeMtlsOptions,
+    IHostEnvironment hostEnvironment) : ControllerBase
 {
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -60,5 +62,25 @@ public sealed class AuthController(
         var (name, environmentId) = identity.Value;
         var (token, expiresIn) = tokens.CreateNodeToken(request.NodeId, name, environmentId);
         return Ok(new NodeLoginResponse(token, "Bearer", expiresIn, request.NodeId, environmentId));
+    }
+
+    /// <summary>Development helper — gateway JWT for smoke tests (not for production clients).</summary>
+    [HttpPost("gateway-dev-token")]
+    [ProducesResponseType(typeof(GatewayDevTokenResponse), StatusCodes.Status200OK)]
+    public ActionResult<GatewayDevTokenResponse> GatewayDevToken([FromBody] CreateTenantRequest request)
+    {
+        if (!hostEnvironment.IsDevelopment())
+        {
+            return NotFound();
+        }
+
+        var tenant = request.ExternalKey?.Trim();
+        if (string.IsNullOrWhiteSpace(tenant))
+        {
+            return BadRequest(new { title = "ExternalKey is required." });
+        }
+
+        var (token, expiresIn, jwtId) = tokens.CreateGatewayToken(tenant);
+        return Ok(new GatewayDevTokenResponse(token, expiresIn, jwtId, tenant));
     }
 }
