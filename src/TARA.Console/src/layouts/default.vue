@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useConfigStore } from '@core/stores/config'
+import TaraPageHeader from '@/components/TaraPageHeader.vue'
 import { AppContentLayoutNav } from '@layouts/enums'
 import { switchToVerticalNavOnLtOverlayNavBreakpoint } from '@layouts/utils'
 
@@ -13,6 +14,8 @@ const configStore = useConfigStore()
 switchToVerticalNavOnLtOverlayNavBreakpoint()
 
 const { layoutAttrs, injectSkinClasses } = useSkins()
+const route = useRoute()
+const showPageHeader = computed(() => route.meta.layout !== 'blank')
 
 injectSkinClasses()
 
@@ -37,8 +40,9 @@ watch([isFallbackStateActive, refLoadingIndicator], () => {
     :is="configStore.appContentLayoutNav === AppContentLayoutNav.Vertical ? DefaultLayoutWithVerticalNav : DefaultLayoutWithHorizontalNav"
   >
     <AppLoadingIndicator ref="refLoadingIndicator" />
-
-    <RouterView v-slot="{ Component }">
+    <div class="layout-page-body px-4 px-md-6 pt-4">
+      <TaraPageHeader v-if="showPageHeader" />
+      <RouterView v-slot="{ Component }">
       <Suspense
         :timeout="0"
         @fallback="isFallbackStateActive = true"
@@ -46,7 +50,8 @@ watch([isFallbackStateActive, refLoadingIndicator], () => {
       >
         <Component :is="Component" />
       </Suspense>
-    </RouterView>
+      </RouterView>
+    </div>
   </Component>
 </template>
 

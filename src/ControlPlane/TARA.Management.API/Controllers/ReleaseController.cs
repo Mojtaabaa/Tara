@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TARA.Application.Snapshots;
 using TARA.Contracts;
 using TARA.Contracts.Release;
 using TARA.Contracts.Security;
@@ -48,6 +49,10 @@ public sealed class ReleaseController(ReleaseAdminService releases, ReleaseChang
         {
             return BadRequest(new { title = ex.Message });
         }
+        catch (SnapshotValidationException ex)
+        {
+            return BadRequest(new { title = ex.Message, errors = ex.Errors });
+        }
     }
 
     [HttpPost("{routeId}/rollback")]
@@ -66,6 +71,10 @@ public sealed class ReleaseController(ReleaseAdminService releases, ReleaseChang
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { title = ex.Message });
+        }
+        catch (SnapshotValidationException ex)
+        {
+            return BadRequest(new { title = ex.Message, errors = ex.Errors });
         }
     }
 }

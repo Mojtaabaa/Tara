@@ -2,11 +2,11 @@
 
 | Method | Path | Role |
 | --- | --- | --- |
-| GET | `/api/v1/environments/{envId}/configuration/export` | Viewer — clusters + dev routes template, no secrets |
-| POST | `/api/v1/environments/{envId}/configuration/import` | Admin — upsert clusters; optional `replaceExisting` |
+| GET | `/api/v1/environments/{envId}/configuration/export` | Viewer — clusters + routes, no secrets |
+| POST | `/api/v1/environments/{envId}/configuration/import` | Admin — upsert clusters and (v2) routes; optional `replaceExisting` |
 
-**Routes** in export reflect the development sandbox route template for portability; route edits remain in `sandbox/TARA.Proxy.Host` for MVP. After import, run **Publish snapshot** to push proxy LKG.
+**Routes:** export uses environment **DB routes** when at least one exists; otherwise the development sandbox route template. Console **Routes** page edits DB rows; import v2 can bulk-load `routes` from JSON.
 
 **Drain:** set `draining: true` on a destination in cluster JSON; publish applies `TaraDrain` metadata and excludes the destination from new requests (`TaraHealthyOnly`).
 
-`schemaVersion` must be `1`.
+`schemaVersion` **1** (clusters only) or **2** (clusters + optional `routes` map). Current export version is **2**.

@@ -83,17 +83,37 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
 
         entity.LoadBalancingPolicy = request.Policy;
         entity.SessionAffinityEnabled = request.SessionAffinityEnabled;
-        db.Destinations.RemoveRange(entity.Destinations);
-        entity.Destinations = request.Destinations.Select(d => new DestinationRecord
+
+        var incoming = request.Destinations.ToDictionary(d => d.Id, StringComparer.Ordinal);
+        foreach (var orphan in entity.Destinations.Where(d => !incoming.ContainsKey(d.DestinationId)).ToList())
         {
-            Id = Guid.NewGuid(),
-            ClusterRecordId = entity.Id,
-            DestinationId = d.Id,
-            Address = NormalizeAddress(d.Address),
-            Weight = d.Weight,
-            Enabled = d.Enabled,
-            Draining = d.Draining,
-        }).ToList();
+            entity.Destinations.Remove(orphan);
+            db.Destinations.Remove(orphan);
+        }
+
+        foreach (var d in request.Destinations)
+        {
+            var existing = entity.Destinations.FirstOrDefault(x => x.DestinationId == d.Id);
+            if (existing is not null)
+            {
+                existing.Address = NormalizeAddress(d.Address);
+                existing.Weight = d.Weight;
+                existing.Enabled = d.Enabled;
+                existing.Draining = d.Draining;
+                continue;
+            }
+
+            entity.Destinations.Add(new DestinationRecord
+            {
+                Id = Guid.NewGuid(),
+                ClusterRecordId = entity.Id,
+                DestinationId = d.Id,
+                Address = NormalizeAddress(d.Address),
+                Weight = d.Weight,
+                Enabled = d.Enabled,
+                Draining = d.Draining,
+            });
+        }
 
         await db.SaveChangesAsync(cancellationToken);
         return Map(entity);

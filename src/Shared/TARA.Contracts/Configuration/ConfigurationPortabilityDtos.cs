@@ -11,4 +11,5 @@ public sealed record EnvironmentConfigurationExport(
 public sealed record ConfigurationImportRequest(
     int SchemaVersion,
     IReadOnlyList<CreateClusterRequest> Clusters,
-    bool ReplaceExisting = false);
+    bool ReplaceExisting = false,
+    JsonObject? Routes = null);

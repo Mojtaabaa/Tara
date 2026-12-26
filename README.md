@@ -4,10 +4,12 @@ Enterprise HTTP reverse proxy and management platform (.NET 10, YARP, Vue 3, SQL
 
 ## Repository status
 
-- **Phase:** P1 — Single-node MVP (P1-01 solution + CI in place)
-- **Documentation:** `docs/` (package v0.1)
+- **Pilot console/API:** **v0.3.8** — soak/sign-off scripts, server-side SLA webhook, production flag PATCH, import backup wizard, guides v0.3.8
+- **Phases:** P0–P6 MVP + ops hardening (`docs/Development/P6-progress.md`)
+- **Documentation:** `docs/` · user guide: `src/TARA.Console/public/guide/tara-user-guide.html`
 - **Solution:** `TARA.slnx` — `src/DataPlane`, `src/ControlPlane`, `src/Shared`, `tests/`
 - **PoC:** `poc/` (Phase 0 YARP validation; kept for regression)
+- **Offline packages:** `deployment/Package/Build-TaraSiteInstallPackage.ps1` / `Build-TaraSiteUpdatePackage.ps1` → `artifacts/`
 
 ## Build and test
 
@@ -18,6 +20,8 @@ dotnet test TARA.slnx -c Release
 ```
 
 Details: [docs/Development/P1-01-solution-ci.md](docs/Development/P1-01-solution-ci.md). CI: `.github/workflows/ci.yml`.
+
+**Pilot gate (local):** `.\scripts\Run-P1PilotGate.ps1 -IncludePilotCore` (fast) or `-IncludeFullPilot` · sign-off: `.\scripts\Collect-PilotSignOffEvidence.ps1`
 
 **Branding:** source kit at `E:\Documents\LTMS\MicroServcies\Tara\TARA_Brand_Kit_v1.0` — console uses `src/TARA.Console/public/branding/`. See [docs/Development/branding.md](docs/Development/branding.md).
 

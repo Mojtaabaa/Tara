@@ -14,52 +14,91 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TaraWindowsService.Common.ps1"
 
-Assert-TaraAdministrator
-$settings = Get-TaraInstallSettings
-if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
-if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
+try {
+    Assert-TaraAdministrator
+    $settings = Get-TaraInstallSettings
+    if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
+    if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
 
-$serviceName = $settings.ManagementServiceName
-$serviceIdentity = "NT SERVICE\$serviceName"
-$apiDest = Join-Path $InstallRoot $settings.ManagementFolderName
-$projectPath = Join-Path $RepoRoot "src\ControlPlane\$($settings.ManagementFolderName)\$($settings.ManagementFolderName).csproj"
+    $serviceName = $settings.ManagementServiceName
+    $serviceIdentity = "NT SERVICE\$serviceName"
+    $apiDest = Join-Path $InstallRoot $settings.ManagementFolderName
+    $projectPath = Join-Path $RepoRoot "src\ControlPlane\$($settings.ManagementFolderName)\$($settings.ManagementFolderName).csproj"
 
-if ((Get-Service -Name $serviceName -ErrorAction SilentlyContinue) -and -not $Force) {
-    throw "Service '$serviceName' already exists. Use -Force to repair."
+    Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
+
+    $serviceExists = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+    if ($serviceExists -and -not $Force) {
+        Write-TaraInstallGuidance -Topic ServiceAlreadyExists -InstallRoot $InstallRoot -ServiceName $serviceName
+        throw "[TARA-SVC-002] Service '$serviceName' already exists. Use -Force to repair and reinstall."
+    }
+
+    if ($serviceExists -and $Force) {
+        if ($serviceExists.Status -ne 'Stopped') {
+            Stop-Service -Name $serviceName -Force -ErrorAction SilentlyContinue
+            Wait-TaraServiceStopped -ServiceName $serviceName
+        }
+        Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
+    }
+
+    if (-not (Test-TaraAspNetCore10RuntimeInstalled)) {
+        Write-TaraInstallGuidance -Topic ServiceStartFailed -InstallRoot $InstallRoot -ServiceName $serviceName `
+            -Detail 'ASP.NET Core 10.0 Hosting Bundle / runtime was not detected before service start.'
+        throw '[TARA-SVC-003] Missing Microsoft.AspNetCore.App 10.x runtime. Install Hosting Bundle and reboot, then re-run with -Force.'
+    }
+
+    New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
+    if (-not $SkipPublish) {
+        Publish-TaraProject -ProjectPath $projectPath -OutputPath $apiDest
+    }
+    elseif (-not (Test-Path -LiteralPath (Join-Path $apiDest "$($settings.ManagementFolderName).exe"))) {
+        throw "[TARA-SBX-001] Published binary not found at '$apiDest'. Run Install-TaraSite.ps1 from the package folder."
+    }
+
+    Assert-TaraPublishedHostLayout -HostDirectory $apiDest -HostBaseName $settings.ManagementFolderName -InstallRoot $InstallRoot
+
+    $sandboxRoot = Copy-TaraSandboxSeed -RepoRoot $RepoRoot -InstallRoot $InstallRoot
+
+    $exePath = Join-Path $apiDest "$($settings.ManagementFolderName).exe"
+    $binPath = "`"$exePath`""
+
+    if (-not $serviceExists) {
+        sc.exe create $serviceName binPath= $binPath start= auto DisplayName= "$($settings.ManagementDisplayName)" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "sc.exe create failed with exit code $LASTEXITCODE." }
+        sc.exe description $serviceName "TARA control-plane management API." | Out-Null
+    }
+    else {
+        sc.exe config $serviceName binPath= $binPath start= auto | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "sc.exe config failed with exit code $LASTEXITCODE." }
+    }
+
+    sc.exe config $serviceName obj= $serviceIdentity | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "sc.exe config (service account) failed with exit code $LASTEXITCODE." }
+    sc.exe failure $serviceName reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
+
+    try {
+        Grant-TaraServiceInstallLayoutAccess -InstallRoot $InstallRoot -ServiceIdentity $serviceIdentity `
+            -ServiceName $serviceName -BinaryPath $apiDest -SandboxRoot $sandboxRoot -SandboxRights Modify
+    }
+    catch {
+        Write-TaraInstallGuidance -Topic ServiceIdentityAcl -InstallRoot $InstallRoot -ServiceName $serviceName -Detail $_.Exception.Message
+        throw
+    }
+
+    Set-TaraServiceEnvironment -ServiceName $serviceName -Environment @(
+        "TARA_SANDBOX_ROOT=$sandboxRoot"
+        'DOTNET_ENVIRONMENT=Production'
+        'ASPNETCORE_ENVIRONMENT=Production'
+    )
+
+    Write-Host "Starting service '$serviceName'..."
+    Start-TaraWindowsService -ServiceName $serviceName -InstallRoot $InstallRoot -ExePath $exePath -SandboxRoot $sandboxRoot
+    Write-Host "[OK] $serviceName installed. Configure SQL in $sandboxRoot\$($settings.ManagementFolderName)\appsettings.Production.json"
 }
-
-New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
-if (-not $SkipPublish) {
-    Publish-TaraProject -ProjectPath $projectPath -OutputPath $apiDest
+catch {
+    $msg = $_.Exception.Message
+    if ($msg -notmatch '^\[TARA-') {
+        Write-TaraInstallGuidance -Topic Generic -InstallRoot $(if ($InstallRoot) { $InstallRoot } else { 'C:\inetpub\Tara' }) -Detail $msg
+    }
+    throw
 }
-elseif (-not (Test-Path -LiteralPath (Join-Path $apiDest "$($settings.ManagementFolderName).exe"))) {
-    throw "Published binary not found at '$apiDest'. Remove -SkipPublish or publish manually."
-}
-
-$sandboxRoot = Copy-TaraSandboxSeed -RepoRoot $RepoRoot -InstallRoot $InstallRoot
-
-Grant-TaraServiceDirectoryAccess -Path $apiDest -Identity $serviceIdentity -Rights ReadAndExecute
-Grant-TaraServiceDirectoryAccess -Path $sandboxRoot -Identity $serviceIdentity -Rights Modify
-
-$exePath = Join-Path $apiDest "$($settings.ManagementFolderName).exe"
-$binPath = "`"$exePath`""
-
-if (-not (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
-    sc.exe create $serviceName binPath= $binPath start= auto DisplayName= "$($settings.ManagementDisplayName)" | Out-Null
-    sc.exe description $serviceName "TARA control-plane management API." | Out-Null
-}
-else {
-    sc.exe config $serviceName binPath= $binPath start= auto | Out-Null
-}
-
-sc.exe config $serviceName obj= $serviceIdentity | Out-Null
-sc.exe failure $serviceName reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
-
-Set-TaraServiceEnvironment -ServiceName $serviceName -Environment @(
-    "TARA_SANDBOX_ROOT=$sandboxRoot"
-    'DOTNET_ENVIRONMENT=Production'
-    'ASPNETCORE_ENVIRONMENT=Production'
-)
-
-Start-Service -Name $serviceName
-Write-Host "[OK] $serviceName installed. Configure SQL connection string in $sandboxRoot\$($settings.ManagementFolderName)\appsettings.Production.json before production use."

@@ -8,6 +8,7 @@ param(
     [string] $InstallRoot,
     [switch] $RemoveBinaries,
     [switch] $RemoveSandbox,
+    [switch] $SkipSandboxBackup,
     [string] $BackupRoot
 )
 
@@ -34,7 +35,7 @@ else {
     Write-Host "Service '$serviceName' is not registered."
 }
 
-if ($BackupRoot -or $RemoveSandbox) {
+if (-not $SkipSandboxBackup -and ($BackupRoot -or $RemoveSandbox)) {
     $backupParent = $BackupRoot
     if (-not $backupParent) { $backupParent = Join-Path $InstallRoot 'backup' }
     $backupPath = Backup-TaraSandbox -SandboxRoot $sandboxRoot -BackupRoot $backupParent

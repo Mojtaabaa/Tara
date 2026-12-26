@@ -5,6 +5,9 @@ $envId = '11111111-1111-1111-1111-111111111101'
 $apiBase = 'http://127.0.0.1:5116/api/v1'
 $sandbox = Join-Path $Root 'sandbox'
 
+Get-Process TARA.Management.API -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+
 function Invoke-StatusCode {
     param([string] $Method, [string] $Uri, [hashtable] $Headers = @{})
     $args = @('-s', '-o', 'NUL', '-w', '%{http_code}', '-X', $Method, $Uri)
@@ -17,18 +20,13 @@ function Invoke-StatusCode {
     return [int](curl.exe @args)
 }
 
-function Set-ProductionFlag([bool] $isProduction) {
-    $q = if ($isProduction) { 1 } else { 0 }
-    $sql = "UPDATE Environments SET IsProduction = $q WHERE Id = '$envId'"
-    if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
-        throw 'sqlcmd required to toggle IsProduction for approval smoke'
-    }
-    sqlcmd -S '(localdb)\mssqllocaldb' -d TARA_DB -Q $sql -b | Out-Null
-}
-
 dotnet build "$Root\src\ControlPlane\TARA.Management.API\TARA.Management.API.csproj" -c Release | Out-Null
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:TARA_SANDBOX_ROOT = $sandbox
+$env:Tara__UseInMemoryDatabase = 'true'
+$env:Tara__InMemoryDatabaseName = "tara-p4-approval-$([Guid]::NewGuid().ToString('N'))"
+$env:Tara__Pilot__SeedDefaults = 'true'
+$env:Tara__Smoke__ProductionApproval = 'true'
 
 $api = Start-Process dotnet -ArgumentList @(
     'run', '--project', (Join-Path $Root 'src\ControlPlane\TARA.Management.API'),
@@ -50,7 +48,6 @@ try {
     $token = $login.accessToken
     $headers = @{ Authorization = "Bearer $token" }
 
-    Set-ProductionFlag $true
     $blocked = Invoke-StatusCode -Method POST -Uri "$apiBase/environments/$envId/publish/snapshot" -Headers $headers
     if ($blocked -ne 428) { throw "Expected 428 without approval, got $blocked" }
     Write-Host '[PASS] production publish blocked without approval (428)'
@@ -74,10 +71,13 @@ try {
     Write-Host '[PASS] approval single-use enforced'
 }
 finally {
-    Set-ProductionFlag $false
     Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Management.API -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__UseInMemoryDatabase -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__InMemoryDatabaseName -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__Pilot__SeedDefaults -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__Smoke__ProductionApproval -ErrorAction SilentlyContinue
 }
 
 Write-Host 'P4 publish approval smoke finished.'

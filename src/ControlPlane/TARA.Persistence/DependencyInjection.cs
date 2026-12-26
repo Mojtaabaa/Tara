@@ -32,9 +32,11 @@ public static class DependencyInjection
         }
 
         services.AddScoped<IClusterStore, ClusterStore>();
+        services.AddScoped<TARA.Application.Abstractions.IRouteStore, RouteStore>();
         services.AddScoped<ProxyNodeSyncService>();
         services.AddScoped<EnvironmentRuntimeHealthService>();
         services.AddScoped<SnapshotPublishService>();
+        services.AddScoped<ConfigurationVersionService>();
         services.AddScoped<SnapshotPublishPlanner>();
         services.AddScoped<ReleaseAdminService>();
         services.AddScoped<ReleaseChangePublisher>();
@@ -45,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<GatewaySnapshotCompiler>();
         services.AddScoped<GatewayAdminService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<IActivityLogWriter, ActivityLogWriter>();
+        services.AddScoped<IErrorLogWriter, ErrorLogWriter>();
         services.AddScoped<IOutboxWriter, OutboxWriter>();
 
         return services;

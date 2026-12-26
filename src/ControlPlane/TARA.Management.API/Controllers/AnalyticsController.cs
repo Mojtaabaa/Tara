@@ -4,14 +4,39 @@ using Microsoft.AspNetCore.Mvc;
 using TARA.Contracts;
 using TARA.Contracts.Release;
 using TARA.Contracts.Security;
+using TARA.Management.API.Analytics;
 
 namespace TARA.Management.API.Controllers;
 
 [ApiController]
 [Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/analytics")]
-public sealed class AnalyticsController(IConfiguration configuration, IHttpClientFactory httpClientFactory) : ControllerBase
+public sealed class AnalyticsController(
+    IConfiguration configuration,
+    IHttpClientFactory httpClientFactory,
+    AnalyticsRollupService rollupHistory) : ControllerBase
 {
+    [HttpGet("history")]
+    [ProducesResponseType(typeof(IReadOnlyList<AnalyticsHistoryPointDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<AnalyticsHistoryPointDto>>> GetHistoryAsync(
+        Guid environmentId,
+        [FromQuery] int hours = 24,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await rollupHistory.ListHistoryAsync(environmentId, hours, cancellationToken);
+        var points = rows
+            .OrderBy(r => r.BucketStartUtc)
+            .Select(r => new AnalyticsHistoryPointDto(
+                r.BucketStartUtc,
+                r.RequestCount,
+                r.ServerErrorCount,
+                r.AvailabilityPercent,
+                r.LatencyP50Ms,
+                r.LatencyP95Ms,
+                r.LatencyP99Ms))
+            .ToList();
+        return Ok(points);
+    }
     [HttpGet("tenants/usage")]
     public async Task<ActionResult<IReadOnlyList<TenantUsageDto>>> GetTenantUsageAsync(
         Guid environmentId,

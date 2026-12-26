@@ -1,50 +1,40 @@
 <script setup lang="ts">
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { useAuthStore } from '@/stores/auth'
-import avatar1 from '@images/avatars/avatar-1.png'
+import avatarFallback from '@images/avatars/avatar-1.png'
 
 const auth = useAuthStore()
 const { t } = useI18n()
+
+const avatarUrl = ref<string | null>(null)
+
+async function loadAvatar() {
+  try {
+    const profile = await $api<{ avatarUrl: string | null; displayName: string }>('/account/profile')
+    avatarUrl.value = profile.avatarUrl
+    if (profile.displayName)
+      auth.userName = profile.displayName
+  }
+  catch {
+    avatarUrl.value = null
+  }
+}
+
+const resolvedAvatar = computed(() => avatarUrl.value || avatarFallback)
+
+const roleCaption = computed(() => {
+  if (auth.isAdmin)
+    return t('role.admin')
+  if (auth.isTenantOperator)
+    return t('role.tenantOperator')
+  return t('role.viewer')
+})
 
 function logout() {
   auth.clearSession()
 }
 
-const userProfileList = [
-  { type: 'divider' },
-  {
-    type: 'navItem',
-    icon: 'ri-user-line',
-    title: 'Profile',
-    href: '#',
-  },
-  {
-    type: 'navItem',
-    icon: 'ri-settings-4-line',
-    title: 'Settings',
-    href: '#',
-  },
-  {
-    type: 'navItem',
-    icon: 'ri-file-text-line',
-    title: 'Billing Plan',
-    href: '#',
-    chipsProps: { color: 'error', text: '4', size: 'small' },
-  },
-  { type: 'divider' },
-  {
-    type: 'navItem',
-    icon: 'ri-money-dollar-circle-line',
-    title: 'Pricing',
-    href: '#',
-  },
-  {
-    type: 'navItem',
-    icon: 'ri-question-line',
-    title: 'FAQ',
-    href: '#',
-  },
-]
+onMounted(loadAvatar)
 </script>
 
 <template>
@@ -61,9 +51,8 @@ const userProfileList = [
       class="cursor-pointer"
       size="38"
     >
-      <VImg :src="avatar1" />
+      <VImg :src="resolvedAvatar" />
 
-      <!-- SECTION Menu -->
       <VMenu
         activator="parent"
         width="230"
@@ -74,7 +63,7 @@ const userProfileList = [
           <VListItem class="px-4">
             <div class="d-flex gap-x-2 align-center">
               <VAvatar>
-                <VImg :src="avatar1" />
+                <VImg :src="resolvedAvatar" />
               </VAvatar>
 
               <div>
@@ -82,47 +71,34 @@ const userProfileList = [
                   {{ auth.userName || '—' }}
                 </div>
                 <div class="text-capitalize text-caption text-disabled">
-                  {{ auth.userRole === 'Admin' ? t('role.admin') : t('role.viewer') }}
+                  {{ roleCaption }}
                 </div>
               </div>
             </div>
           </VListItem>
 
+          <VDivider class="my-1" />
+
           <PerfectScrollbar :options="{ wheelPropagation: false }">
-            <template
-              v-for="item in userProfileList"
-              :key="item.title"
+            <VListItem
+              class="px-4"
+              :to="{ name: 'profile' }"
             >
-              <VListItem
-                v-if="item.type === 'navItem'"
-                :href="item.href"
-                class="px-4"
-              >
-                <template #prepend>
-                  <VIcon
-                    :icon="item.icon"
-                    size="22"
-                  />
-                </template>
+              <template #prepend>
+                <VIcon icon="ri-user-line" size="22" />
+              </template>
+              <VListItemTitle>{{ t('profile.menu') }}</VListItemTitle>
+            </VListItem>
 
-                <VListItemTitle>{{ item.title }}</VListItemTitle>
-
-                <template
-                  v-if="item.chipsProps"
-                  #append
-                >
-                  <VChip
-                    v-bind="item.chipsProps"
-                    variant="elevated"
-                  />
-                </template>
-              </VListItem>
-
-              <VDivider
-                v-else
-                class="my-1"
-              />
-            </template>
+            <VListItem
+              class="px-4"
+              :to="{ name: 'settings' }"
+            >
+              <template #prepend>
+                <VIcon icon="ri-settings-4-line" size="22" />
+              </template>
+              <VListItemTitle>{{ t('settings.menu') }}</VListItemTitle>
+            </VListItem>
 
             <VListItem class="px-4">
               <VBtn
@@ -133,13 +109,12 @@ const userProfileList = [
                 :to="{ name: 'login' }"
                 @click="logout"
               >
-                Logout
+                {{ t('auth.logout') }}
               </VBtn>
             </VListItem>
           </PerfectScrollbar>
         </VList>
       </VMenu>
-      <!-- !SECTION -->
     </VAvatar>
   </VBadge>
 </template>

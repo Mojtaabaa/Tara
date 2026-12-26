@@ -86,7 +86,7 @@ function Assert-TaraSitePackagePayload {
         }
     }
 
-    if ($missing.Count -eq 0) {
+    if ((@($missing).Length) -eq 0) {
         return
     }
 
@@ -125,7 +125,23 @@ else {
 Write-Host "TARA site install"
 Write-Host "  Package: $($PackageRoot | Resolve-Path)"
 Write-Host "  Target:  $InstallRoot"
+
+$proxyServiceName = $settings.ProxyServiceName
+$apiServiceName = $settings.ManagementServiceName
+$proxyInstalled = Get-Service -Name $proxyServiceName -ErrorAction SilentlyContinue
+$apiInstalled = Get-Service -Name $apiServiceName -ErrorAction SilentlyContinue
+
+if (($proxyInstalled -or $apiInstalled) -and -not $Force) {
+    $detail = @(
+        if ($proxyInstalled) { "$proxyServiceName is registered." }
+        if ($apiInstalled) { "$apiServiceName is registered." }
+    ) -join ' '
+    Write-TaraInstallGuidance -Topic PartialInstallResume -InstallRoot $InstallRoot -Detail $detail
+    throw '[TARA-RESUME-001] Existing Windows service(s) detected. Re-run with -Force to repair ACLs and complete install.'
+}
+
 New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
+Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
 
 $payloadItems = @(
     $settings.ProxyFolderName
@@ -139,6 +155,9 @@ $payloadItems = @(
     'README-INSTALL.md'
     'Install-TaraSite.ps1'
     'Install-TaraIisConsole.ps1'
+    'Run-TaraCleanInstall.ps1'
+    'Run-TaraUninstallSite.ps1'
+    'Uninstall-TaraIisConsole.ps1'
 )
 
 foreach ($item in $payloadItems) {
@@ -172,6 +191,22 @@ foreach ($item in $payloadItems) {
     Copy-Item -Path $source -Destination $target -Recurse -Force
 }
 
+foreach ($hostItem in @(
+        @{ Folder = $settings.ProxyFolderName; Name = $settings.ProxyFolderName }
+        @{ Folder = $settings.ManagementFolderName; Name = $settings.ManagementFolderName }
+    )) {
+    $hostDir = Join-Path $InstallRoot $hostItem.Folder
+    if (-not (Test-Path -LiteralPath $hostDir)) { continue }
+    $missing = Get-TaraPublishedHostMissingFiles -HostDirectory $hostDir -HostBaseName $hostItem.Name
+    if ((@($missing).Length) -gt 0 -and -not $installInPlace) {
+        $pkgHost = Join-Path $PackageRoot $hostItem.Folder
+        if (Test-Path -LiteralPath $pkgHost) {
+            Write-Warning "[TARA-PUB-001] Repairing incomplete '$($hostItem.Folder)' from package (missing: $($missing -join ', '))."
+            Copy-Item -Path (Join-Path $pkgHost '*') -Destination $hostDir -Recurse -Force
+        }
+    }
+}
+
 $installerDir = Join-Path $InstallRoot 'deployment\WindowsService'
 $commonArgs = @{
     InstallRoot = $InstallRoot
@@ -180,10 +215,23 @@ $commonArgs = @{
 }
 if ($Force) { $commonArgs['Force'] = $true }
 
-& (Join-Path $installerDir 'Install-TaraProxyService.ps1') @commonArgs
+try {
+    & (Join-Path $installerDir 'Install-TaraProxyService.ps1') @commonArgs
+    Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
 
-if ($IncludeManagementApi) {
-    & (Join-Path $installerDir 'Install-TaraManagementApiService.ps1') @commonArgs
+    if ($IncludeManagementApi) {
+        & (Join-Path $installerDir 'Install-TaraManagementApiService.ps1') @commonArgs
+    }
+}
+catch {
+    $msg = $_.Exception.Message
+    if ($msg -match '\[TARA-ACL-001\]') {
+        Write-TaraInstallGuidance -Topic LegacyAclLockout -InstallRoot $InstallRoot -Detail $msg
+    }
+    elseif ($msg -notmatch '^\[TARA-') {
+        Write-TaraInstallGuidance -Topic Generic -InstallRoot $InstallRoot -Detail $msg
+    }
+    throw
 }
 
 if ($ConfigureIis) {

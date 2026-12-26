@@ -1,5 +1,8 @@
+using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TARA.Application.Abstractions;
 using TARA.Application.Routing;
 using TARA.Contracts;
 using TARA.Contracts.Routing;
@@ -10,7 +13,7 @@ namespace TARA.Management.API.Controllers;
 [ApiController]
 [Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/clusters")]
-public sealed class ClustersController(ClusterService clusters) : ControllerBase
+public sealed class ClustersController(ClusterService clusters, IActivityLogWriter activityLogs) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ClusterDto>), StatusCodes.Status200OK)]
@@ -51,7 +54,9 @@ public sealed class ClustersController(ClusterService clusters) : ControllerBase
         try
         {
             var created = await clusters.CreateAsync(environmentId, request, cancellationToken);
-            return CreatedAtAction(nameof(GetAsync), new { environmentId, clusterId = created.Id }, created);
+            return Created(
+                $"{ApiRoutes.ManagementApiBase}/environments/{environmentId}/clusters/{Uri.EscapeDataString(created.Id)}",
+                created);
         }
         catch (ClusterValidationException ex)
         {
@@ -78,7 +83,32 @@ public sealed class ClustersController(ClusterService clusters) : ControllerBase
     {
         try
         {
-            return Ok(await clusters.UpdateAsync(environmentId, clusterId, request, cancellationToken));
+            ClusterDto? before = null;
+            try
+            {
+                before = await clusters.GetAsync(environmentId, clusterId, cancellationToken);
+            }
+            catch (KeyNotFoundException)
+            {
+                // logged below if update fails
+            }
+
+            var updated = await clusters.UpdateAsync(environmentId, clusterId, request, cancellationToken);
+
+            var actor = User.FindFirstValue(ClaimTypes.Name) ?? "unknown";
+            await activityLogs.AppendAsync(
+                actor,
+                $"PUT clusters/{clusterId}",
+                "cluster",
+                clusterId,
+                before is null ? null : JsonSerializer.Serialize(before),
+                JsonSerializer.Serialize(request),
+                detail: "Cluster configuration updated",
+                "Success",
+                HttpContext.TraceIdentifier,
+                cancellationToken);
+
+            return Ok(updated);
         }
         catch (ClusterValidationException ex)
         {

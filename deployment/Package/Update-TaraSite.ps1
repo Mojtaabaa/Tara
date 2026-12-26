@@ -12,6 +12,8 @@ param(
     [switch] $UpdateDocs,
     [switch] $RollingProxyUpgrade,
     [string] $ProxyHealthBaseUrl = 'http://127.0.0.1:5080',
+    [switch] $ConsoleOnly,
+    [switch] $RecycleIisAppPool,
     [switch] $Force
 )
 
@@ -65,6 +67,9 @@ Write-Host "  Package:  $(Resolve-Path -LiteralPath $PackageRoot)"
 Write-Host "  Install:  $InstallRoot"
 Write-Host "  Version:  $($manifest.version)"
 Write-Host "  sandbox:  preserved (not overwritten)"
+if ($ConsoleOnly) {
+    Write-Host "  mode:     console-only (Windows services not touched)"
+}
 
 $installerDir = Join-Path $InstallRoot 'deployment\WindowsService'
 if (-not (Test-Path -LiteralPath $installerDir)) {
@@ -82,7 +87,48 @@ $commonArgs = @{
     RepoRoot    = $PackageRoot
     SkipPublish = $true
 }
-if ($Force) { $commonArgs['Force'] = $true }
+# -Force on this script is accepted for backward CLI compatibility but is not used during site-update
+# (child Update-*Service.ps1 scripts do not define -Force; install scripts do).
+if ($Force.IsPresent) {
+    Write-Host 'Note: -Force is ignored for site-update (use Install-* -Force for service repair).'
+}
+
+if ($ConsoleOnly) {
+    if ($UpdateConsole) {
+        $consoleSource = Join-Path $PackageRoot 'TARA.Console'
+        $consoleDest = Join-Path $InstallRoot 'TARA.Console'
+        if (-not (Test-Path -LiteralPath $consoleSource)) {
+            throw "Console payload missing under package."
+        }
+        Write-Host "Updating console static files -> $consoleDest"
+        New-Item -ItemType Directory -Path $consoleDest -Force | Out-Null
+        robocopy $consoleSource $consoleDest /MIR /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
+        if ($LASTEXITCODE -ge 8) {
+            throw "Console robocopy failed with exit code $LASTEXITCODE."
+        }
+    }
+    if ($UpdateDocs) {
+        $docsSource = Join-Path $PackageRoot 'docs'
+        $docsDest = Join-Path $InstallRoot 'docs'
+        if (Test-Path -LiteralPath $docsSource) {
+            New-Item -ItemType Directory -Path $docsDest -Force | Out-Null
+            robocopy $docsSource $docsDest /E /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
+            if ($LASTEXITCODE -ge 8) {
+                throw "Docs robocopy failed with exit code $LASTEXITCODE."
+            }
+        }
+    }
+    if ($RecycleIisAppPool -or $UpdateConsole) {
+        Restart-TaraConsoleIisAppPool
+    }
+    Write-Host @"
+
+Console-only update complete (services unchanged).
+Hard-refresh the browser (Ctrl+F5) to load new JS/CSS/images.
+
+"@
+    exit 0
+}
 
 if ($RollingProxyUpgrade) {
     & (Join-Path $installerDir 'Invoke-TaraRollingProxyUpgrade.ps1') `
@@ -105,6 +151,9 @@ if ($UpdateConsole) {
         robocopy $consoleSource $consoleDest /MIR /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
         if ($LASTEXITCODE -ge 8) {
             throw "Console robocopy failed with exit code $LASTEXITCODE."
+        }
+        if ($RecycleIisAppPool) {
+            Restart-TaraConsoleIisAppPool
         }
     }
 }

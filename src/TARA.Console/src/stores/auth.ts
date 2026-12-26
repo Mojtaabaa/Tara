@@ -7,6 +7,9 @@ export const useAuthStore = defineStore('tara-auth', () => {
 
   const isAuthenticated = computed(() => !!accessToken.value)
   const isAdmin = computed(() => userRole.value === 'Admin')
+  const isViewer = computed(() => userRole.value === 'Viewer')
+  const isTenantOperator = computed(() => userRole.value === 'TenantOperator')
+  const canManageGateway = computed(() => isAdmin.value || isTenantOperator.value)
 
   function setSession(token: string, role: string, displayName: string) {
     accessToken.value = token
@@ -26,6 +29,9 @@ export const useAuthStore = defineStore('tara-auth', () => {
     userName,
     isAuthenticated,
     isAdmin,
+    isViewer,
+    isTenantOperator,
+    canManageGateway,
     setSession,
     clearSession,
   }

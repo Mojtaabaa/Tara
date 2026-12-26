@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using TARA.Persistence.Entities;
 
 namespace TARA.Persistence;
@@ -48,6 +49,27 @@ public static class DevelopmentSeed
             Name = "proxy-dev-1",
         });
 
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Smoke-only flags (e.g. production approval gate) via <c>Tara:Smoke:*</c> configuration.</summary>
+    public static async Task ApplySmokeOptionsAsync(
+        TaraDbContext db,
+        IConfiguration configuration,
+        CancellationToken cancellationToken = default)
+    {
+        if (!configuration.GetValue("Tara:Smoke:ProductionApproval", false))
+        {
+            return;
+        }
+
+        var env = await db.Environments.FindAsync([DefaultEnvironmentId], cancellationToken);
+        if (env is null)
+        {
+            return;
+        }
+
+        env.IsProduction = true;
         await db.SaveChangesAsync(cancellationToken);
     }
 }

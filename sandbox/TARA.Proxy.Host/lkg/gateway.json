@@ -1,0 +1,12 @@
+{
+  "Routes": {},
+  "Tenants": [],
+  "ApiKeySalt": "change-me-gateway-api-key-salt",
+  "ApiKeys": [],
+  "Jwt": {
+    "Issuer": "TARA",
+    "Audience": "TARA.Gateway"
+  },
+  "RevokedJwtIds": [],
+  "EnabledTenants": []
+}

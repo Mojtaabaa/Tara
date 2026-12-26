@@ -14,88 +14,117 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TaraWindowsService.Common.ps1"
 
-Assert-TaraAdministrator
-$settings = Get-TaraInstallSettings
-if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
-if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
+try {
+    Assert-TaraAdministrator
+    $settings = Get-TaraInstallSettings
+    if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
+    if (-not $RepoRoot) { $RepoRoot = Get-TaraInstallSourceRoot -StartPath $PSScriptRoot }
 
-$serviceName = $settings.ProxyServiceName
-$serviceIdentity = "NT SERVICE\$serviceName"
-$proxyDest = Join-Path $InstallRoot $settings.ProxyFolderName
-$projectPath = Join-Path $RepoRoot "src\DataPlane\$($settings.ProxyFolderName)\$($settings.ProxyFolderName).csproj"
+    $serviceName = $settings.ProxyServiceName
+    $serviceIdentity = "NT SERVICE\$serviceName"
+    $proxyDest = Join-Path $InstallRoot $settings.ProxyFolderName
+    $projectPath = Join-Path $RepoRoot "src\DataPlane\$($settings.ProxyFolderName)\$($settings.ProxyFolderName).csproj"
 
-if ((Get-Service -Name $serviceName -ErrorAction SilentlyContinue) -and -not $Force) {
-    throw "Service '$serviceName' already exists. Use -Force to reinstall binaries and repair ACLs."
-}
+    Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
 
-Write-Host "Install root: $InstallRoot"
-New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
+    $serviceExists = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+    if ($serviceExists -and -not $Force) {
+        Write-TaraInstallGuidance -Topic ServiceAlreadyExists -InstallRoot $InstallRoot -ServiceName $serviceName
+        throw "[TARA-SVC-002] Service '$serviceName' already exists. Use -Force to repair and reinstall."
+    }
 
-if (-not $SkipPublish) {
-    Publish-TaraProject -ProjectPath $projectPath -OutputPath $proxyDest
-}
-elseif (-not (Test-Path -LiteralPath (Join-Path $proxyDest "$($settings.ProxyFolderName).exe"))) {
-    throw "Published binary not found at '$proxyDest'. Remove -SkipPublish or publish manually."
-}
-
-$sandboxRoot = Copy-TaraSandboxSeed -RepoRoot $RepoRoot -InstallRoot $InstallRoot
-
-Grant-TaraServiceDirectoryAccess -Path $proxyDest -Identity $serviceIdentity -Rights ReadAndExecute
-Grant-TaraServiceDirectoryAccess -Path $sandboxRoot -Identity $serviceIdentity -Rights ReadAndExecute
-
-$exePath = Join-Path $proxyDest "$($settings.ProxyFolderName).exe"
-$binPath = "`"$exePath`""
-
-$existing = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
-if (-not $existing) {
-    sc.exe create $serviceName binPath= $binPath start= auto DisplayName= "$($settings.ProxyDisplayName)" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "sc.exe create failed with exit code $LASTEXITCODE." }
-    sc.exe description $serviceName "TARA data-plane reverse proxy (YARP/Kestrel)." | Out-Null
-}
-else {
-    sc.exe config $serviceName binPath= $binPath start= auto | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "sc.exe config failed with exit code $LASTEXITCODE." }
-}
-
-sc.exe config $serviceName obj= $serviceIdentity | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "sc.exe config (service account) failed with exit code $LASTEXITCODE." }
-
-sc.exe failure $serviceName reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
-
-$envBlock = @(
-    "TARA_SANDBOX_ROOT=$sandboxRoot"
-    'DOTNET_ENVIRONMENT=Production'
-    'ASPNETCORE_ENVIRONMENT=Production'
-)
-Set-TaraServiceEnvironment -ServiceName $serviceName -Environment $envBlock
-
-Write-Host "Starting service '$serviceName'..."
-Start-Service -Name $serviceName
-
-$liveUrl = 'http://127.0.0.1:5080/health/live'
-Write-Host "Waiting for health endpoint ($liveUrl)..."
-$healthy = $false
-for ($i = 0; $i -lt 30; $i++) {
-    try {
-        $response = Invoke-WebRequest -Uri $liveUrl -UseBasicParsing -TimeoutSec 2
-        if ($response.StatusCode -eq 200) {
-            $healthy = $true
-            break
+    if ($serviceExists -and $Force) {
+        Write-Host "Repairing existing '$serviceName' installation (-Force)..."
+        if ($serviceExists.Status -ne 'Stopped') {
+            Stop-Service -Name $serviceName -Force -ErrorAction SilentlyContinue
+            Wait-TaraServiceStopped -ServiceName $serviceName
         }
+        Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
+    }
+
+    if (-not (Test-TaraAspNetCore10RuntimeInstalled)) {
+        Write-TaraInstallGuidance -Topic ServiceStartFailed -InstallRoot $InstallRoot -ServiceName $serviceName `
+            -Detail 'ASP.NET Core 10.0 Hosting Bundle / runtime was not detected before service start.'
+        throw '[TARA-SVC-003] Missing Microsoft.AspNetCore.App 10.x runtime. Install Hosting Bundle and reboot, then re-run with -Force.'
+    }
+
+    Write-Host "Install root: $InstallRoot"
+    New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
+
+    if (-not $SkipPublish) {
+        Publish-TaraProject -ProjectPath $projectPath -OutputPath $proxyDest
+    }
+    elseif (-not (Test-Path -LiteralPath (Join-Path $proxyDest "$($settings.ProxyFolderName).exe"))) {
+        throw "[TARA-SBX-001] Published binary not found at '$proxyDest'. Run Install-TaraSite.ps1 from the package folder."
+    }
+
+    Assert-TaraPublishedHostLayout -HostDirectory $proxyDest -HostBaseName $settings.ProxyFolderName -InstallRoot $InstallRoot
+
+    $sandboxRoot = Copy-TaraSandboxSeed -RepoRoot $RepoRoot -InstallRoot $InstallRoot
+
+    $exePath = Join-Path $proxyDest "$($settings.ProxyFolderName).exe"
+    $binPath = "`"$exePath`""
+
+    if (-not $serviceExists) {
+        sc.exe create $serviceName binPath= $binPath start= auto DisplayName= "$($settings.ProxyDisplayName)" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "sc.exe create failed with exit code $LASTEXITCODE." }
+        sc.exe description $serviceName "TARA data-plane reverse proxy (YARP/Kestrel)." | Out-Null
+    }
+    else {
+        sc.exe config $serviceName binPath= $binPath start= auto | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "sc.exe config failed with exit code $LASTEXITCODE." }
+    }
+
+    sc.exe config $serviceName obj= $serviceIdentity | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "sc.exe config (service account) failed with exit code $LASTEXITCODE." }
+
+    sc.exe failure $serviceName reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
+
+    try {
+        Grant-TaraServiceInstallLayoutAccess -InstallRoot $InstallRoot -ServiceIdentity $serviceIdentity `
+            -ServiceName $serviceName -BinaryPath $proxyDest -SandboxRoot $sandboxRoot -SandboxRights ReadAndExecute
     }
     catch {
-        Start-Sleep -Seconds 2
+        Write-TaraInstallGuidance -Topic ServiceIdentityAcl -InstallRoot $InstallRoot -ServiceName $serviceName -Detail $_.Exception.Message
+        throw
     }
-}
 
-if (-not $healthy) {
-    Write-Warning "Service started but health check did not succeed on port 5080. Verify sandbox URLs and Kestrel bindings."
-}
-else {
-    Write-Host '[OK] TARA.Proxy is running.'
-}
+    $envBlock = @(
+        "TARA_SANDBOX_ROOT=$sandboxRoot"
+        'DOTNET_ENVIRONMENT=Production'
+        'ASPNETCORE_ENVIRONMENT=Production'
+    )
+    Set-TaraServiceEnvironment -ServiceName $serviceName -Environment $envBlock
 
-Write-Host @"
+    Write-Host "Starting service '$serviceName'..."
+    Start-TaraWindowsService -ServiceName $serviceName -InstallRoot $InstallRoot -ExePath $exePath -SandboxRoot $sandboxRoot
+
+    $liveUrl = 'http://127.0.0.1:5080/health/live'
+    Write-Host "Waiting for health endpoint ($liveUrl)..."
+    $healthy = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        try {
+            $response = Invoke-WebRequest -Uri $liveUrl -UseBasicParsing -TimeoutSec 2
+            if ($response.StatusCode -eq 200) {
+                $healthy = $true
+                break
+            }
+        }
+        catch {
+            Start-Sleep -Seconds 2
+        }
+    }
+
+    if (-not $healthy) {
+        Write-TaraInstallGuidance -Topic ProxyHealthTimeout -InstallRoot $InstallRoot `
+            -Detail 'Install continued; you can fix configuration and restart the service.'
+        Write-Warning '[TARA-HEALTH-001] Proxy health check did not succeed (see guidance above).'
+    }
+    else {
+        Write-Host '[OK] TARA.Proxy is running.'
+    }
+
+    Write-Host @"
 
 Installed:
   Service:  $serviceName ($serviceIdentity)
@@ -106,3 +135,11 @@ Upgrade binaries only:
   .\Update-TaraProxyService.ps1 -InstallRoot `"$InstallRoot`"
 
 "@
+}
+catch {
+    $msg = $_.Exception.Message
+    if ($msg -notmatch '^\[TARA-') {
+        Write-TaraInstallGuidance -Topic Generic -InstallRoot $(if ($InstallRoot) { $InstallRoot } else { 'C:\inetpub\Tara' }) -Detail $msg
+    }
+    throw
+}

@@ -27,3 +27,5 @@ C:\inetpub\Tara\
 ```
 
 جزئیات در `public/guide/tara-technical-guide.html` (کنسول) و `docs/Development/sandbox-configuration.md`.
+
+**v0.3.4:** کلیدهای نمونه در `TARA.Management.API/appsettings.*` — `Tara:Analytics` (تاریخچه نمودار)، `Tara:Integrations:RabbitMq`، `Tara:Oidc`.

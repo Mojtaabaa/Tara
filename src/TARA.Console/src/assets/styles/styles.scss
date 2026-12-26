@@ -1,1 +1,18 @@
-// Write your overrides
+.v-application,
+.v-application *:not(.v-icon):not([class*="ri-"]) {
+  font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif !important;
+}
+
+.v-application {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 960px) {
+  .v-card-title {
+    font-size: 1.1rem !important;
+  }
+
+  .v-data-table {
+    font-size: 0.85rem;
+  }
+}

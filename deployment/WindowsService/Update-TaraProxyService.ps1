@@ -49,6 +49,7 @@ try {
         if ($LASTEXITCODE -ge 8) {
             throw "robocopy failed with exit code $LASTEXITCODE."
         }
+        Assert-TaraPublishedHostLayout -HostDirectory $proxyDest -HostBaseName $settings.ProxyFolderName -InstallRoot $InstallRoot
     }
     else {
         Publish-TaraProject -ProjectPath $projectPath -OutputPath $staging
@@ -64,8 +65,10 @@ finally {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
 
+    $exePath = Join-Path $proxyDest "$($settings.ProxyFolderName).exe"
+    $sandboxRoot = Join-Path $InstallRoot $settings.SandboxFolderName
     Write-Host "Starting '$serviceName'..."
-    Start-Service -Name $serviceName
+    Start-TaraWindowsService -ServiceName $serviceName -InstallRoot $InstallRoot -ExePath $exePath -SandboxRoot $sandboxRoot
 }
 
 Write-Host '[OK] Upgrade complete. Sandbox configuration was not modified.'

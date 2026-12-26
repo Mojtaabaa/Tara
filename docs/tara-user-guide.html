@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="fa-IR" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>راهنمای کاربری TARA</title>
+  <link rel="stylesheet" href="/guide/tara-guide-fonts.css" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --fg: #1a1a1a;
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --accent: #0D9488;
+      --muted: #5c5c6f;
+      --border: #e4e6ef;
+    }
+  @media (prefers-color-scheme: dark) {
+      :root {
+        --fg: #e8e8ef;
+        --bg: #12121a;
+        --card: #1c1c28;
+        --muted: #a8a8b8;
+        --border: #2e2e3d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--fg);
+      background: var(--bg);
+      direction: rtl;
+      text-align: right;
+    }
+    .en,
+    [lang="en"] {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+    }
+    code, pre, .mono {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.92em;
+    }
+    .page {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 0.75rem;
+      color: var(--accent);
+    }
+    p { margin: 0 0 0.75rem; }
+    ul { margin: 0 0 0.75rem; padding-right: 1.25rem; }
+    li { margin-bottom: 0.35rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .note {
+      border-right: 4px solid var(--accent);
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-radius: 0 8px 8px 0;
+      margin-top: 0.5rem;
+    }
+    footer {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    nav.toc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    nav.toc ul { margin: 0.35rem 0 0; padding-right: 1.25rem; }
+    nav.toc a { color: var(--accent); }
+    code {
+      background: color-mix(in srgb, var(--border) 40%, transparent);
+      padding: 0.1em 0.35em;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+  pre {
+      direction: ltr;
+      text-align: left;
+      font-family: Consolas, monospace;
+      font-size: 0.88em;
+      background: color-mix(in srgb, var(--border) 35%, transparent);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .warn {
+      border-right: 4px solid #d97706;
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in srgb, #d97706 10%, transparent);
+      border-radius: 0 8px 8px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin: 0.5rem 0 0.75rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      text-align: right;
+    }
+    th { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    figure.guide-figure {
+      margin: 1rem 0 1.25rem;
+      text-align: center;
+    }
+    figure.guide-figure img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+    }
+    figure.guide-figure figcaption {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+      line-height: 1.6;
+    }
+    .img-slot {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: color-mix(in srgb, var(--border) 25%, transparent);
+    }
+    .img-slot code { font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>راهنمای کاربری <span lang="en" class="en">TARA</span></h1>
+      <p class="subtitle">
+        <span lang="en" class="en">Traffic Allocation &amp; Routing Architecture</span>
+        — راهنمای اپراتور کنسول (v0.3.8 — موجودیت‌ها، انتشار، سناریوی مشتری)
+      </p>
+    </header>
+
+    <nav class="toc" aria-label="فهرست">
+      <strong>فهرست</strong>
+      <ul>
+        <li><a href="#pilot-handoff">کارت تحویل پایلوت (ورود و آدرس)</a></li>
+        <li><a href="#verify-install">تأیید نصب</a></li>
+        <li><a href="#before-start">پیش از ورود</a></li>
+        <li><a href="#login">ورود به کنسول</a></li>
+        <li><a href="#console-ui">رابط کنسول (نوار محیط، راهنمای صفحه، ناوبری)</a></li>
+        <li><a href="#first-steps">اولین کارها</a></li>
+        <li><a href="#entity-model">محیط، کلاستر، مسیر و نود — ارتباط موجودیت‌ها</a></li>
+        <li><a href="#scenario-customer-vianna">سناریوی کامل کنسول (customer.viannacloud.ir)</a>
+          <ul>
+            <li><a href="#scenario-map">نقشهٔ سرویس‌ها</a></li>
+            <li><a href="#scenario-go-live">چک‌لیست Go-Live (خانه)</a></li>
+            <li><a href="#scenario-step-login">ورود و محیط</a></li>
+            <li><a href="#scenario-step-clusters">کلاسترها و چند سرور</a></li>
+            <li><a href="#scenario-step-routes">مسیرهای URL</a></li>
+            <li><a href="#scenario-step-gateway">درگاه API (اختیاری)</a></li>
+            <li><a href="#scenario-step-publish">اعتبارسنجی و انتشار</a></li>
+            <li><a href="#scenario-step-versions">نسخه‌ها، مقایسه و GitOps</a></li>
+            <li><a href="#scenario-step-nodes">نودهای پراکسی</a></li>
+            <li><a href="#scenario-step-reports">گزارش و SLA</a></li>
+            <li><a href="#scenario-step-sla-settings">آستانه SLA و وب‌هوک</a></li>
+            <li><a href="#scenario-step-release">کاناری و نگهداری</a></li>
+          </ul>
+        </li>
+        <li><a href="#scenario-viewer">راهنمای بیننده (Viewer)</a>
+          <ul>
+            <li><a href="#scenario-viewer-menu">منوها و محدودیت‌ها</a></li>
+            <li><a href="#scenario-viewer-daily">روال روزانه</a></li>
+            <li><a href="#scenario-viewer-triage">علائم و ارجاع</a></li>
+          </ul>
+        </li>
+        <li><a href="#routing-learning-path">مفاهیم مسیریابی (قدم‌به‌قدم)</a>
+          <ul>
+            <li><a href="#learn-proxy-nodes">۱. نودهای پروکسی</a></li>
+            <li><a href="#learn-clusters">۲. کلاستر</a></li>
+            <li><a href="#learn-yarp-routes">۳. مسیرهای YARP</a></li>
+            <li><a href="#learn-canary">۴. کاناری (Canary)</a></li>
+            <li><a href="#learn-intelligence">۵. مسیریابی هوشمند</a></li>
+          </ul>
+        </li>
+        <li><a href="#backends-behind-tara">تعریف سرویس‌های پشت TARA</a></li>
+        <li><a href="#node-sync-operator">همگام‌سازی نود (نقش فنی)</a></li>
+        <li><a href="tara-technical-guide.html#node-apikey">راهنمای فنی — ApiKey نود</a></li>
+        <li><a href="#ops-analytics">تحلیل و SLA (نمودار تاریخچه)</a></li>
+        <li><a href="#ops-integrations">رویدادها و RabbitMQ</a></li>
+      </ul>
+    </nav>
+
+    <section id="pilot-handoff">
+      <h2>کارت تحویل پایلوت (پکیج v0.3.8)</h2>
+      <p>
+        اگر تیم فنی پکیج استاندارد را نصب کرده و <code>appsettings.Production.json</code> را ویرایش نکرده،
+        می‌توانید با مقادیر زیر وارد شوید. قبل از استفادهٔ سازمانی واقعی حتماً رمزها و کلیدها را عوض کنید.
+      </p>
+      <table>
+        <thead><tr><th>مورد</th><th>مقدار</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>آدرس کنسول (مثال)</td>
+            <td><code>https://tara.viannacloud.ir/login</code></td>
+          </tr>
+          <tr>
+            <td>مدیر (Admin)</td>
+            <td><code>admin@tara.local</code> · رمز: <code>Admin123!</code></td>
+          </tr>
+          <tr>
+            <td>بیننده (Viewer)</td>
+            <td><code>viewer@tara.local</code> · رمز: <code>Viewer123!</code></td>
+          </tr>
+          <tr>
+            <td>محیط در کنسول</td>
+            <td><strong>نوار محیط</strong> بالای صفحات عملیاتی (کلاسترها، مسیرها، پیکربندی، نودها و …) — در پایلوت معمولاً محیط seed‌شده با نام <code>Development</code> است. Admin می‌تواند نام و پرچم «محیط تولید» را ویرایش یا محیط اضافی بسازد/حذف کند (حداقل یک محیط باید بماند).</td>
+          </tr>
+          <tr>
+            <td>نود پراکسی از پیش seed‌شده</td>
+            <td><code>proxy-dev-1</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="warn">
+        این حساب‌ها فقط برای <strong>راه‌اندازی اولیه</strong> در فایل Production پکیج هستند،
+        نه همان فایل Development روی لپ‌تاپ. جزئیات فنی:
+        <a href="tara-technical-guide.html#auth-credentials">ورود و JWT</a>
+        و
+        <a href="tara-technical-guide.html#node-apikey">ApiKey نود</a>.
+      </div>
+    </section>
+
+    <section id="intro">
+      <h2>معرفی</h2>
+      <p>
+        <span lang="en" class="en">TARA</span> سامانه متوازن‌سازی بار و
+        <span lang="en" class="en">Reverse Proxy</span> لایهٔ
+        <span lang="en" class="en">HTTP/HTTPS</span> برای سرویس‌های سازمان است. این راهنما به زبان فارسی نوشته شده و اصطلاحات فنی انگلیسی بدون به‌هم‌ریختگی متن نمایش داده می‌شوند.
+      </p>
+      <p>
+        <strong>دو نقش متفاوت:</strong>
+        <em>نصب‌کننده/مدیر فنی</em> سرور را آماده می‌کند (سرویس‌ها، SQL، IIS) —
+        <a href="tara-technical-guide.html#install-guide">راهنمای نصب ساده در راهنمای فنی</a>.
+        <em>اپراتور</em> (شما در این سند) بعد از نصب، از <strong>کنسول وب</strong> مسیرها و مقصدها را مدیریت می‌کند.
+      </p>
+    </section>
+
+    <section id="verify-install">
+      <h2>تأیید نصب توسط تیم فنی (قبل از تحویل به اپراتور)</h2>
+      <ul>
+        <li>سرویس‌ها: <code>Get-Service TARA.Proxy, TARA.Management.API</code> → وضعیت Running</li>
+        <li>فایل‌های .NET: وجود <code>TARA.Proxy.Host.runtimeconfig.json</code> در پوشهٔ پراکسی</li>
+        <li>سلامت: <code>/health/live</code> روی پورت‌های 5080 (پراکسی) و 5116 (API)</li>
+        <li>کنسول در مرورگر باز می‌شود؛ ورود با <code>DevAuth:Users</code> در <code>appsettings.Production.json</code>
+          (<a href="#pilot-handoff">مقادیر پایلوت</a>)</li>
+        <li>پراکسی: <code>Tara:Node:Enabled</code> و تست <code>node-login</code> — <a href="tara-technical-guide.html#node-apikey">راهنمای ApiKey</a></li>
+      </ul>
+      <p>
+        نصب تمیز یا رفع خطا:
+        <a href="tara-technical-guide.html#install-clean">راهنمای فنی — نصب تمیز از اول</a>
+        (<code>Run-TaraCleanInstall.ps1</code> در پکیج v0.3.0+).
+      </p>
+    </section>
+
+    <section id="before-start">
+      <h2>پیش از اولین ورود</h2>
+      <p>این موارد را از تیم نصب بگیرید؛ بدون آن‌ها کنسول کار نمی‌کند:</p>
+      <ul>
+        <li><strong>آدرس کنسول</strong> در مرورگر — مثلاً <code>http://نام-سرور:8080</code> یا آدرس HTTPS سازمان</li>
+        <li><strong>نام کاربری و رمز</strong> — جدول <a href="#pilot-handoff">کارت تحویل پایلوت</a> یا اطلاعات اختصاصی سازمان</li>
+        <li>اطمینان از روشن بودن سرویس‌های <code>TARA.Management.API</code> و <code>TARA.Proxy</code> روی سرور</li>
+      </ul>
+      <div class="note">
+        اگر صفحه باز می‌شود ولی بعد از ورود خطای شبکه می‌بینید، مشکل معمولاً از API یا تنظیم IIS است —
+        به <a href="tara-technical-guide.html#install-guide">راهنمای نصب</a> بخش عیب‌یابی مراجعه کنید یا با پشتیبان تماس بگیرید.
+      </div>
+    </section>
+
+    <section id="login">
+      <h2>ورود به کنسول</h2>
+      <ul>
+        <li>آدرس کنسول را در مرورگر باز کنید.</li>
+        <li>نام کاربری و رمز عبور را وارد کنید و ورود را بزنید — یا در صورت فعال بودن SSO سازمانی، دکمهٔ <strong>ورود سازمانی</strong> را بزنید.</li>
+        <li>پس از ورود موفق، به داشبورد مدیریت هدایت می‌شوید.</li>
+        <li>نقش <span lang="en" class="en">Viewer</span> فقط مشاهده دارد؛ نقش <span lang="en" class="en">Admin</span> امکان تعریف مسیر، کلاستر و انتشار (<span lang="en" class="en">Publish</span>) را دارد.</li>
+      </ul>
+      <div class="note">
+        روی <strong>سرور Production</strong> با پکیج پایلوت، همان نام‌های نمونه در
+        <code>appsettings.Production.json</code> فعال هستند — نگه‌داری را به
+        <a href="#pilot-handoff">کارت تحویل</a> بسپارید.
+        روی <strong>لپ‌تاپ توسعه</strong> معادل آن‌ها در <code>appsettings.Development.json</code> است.
+        قبل از GO زنده: <code>SigningKey</code>، رمزها و <code>ApiKey</code> نود را عوض کنید.
+      </div>
+      <div class="note">
+        روی IIS اگر آدرس <code>/login</code> باز می‌شود ولی <code>/login/</code> خطای <strong>403</strong> می‌دهد،
+        پس از به‌روزرسانی v0.3.8 کنسول را دوباره deploy کنید (قوانین SPA در <code>web.config</code> و حذف پوشهٔ فیزیکی <code>login</code>).
+        جزئیات: <a href="tara-technical-guide.html#iis-console-spa">کنسول IIS و مسیر ورود</a>.
+      </div>
+    </section>
+
+    <section id="console-ui">
+      <h2>رابط کنسول — نوار محیط، راهنما، ناوبری</h2>
+      <ul>
+        <li><strong>نوار محیط</strong> — انتخاب محیط فعال؛ برای Admin: «محیط جدید»، <strong>ویرایش</strong> (نام و علامت تولید)، <strong>حذف</strong> با نمایش وابستگی‌ها یا حذف آبشاری (<code>cascade</code>) در صورت تأیید.</li>
+        <li><strong>راهنمای صفحه</strong> — پنل جمع‌شوندهٔ «راهنمای صفحه» زیر نوار محیط (یا بالای محتوا) با لینک به بخش مرتبط در همین سند.</li>
+        <li><strong>مسیر (breadcrumb)</strong> — زیر هدر اصلی، با آیکون هر صفحه؛ مثلاً <strong>خطاها</strong> دیگر بدون منو باز نمی‌شود.</li>
+        <li><strong>منوی کناری</strong> — خانه، کلاسترها، مسیرها، پیکربندی، نودها، درگاه، انتشار و کاناری، تحلیل، هوشمند، نگهداری، <strong>سلامت</strong> (<code>/health</code>)، خطاها، فعالیت‌ها.</li>
+        <li><strong>منوی کاربر</strong> (آواتار) — پروفایل، <strong>تنظیمات</strong> (SLA داشبورد، ثبت‌نام، وب‌هوک)، خروج و لینک راهنما.</li>
+        <li><strong>زبان</strong> — فارسی / انگلیسی از تنظیمات ظاهر کنسول.</li>
+      </ul>
+      <figure class="guide-figure" id="fig-console-environment-bar">
+        <img
+          src="/guide/images/console-environment-bar.png"
+          alt="نمودار نوار محیط و منوی کناری کنسول"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>دارایی: <code>console-environment-bar</code></figcaption>
+      </figure>
+    </section>
+
+    <section id="first-steps">
+      <h2>اولین کارها بعد از ورود (اپراتور)</h2>
+      <ol>
+        <li>در <strong>نوار محیط</strong> بالای صفحات عملیاتی محیط (<em>Environment</em>) را انتخاب کنید؛ اگر خالی است و نقش Admin دارید، <strong>محیط جدید</strong> بسازید.</li>
+        <li>در پایلوت نود <code>proxy-dev-1</code> از قبل در پایگاه هست؛ در صفحهٔ <strong>Nodes</strong> شناسهٔ GUID را ببینید و
+          با مدیر فنی هماهنگ کنید. اگر نود جدید ثبت می‌کنید، <code>NodeId</code> جدید باید در sandbox پراکسی هم نوشته شود.</li>
+        <li>سرویس‌های واقعی (LMS، API و …) را طبق بخش <a href="#backends-behind-tara">تعریف سرویس‌های پشت TARA</a> پشت پراکسی تعریف کنید.</li>
+        <li>در صورت نیاز <strong>Validate</strong>، سپس <strong>Publish</strong> — snapshot به نودهای پراکسی می‌رسد.</li>
+        <li>در صفحهٔ <strong>Nodes</strong> وضعیت heartbeat و سلامت مقصدها را بررسی کنید.</li>
+      </ol>
+      <p>
+        کاربران نهایی سازمان معمولاً به <strong>پورت پراکسی</strong> (مثلاً 5080) یا نام دامنهٔ جلوی TARA وصل می‌شوند،
+        نه به آدرس کنسول مدیریت.
+      </p>
+      <p>
+        برای دیاگرام و جدول روابط موجودیت‌ها بخش <a href="#entity-model">محیط، کلاستر، مسیر و نود</a> را ببینید.
+      </p>
+    </section>
+
+    <section id="entity-model">
+      <h2>محیط، کلاستر، مسیر و نود — ارتباط موجودیت‌ها</h2>
+      <p>
+        در کنسول <span lang="en" class="en">TARA</span> چهار مفهوم اصلی بیشترین سؤال اپراتور را جواب می‌دهند.
+        همهٔ آن‌ها زیر یک <strong>محیط (Environment)</strong> تعریف می‌شوند — مثلاً «آزمایش» و «تولید» دو محیط جدا با پیکربندی مستقل هستند.
+        از <strong>نوار محیط</strong> بالای صفحات یکی را انتخاب می‌کنید؛ هر API و هر جدول در کنسول به همان محیط فیلتر می‌شود.
+      </p>
+
+      <figure class="guide-figure" id="fig-entity-map">
+        <img
+          src="/guide/images/entity-map.png"
+          alt="نمودار: محیط شامل کلاستر و مسیر؛ نود پراکسی snapshot منتشرشده را دریافت می‌کند؛ درخواست کاربر از مسیر به کلاستر و مقصد می‌رود."
+          width="960"
+          loading="lazy"
+          onerror="this.style.display='none'; var el=this.nextElementSibling; if(el) el.style.display='block';"
+        />
+        <div class="img-slot" style="display:none" data-fallback-for="entity-map">
+          جایگاه تصویر <code>entity-map.png</code> —
+          پس از تولید، فایل را در <code>guide/images/</code> قرار دهید
+          (<a href="/guide/images/README-IMAGES.md">راهنمای نام‌گذاری و پرامپت</a>).
+        </div>
+        <figcaption>
+          شکل ۱ — روابط موجودیت‌ها (شناسهٔ دارایی: <code>entity-map</code>).
+          نسخهٔ متنی همین شکل در جدول و نمودار زیر آمده است.
+        </figcaption>
+      </figure>
+
+      <table>
+        <thead>
+          <tr><th>موجودیت</th><th>نقش</th><th>صفحهٔ کنسول</th><th>به چه چیزی وصل است؟</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>محیط</strong><br><span lang="en" class="en">Environment</span></td>
+            <td>مرز پیکربندی (پیش‌نویس + نسخهٔ فعال)</td>
+            <td>نوار محیط</td>
+            <td>شامل همهٔ کلاسترها، مسیرها، درگاه، کاناری، نگهداری و …؛ نودها snapshot را <em>برای محیط منتشرشده</em> اعمال می‌کنند</td>
+          </tr>
+          <tr>
+            <td><strong>کلاستر</strong><br><span lang="en" class="en">Cluster</span></td>
+            <td>«کجا بفرستیم» — گروه مقصد (سرورهای پشت سرویس)</td>
+            <td>کلاسترها</td>
+            <td>یک یا چند <strong>مقصد (Destination)</strong> با URL؛ مسیرها با <code>ClusterId</code> به کلاستر اشاره می‌کنند</td>
+          </tr>
+          <tr>
+            <td><strong>مسیر</strong><br><span lang="en" class="en">Route</span> / YARP</td>
+            <td>«چه URLای» به کدام کلاستر برود</td>
+            <td>مسیرها</td>
+            <td>تطبیق <code>Host</code> / <code>Path</code> → شناسهٔ کلاستر؛ بدون مسیر مناسب ترافیک به مقصد درست نمی‌رسد</td>
+          </tr>
+          <tr>
+            <td><strong>نود</strong><br><span lang="en" class="en">Proxy node</span></td>
+            <td>دروازهٔ ورود ترافیک کاربران (data plane)</td>
+            <td>نودها</td>
+            <td>ثبت در Control Plane؛ پس از <strong>Publish</strong> نسخهٔ snapshot را می‌گیرد و درخواست را طبق مسیر/کلاستر فوروارد می‌کند</td>
+          </tr>
+          <tr>
+            <td><strong>نسخه / انتشار</strong><br><span lang="en" class="en">Snapshot</span></td>
+            <td>لحظهٔ ثبت‌شدهٔ پیکربندی محیط</td>
+            <td>پیکربندی، پنل Validate/Publish</td>
+            <td>Validate/Plan/Publish روی کل محیط؛ فعال‌شدن نسخه → sync به نودهای آنلاین</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="font-size:1.05rem;margin:1.25rem 0 0.5rem;color:var(--fg);">دو مسیر: تنظیم در برابر ترافیک زنده</h3>
+      <pre class="mono">[کنسول — محیط X]
+  کلاسترها + مسیرها + …  →  ذخیره = پیش‌نویس در SQL
+  Validate → Plan → Publish  →  نسخهٔ فعال + ارسال به نودها
+
+[کاربر نهایی]
+  HTTPS → نود پراکسی  →  مسیر (Route)  →  کلاستر  →  مقصد (سرور LMS/API/…)</pre>
+
+      <figure class="guide-figure" id="fig-traffic-flow">
+        <img
+          src="/guide/images/traffic-flow.png"
+          alt="جریان درخواست کاربر از نود پراکسی به مسیر، کلاستر و سرور مقصد."
+          width="960"
+          loading="lazy"
+          onerror="this.style.display='none'; var el=this.nextElementSibling; if(el) el.style.display='block';"
+        />
+        <div class="img-slot" style="display:none" data-fallback-for="traffic-flow">
+          جایگاه تصویر <code>traffic-flow.png</code> (شناسه: <code>traffic-flow</code>)
+        </div>
+        <figcaption>شکل ۲ — مسیر ترافیک کاربر (دارایی: <code>traffic-flow</code>)</figcaption>
+      </figure>
+
+      <figure class="guide-figure" id="fig-publish-pipeline">
+        <img
+          src="/guide/images/publish-pipeline.png"
+          alt="گام‌های Validate، Plan، تأیید در تولید، و Publish snapshot از کنسول به نودها."
+          width="960"
+          loading="lazy"
+          onerror="this.style.display='none'; var el=this.nextElementSibling; if(el) el.style.display='block';"
+        />
+        <div class="img-slot" style="display:none" data-fallback-for="publish-pipeline">
+          جایگاه تصویر <code>publish-pipeline.png</code> (شناسه: <code>publish-pipeline</code>)
+        </div>
+        <figcaption>شکل ۳ — خط لولهٔ انتشار در یک محیط (دارایی: <code>publish-pipeline</code>)</figcaption>
+      </figure>
+
+      <div class="note">
+        <strong>ترتیب کار اپراتور:</strong>
+        داخل محیط انتخاب‌شده ابتدا <strong>کلاستر</strong> (مقصدها)، سپس <strong>مسیر</strong> (اتصال URL به کلاستر)،
+        اختیاری درگاه → <strong>Validate</strong> → <strong>Publish</strong> → در <strong>نودها</strong> نسخهٔ اعمال‌شده و سلامت مقصد را ببینید.
+        جزئیات گام‌به‌گام: <a href="#routing-learning-path">یادگیری مسیریابی</a> و
+        <a href="tara-architecture.html#console-entities">معماری — موجودیت‌های کنسول</a>.
+      </div>
+      <p style="font-size:0.9rem;color:var(--muted);">
+        تولید تصاویر: <a href="/guide/images/README-IMAGES.md">README-IMAGES.md</a> و فهرست <a href="/guide/images/manifest.json">manifest.json</a>.
+      </p>
+    </section>
+
+    <section id="scenario-customer-vianna">
+      <h2>سناریوی کامل کنسول — <code>customer.viannacloud.ir</code> و چند سرور</h2>
+      <p>
+        این بخش برای <strong>اپراتور بدون دانش عمیق فنی</strong> نوشته شده: فقط از منوی کنسول استفاده می‌کنید.
+        تیم فنی یک‌بار سرویس‌های <span lang="en" class="en">TARA</span> و دامنه را روی سرورها نصب می‌کند؛ بقیهٔ کارها از کنسول است.
+      </p>
+
+      <h3 id="scenario-map">نقشهٔ سرویس‌ها (فرض این راهنما)</h3>
+      <pre>
+کاربران سازمان ──► https://customer.viannacloud.ir  (پشت صحنه: TARA Proxy روی ۲ سرور)
+                         │
+         ┌────────────────┼────────────────┐
+         ▼                ▼                ▼
+   کلاستر lms        کلاستر api      کلاستر portal
+   LMS سرور ۱       API سرور ۱      پورتال سرور ۱
+   LMS سرور ۲       API سرور ۲      (مقصد دوم اختیاری)
+      </pre>
+      <table>
+        <thead><tr><th>نام در کنسول</th><th>معنی برای کاربر</th><th>آدرس نمونه مقصد (داخلی)</th></tr></thead>
+        <tbody>
+          <tr><td>کلاستر <code>lms</code></td><td>سامانه آموزش</td><td><code>https://lms-srv1.internal/</code> و <code>https://lms-srv2.internal/</code></td></tr>
+          <tr><td>کلاستر <code>api</code></td><td>API برنامه‌ها</td><td><code>https://api-srv1.internal/</code> و <code>https://api-srv2.internal/</code></td></tr>
+          <tr><td>کلاستر <code>portal</code></td><td>صفحهٔ اصلی مشتری</td><td><code>https://portal-srv1.internal/</code></td></tr>
+          <tr><td>نود <code>edge-1</code> / <code>edge-2</code></td><td>دو سرور ورود ترافیک</td><td>همان ماشین‌هایی که <code>TARA.Proxy</code> روی آن‌هاست</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        در صفحهٔ <strong>خانه</strong> کنسول دکمهٔ «سناریوی گام‌به‌گام» همین بخش را باز می‌کند.
+      </div>
+
+      <h3 id="scenario-console-map">نگاشت منوی کنسول به کارها</h3>
+      <table>
+        <thead><tr><th>منو</th><th>چه زمانی بروید؟</th></tr></thead>
+        <tbody>
+          <tr><td><strong>خانه</strong></td><td>وضعیت کلی: نود آنلاین، مقصد سالم، نگهداری، ترافیک</td></tr>
+          <tr><td><strong>کلاسترها</strong></td><td>تعریف سرورهای پشت TARA و توزیع بار</td></tr>
+          <tr><td><strong>مسیرها</strong></td><td>کدام آدرس URL به کدام کلاستر برود</td></tr>
+          <tr><td><strong>پیکربندی</strong></td><td>خروجی/ورود JSON، وضعیت انتشار، رویدادها (مدیر)</td></tr>
+          <tr><td><strong>نودها</strong></td><td>مشاهدهٔ heartbeat و سلامت مقصدها</td></tr>
+          <tr><td><strong>درگاه API</strong></td><td>کلید API و محدودیت (در صورت نیاز)</td></tr>
+          <tr><td><strong>انتشار و کاناری</strong></td><td>درصد ترافیک به نسخهٔ جدید</td></tr>
+          <tr><td><strong>تحلیل و SLA</strong></td><td>نمودار و جدول درخواست‌ها</td></tr>
+          <tr><td><strong>مسیریابی هوشمند</strong></td><td>پیشنهاد ظرفیت و kill switch</td></tr>
+          <tr><td><strong>نگهداری</strong></td><td>پنجرهٔ توقف انتشار</td></tr>
+          <tr><td><strong>سلامت</strong></td><td>خلاصهٔ وضعیت سرویس‌ها (عمومی/بدون لاگین در صورت تنظیم)</td></tr>
+          <tr><td><strong>تنظیمات</strong></td><td>منوی کاربر → ثبت‌نام، SLA سراسری/هر محیط، وب‌هوک SLA</td></tr>
+          <tr><td><strong>فعالیت‌ها / خطاها</strong></td><td>ممیزی با جستجو و به‌روزرسانی؛ خطاها با شناسهٔ عمومی و layout کامل</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        روی بسیاری از صفحات پنل <strong>راهنمای صفحه</strong> توضیح کوتاه همان کار را می‌دهد — بخش <a href="#console-ui">رابط کنسول</a>.
+      </div>
+
+      <h3 id="scenario-go-live">چک‌لیست Go-Live روی خانه (بعد از نصب ZIP)</h3>
+      <p>
+        با نقش <strong>Admin</strong> در <strong>خانه</strong> کارت «چک‌لیست آماده‌باش» را می‌بینید: انتخاب Production، کلاستر و مسیر،
+        Publish موفق، همهٔ نودها آنلاین، و بررسی SLA در تنظیمات. هر ردیف لینک به همان صفحه و بخش همین راهنما دارد.
+        وقتی همه سبز شد می‌توانید کارت را ببندید.
+      </p>
+
+      <h3 id="scenario-step-login">قدم ۱ — ورود و انتخاب محیط</h3>
+      <ol>
+        <li>آدرس کنسول (مثلاً <code>https://tara.viannacloud.ir/login</code>) را باز کنید.</li>
+        <li>با حساب <strong>Admin</strong> (تعریف سرویس‌ها و انتشار) یا <strong>Viewer</strong> (فقط مشاهده گزارش) وارد شوید.</li>
+        <li>از <strong>نوار محیط</strong> محیط <strong>Production</strong> (یا نام توافق‌شده) را انتخاب کنید؛ Admin: «محیط جدید»، ویرایش نام/پرچم تولید، یا حذف (با تأیید وابستگی‌ها).</li>
+      </ol>
+
+      <h3 id="scenario-step-clusters">قدم ۲ — کلاسترها: وصل کردن چند سرور به هر سرویس</h3>
+      <ol>
+        <li>منوی <strong>کلاسترها</strong> → <strong>کلاستر جدید</strong> (یا ویرایش/حذف از دکمه‌های هر ردیف — پیام خطا در همان دیالوگ نمایش داده می‌شود).</li>
+        <li>برای LMS: شناسه <code>lms</code>، سیاست <span lang="en" class="en">RoundRobin</span> (راهنمای کوتاه سیاست‌ها در پنل همان صفحه)، دو مقصد با آدرس سرورهای LMS و وزن یکسان.</li>
+        <li>همین کار را برای <code>api</code> (دو سرور API) و <code>portal</code> (یک یا چند سرور) تکرار کنید.</li>
+        <li><strong>ذخیره</strong> کنید. هنوز ترافیک زنده عوض نشده تا Publish نکنید.</li>
+      </ol>
+      <div class="warn">
+        اگر مقصد «خارج از allowlist» رد شد، آدرس را با تیم فنی هماهنگ کنید — اپراتور فقط آدرس‌های تأییدشده را وارد می‌کند.
+      </div>
+
+      <h3 id="scenario-step-routes">قدم ۳ — مسیرها: آدرس <code>customer.viannacloud.ir</code></h3>
+      <p>منوی <strong>مسیرها</strong> — برای هر سرویس یک مسیر نمونه:</p>
+      <table>
+        <thead><tr><th>شناسه مسیر</th><th>مسیر (Match)</th><th>کلاستر</th><th>نتیجه برای کاربر</th></tr></thead>
+        <tbody>
+          <tr><td><code>route-lms</code></td><td><code>/lms/{**catch-all}</code></td><td><code>lms</code></td><td><code>https://customer.viannacloud.ir/lms/...</code> → LMS</td></tr>
+          <tr><td><code>route-api</code></td><td><code>/api/{**catch-all}</code></td><td><code>api</code></td><td>فراخوانی API از همان دامنه</td></tr>
+          <tr><td><code>route-portal</code></td><td><code>/{**catch-all}</code></td><td><code>portal</code></td><td>بقیهٔ مسیرها به پورتال (ترتیب/اولویت را با تیم فنی چک کنید)</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="scenario-step-gateway">قدم ۴ — درگاه API (اختیاری)</h3>
+      <p>
+        اگر برنامه‌های خارجی باید با <code>X-Api-Key</code> به <code>/api/...</code> وصل شوند، منوی <strong>درگاه API</strong> را باز کنید،
+        کلید و محدودیت نرخ را تنظیم کنید، سپس دوباره <strong>Publish</strong> کنید.
+      </p>
+
+      <h3 id="scenario-step-publish">قدم ۵ — اعتبارسنجی و انتشار</h3>
+      <ol>
+        <li><strong>پیکربندی</strong> یا <strong>کلاسترها</strong> → پنل «اعتبارسنجی و انتشار».</li>
+        <li><strong>Validate</strong> — اگر خطا بود، متن خطا را بخوانید (مسیر بدون کلاستر، مقصد خالی، یا ارجاع به کلاستر/مسیری که در <em>همین محیط</em> در پایگاه نیست). اعتبارسنجی فقط روی دادهٔ کنسول است — مسیرهای ناموجود را در <strong>مسیرها</strong> اضافه کنید یا کلاستر seed‌شده را بسازید؛ دیگر از قالب دمو پر نمی‌شود.</li>
+        <li><strong>Plan</strong> — پیش‌نمایش نسخه بعدی.</li>
+        <li><strong>Publish</strong> — در محیط تولید ممکن است تأیید (approval) لازم باشد؛ از همان صفحه انتخاب کنید.</li>
+        <li>پس از Publish به <strong>نودها</strong> بروید؛ نسخهٔ اعمال‌شده باید با نسخهٔ فعال یکی شود.</li>
+      </ol>
+
+      <h3 id="scenario-step-versions">قدم ۵ب — نسخه‌ها، مقایسه و GitOps</h3>
+      <ul>
+        <li>در <strong>پیکربندی</strong> → فهرست نسخه‌ها: دو نسخه را برای <strong>مقایسه</strong> انتخاب کنید (تفاوت کلاسترها و مسیرها قبل از Rollback).</li>
+        <li><strong>Rollback</strong> با تأیید؛ سپس نودها را چک کنید.</li>
+        <li>دکمهٔ <strong>خروجی GitOps</strong> (وقتی نسخهٔ فعال دارید) — JSON برای commit در repo زیرساخت (CI/CD). انتشار زنده همچنان از کنسول.</li>
+      </ul>
+
+      <h3 id="scenario-step-nodes">قدم ۶ — دو نود پراکسی (edge-1 و edge-2)</h3>
+      <ol>
+        <li>منوی <strong>نودها</strong> — باید هر دو نود <strong>Online</strong> باشند؛ اگر وضعیت اجرا <strong>Unknown</strong> است معمولاً Agent هنوز نسخهٔ runtime را گزارش نکرده — با فنی هماهنگ کنید.</li>
+        <li>برای نود جدید: «ثبت نود»، نام <code>edge-1</code>؛ شناسهٔ GUID را به تیم فنی بدهید تا سرویس پراکسی روی همان سرور پیکربندی شود (یک‌بار).</li>
+        <li>جدول «سلامت مقصدها» نشان می‌دهد کدام سرور پشت LMS/API سالم است — قرمز یعنی آن سرور پاسخ نمی‌دهد، نه لزوماً کل سایت.</li>
+      </ol>
+      <figure class="guide-figure" id="fig-multi-node-sync">
+        <img
+          src="/guide/images/multi-node-sync.png"
+          alt="همگام‌سازی snapshot روی دو نود پراکسی"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>دارایی: <code>multi-node-sync</code></figcaption>
+      </figure>
+
+      <h3 id="scenario-step-reports">قدم ۷ — گزارش‌گیری بدون خط فرمان</h3>
+      <ul>
+        <li><strong>تحلیل و SLA</strong>: درخواست‌ها، خطا، نمودار؛ اگر analytics آماده نیست بنر راه‌اندازی متن را برای تیم فنی کپی کنید.</li>
+        <li><strong>فعالیت‌ها</strong>: ممیزی؛ از فیلترهای بالا (Publish، کلاسترها، …) برای جستجوی سریع استفاده کنید.</li>
+        <li><strong>خطاها</strong>: فهرست با منوی کامل و breadcrumb؛ شناسهٔ عمومی (<code>publicId</code>) برای تیکت — لینک <code>/errors/public/{id}</code> برای اشتراک بدون لاگین.</li>
+        <li><strong>خانه</strong>: خلاصهٔ لحظه‌ای برای جلسهٔ عملیاتی روزانه؛ کارت‌های زرد/قرمز مطابق آستانهٔ SLA در <strong>تنظیمات</strong>.</li>
+      </ul>
+
+      <h3 id="scenario-step-sla-settings">قدم ۷ب — آستانهٔ SLA و وب‌هوک (Admin)</h3>
+      <ol>
+        <li>منوی <strong>تنظیمات</strong> — آستانهٔ <strong>سراسری</strong> (پیش‌فرض همهٔ محیط‌ها).</li>
+        <li>محیط <strong>Production</strong> را از نوار بالا انتخاب کنید → «آستانهٔ جدا برای این محیط» (مثلاً سخت‌گیرانه‌تر).</li>
+        <li>اختیاری: <strong>وب‌هوک SLA</strong> — پس از چند دقیقه در وضعیت بحرانی روی خانه، JSON به آدرس HTTPS (برای ایمیل از Power Automate / n8n).</li>
+        <li><strong>ذخیره</strong> — رنگ کارت‌های <strong>خانه</strong> برای Viewer و Admin از آستانهٔ <em>مؤثر</em> همان محیط پیروی می‌کند.</li>
+      </ol>
+
+      <h3 id="scenario-step-release">قدم ۸ — کاناری، هوشمند، نگهداری</h3>
+      <ul>
+        <li><strong>انتشار و کاناری</strong>: فرم «سیاست کاناری جدید» (شناسهٔ مسیر و کلاستر کاناری باید در محیط وجود داشته باشند)، فهرست سیاست‌های ذخیره‌شده، به‌روزرسانی لیست؛ گام‌های پیشنهادی ۵٪ → ۲۵٪ → ۵۰٪ → ۱۰۰٪ و پایش <strong>تحلیل</strong>.</li>
+        <li><strong>درگاه API</strong>: متن سناریوی Admin روی صفحه برای کلید و محدودیت نرخ.</li>
+        <li><strong>مسیریابی هوشمند</strong>: پیشنهاد ظرفیت و kill switch — فقط در صورت نیاز سازمان.</li>
+        <li><strong>نگهداری</strong>: الگوهای آماده (DB / سرور / release) قبل از کار روی سیستم سازمان.</li>
+      </ul>
+
+      <h3 id="scenario-what-tech-does">چه چیزهایی هنوز با تیم فنی است؟</h3>
+      <ul>
+        <li>نصب اولیهٔ Windows/IIS، گواهی SSL برای <code>customer.viannacloud.ir</code>، فایروال.</li>
+        <li>نوشتن <code>ApiKey</code> نود روی سرور پراکسی (در کنسول نمایش داده نمی‌شود).</li>
+        <li>تنظیم <code>ProxyBaseUri</code> برای تاریخچهٔ نمودار و RabbitMQ برای رویدادهای سازمانی (مدیر در کنسول فقط وضعیت را می‌بیند).</li>
+      </ul>
+      <p>
+        فقط مشاهده و گزارش؟ مستقیم بروید به <a href="#scenario-viewer">راهنمای Viewer</a>.
+        دانلود Markdown (چاپ/PDF): <a href="/guide/downloads/scenario-customer-viannacloud.md">سناریوی Admin</a> ·
+        <a href="/guide/downloads/viewer-console-guide.md">راهنمای Viewer</a> ·
+        <a href="/guide/downloads/README.md">فهرست</a>.
+      </p>
+    </section>
+
+    <section id="scenario-viewer">
+      <h2>راهنمای بیننده (<span lang="en" class="en">Viewer</span>) — گزارش بدون Publish</h2>
+      <p>
+        اگر با نقش <strong>Viewer</strong> وارد شده‌اید، هدف شما <strong>پایش و گزارش</strong> است نه تغییر مسیر یا سرور.
+        دکمه‌های «جدید»، «ویرایش»، «حذف» و «انتشار» در صفحات مربوط نمایش داده نمی‌شوند.
+      </p>
+      <div class="note">
+        <strong>ورود سازمانی (OIDC):</strong> بعد از اولین ورود، در نوار بالا آیکون
+        <span lang="en" class="en">اعلان‌ها</span> دو پیام راهنما دارد و در صفحهٔ خانه یک بنر کوتاه با لینک «باز کردن راهنما» نمایش داده می‌شود.
+      </div>
+
+      <h3 id="scenario-viewer-menu">منوها — چه می‌بینید و چه نمی‌بینید</h3>
+      <table>
+        <thead><tr><th>منوی کنسول</th><th>برای Viewer</th><th>غیرفعال / مخفی</th></tr></thead>
+        <tbody>
+          <tr><td><strong>خانه</strong></td><td>KPI نود، مقصد، نگهداری، ترافیک (در صورت تنظیم)</td><td>کارت رویداد outbox (فقط Admin)</td></tr>
+          <tr><td><strong>کلاسترها / مسیرها</strong></td><td>فهرست و جزئیات فقط خواندنی</td><td>ایجاد، ویرایش، حذف</td></tr>
+          <tr><td><strong>پیکربندی</strong></td><td>نسخهٔ فعال</td><td>Import، Validate/Publish</td></tr>
+          <tr><td><strong>نودها</strong></td><td>Online/Offline، سلامت مقصد</td><td>ثبت نود، گواهی</td></tr>
+          <tr><td><strong>تحلیل و SLA</strong></td><td>نمودار، جدول، بازهٔ ساعت</td><td>—</td></tr>
+          <tr><td><strong>فعالیت‌ها / خطاها</strong></td><td>ممیزی و پیگیری خطا (با منو و breadcrumb)</td><td>—</td></tr>
+          <tr><td><strong>سلامت</strong></td><td>خلاصهٔ وضعیت (در صورت در دسترس بودن)</td><td>—</td></tr>
+          <tr><td><strong>نگهداری / کاناری / درگاه / هوشمند</strong></td><td>مشاهدهٔ وضعیت (در صورت دسترسی منو)</td><td>تغییر پیکربندی</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        سناریوی کامل اتصال <code>customer.viannacloud.ir</code> به چند سرور را در
+        <a href="#scenario-customer-vianna">راهنمای Admin</a> بخوانید تا بدانید همکاران شما چه کارهایی انجام می‌دهند.
+      </div>
+
+      <h3 id="scenario-viewer-daily">روال روزانه (مثال مشتری روی customer.viannacloud.ir)</h3>
+      <ol>
+        <li><strong>خانه</strong> → «به‌روزرسانی داشبورد» — نودها و مقصدهای سالم را با انتظار سازمان مقایسه کنید.</li>
+        <li>اگر یک سرور LMS/API قرمز بود ولی بقیه سبز → در تیکت بنویسید کدام کلاستر و مقصد؛ ممکن است سرویس با ظرفیت کمتر کار کند.</li>
+        <li><strong>تحلیل و SLA</strong> → بازهٔ ۲۴h/۴۸h — دسترس‌پذیری و P95 را گزارش دهید.</li>
+        <li>پس از هر Publish توسط Admin → <strong>فعالیت‌ها</strong> (چه کسی، چه زمانی) + <strong>نودها</strong> (نسخهٔ یکسان روی edgeها).</li>
+        <li>شکایت کاربر → <strong>خطاها</strong> با زمان تقریبی و <code>publicId</code> برای پشتیبانی.</li>
+      </ol>
+
+      <h3 id="scenario-viewer-triage">علائم هشدار — به چه کسی ارجاع دهید؟</h3>
+      <table>
+        <thead><tr><th>علامت در کنسول</th><th>معنی احتمالی</th><th>اقدام Viewer</th></tr></thead>
+        <tbody>
+          <tr><td>نود Offline</td><td>سرویس پراکسی یا شبکه</td><td>فوری به Admin/فنی — ذکر نام نود (مثلاً edge-1)</td></tr>
+          <tr><td>همهٔ مقصدهای یک کلاستر قرمز</td><td>سرویس پشت TARA down</td><td>اطلاع ذی‌نفع + فنی</td></tr>
+          <tr><td>برچسب «دادهٔ سلامت قدیمی»</td><td>heartbeat به‌روز نیست</td><td>فنی — Control Plane یا پراکسی</td></tr>
+          <tr><td>نگهداری فعال</td><td>انتشار عمدی متوقف</td><td>اطلاع‌رسانی؛ از Viewer انتظار تغییر نباشد</td></tr>
+          <tr><td>خلاصهٔ ترافیک خالی</td><td>تنظیمات تحلیل ناقص</td><td>از Admin بخواهید؛ تا آن موقع از نودها و SLA خام استفاده کنید</td></tr>
+        </tbody>
+      </table>
+      <p>
+        نیاز به تغییر کلاستر، مسیر یا Publish دارید → درخواست به <strong>Admin</strong> با محیط (Environment) و زمان مورد نظر.
+      </p>
+    </section>
+
+    <section id="routing-learning-path">
+      <h2>یادگیری مفاهیم مسیریابی (قدم‌به‌قدم)</h2>
+      <p>
+        وقتی کاربران سازمان به سرویس‌هایی مثل LMS یا API داخلی وصل می‌شوند، ترافیک آن‌ها ابتدا از
+        <span lang="en" class="en">TARA</span> عبور می‌کند. برای تنظیم این مسیر در کنسول، پنج مفهوم زیر را
+        <strong>به همین ترتیب</strong> بخوانید؛ هر مرحله بر مرحلهٔ قبل تکیه دارد.
+      </p>
+
+      <h3 id="learn-proxy-nodes" style="font-size:1.05rem;margin:1.25rem 0 0.5rem;color:var(--fg);">
+        ۱. نودهای پروکسی (<span lang="en" class="en">Proxy nodes</span>)
+      </h3>
+      <p>
+        <strong>تعریف:</strong> هر <em>نود پروکسی</em> یک سرور (یا ماشین مجازی) است که سرویس
+        <code>TARA.Proxy</code> روی آن اجرا می‌شود. این نود درگاه ورود ترافیک
+        <span lang="en" class="en">HTTP/HTTPS</span> است؛ کاربران نهایی معمولاً پورت یا دامنهٔ جلوی نود را می‌بینند، نه آدرس کنسول مدیریت.
+      </p>
+      <p>
+        <strong>در کنسول:</strong> صفحهٔ <strong>Nodes</strong> (نودهای پروکسی) — هر ردیف یک نود ثبت‌شده با شناسه،
+        وضعیت heartbeat و نسخهٔ پیکربندی اعمال‌شده (<em>applied version</em>) است.
+      </p>
+      <p>
+        <strong>مثال:</strong> در پایلوت نود <code>proxy-dev-1</code> از قبل وجود دارد. فرض کنید کاربران به
+        <code>https://api.school.local</code> درخواست می‌دهند؛ در واقع درخواست به نود پروکسی روی پورت ۵۰۸۰ (یا پشت IIS) می‌رسد
+        و همان نود طبق پیکربندی منتشرشده تصمیم می‌گیرد درخواست را به کدام سرویس داخلی بفرستد.
+      </p>
+      <div class="note">
+        بعد از <strong>Publish</strong>، snapshot پیکربندی از Control Plane به نودها می‌رسد. اگر نود
+        <span lang="en" class="en">Offline</span> ماند یا نسخهٔ اعمال‌شده جلو نرفت، ابتدا وضعیت سرویس پراکسی و همگام‌سازی
+        <code>NodeId</code> / <code>ApiKey</code> را با تیم فنی بررسی کنید — بخش
+        <a href="#node-sync-operator">همگام‌سازی نود</a>.
+      </div>
+
+      <h3 id="learn-clusters" style="font-size:1.05rem;margin:1.25rem 0 0.5rem;color:var(--fg);">
+        ۲. کلاستر (<span lang="en" class="en">Cluster</span>)
+      </h3>
+      <p>
+        <strong>تعریف:</strong> کلاستر یک <strong>گروه منطقی از مقصدها</strong>
+        (<span lang="en" class="en">Destinations</span>) است — هر مقصد یک URL پایهٔ سرویس بک‌اند شما.
+        روی کلاستر سیاست توازن بار (مثلاً <span lang="en" class="en">Round Robin</span> یا توزیع بر اساس وزن) تعیین می‌شود.
+      </p>
+      <p>
+        <strong>در کنسول:</strong> صفحهٔ <strong>Clusters</strong> — شناسهٔ یکتا (مثلاً <code>cluster-lms</code>)،
+        مقصدها و وزن هر مقصد را اینجا تعریف می‌کنید.
+      </p>
+      <p>
+        <strong>مثال:</strong> برای سامانهٔ آموزش دو سرور دارید:
+        <code>https://lms01.corp.local/</code> و <code>https://lms02.corp.local/</code>.
+        یک کلاستر به نام <code>cluster-lms</code> بسازید و دو مقصد <code>lms-primary</code> و <code>lms-secondary</code>
+        با وزن ۵۰ و ۵۰ اضافه کنید — نود پروکسی ترافیک را بین هر دو پخش می‌کند (حالت active/active).
+      </p>
+      <p>
+        بدون کلاستر (و بدون مقصد سالم)، پراکسی نمی‌داند درخواست را کجا فوروارد کند و ممکن است پاسخ
+        <span lang="en" class="en">503</span> بدهد — بخش <a href="#health">سلامت مقصدها</a>.
+      </p>
+
+      <h3 id="learn-yarp-routes" style="font-size:1.05rem;margin:1.25rem 0 0.5rem;color:var(--fg);">
+        ۳. مسیرهای <span lang="en" class="en">YARP</span> (<span lang="en" class="en">Routes</span>)
+      </h3>
+      <p>
+        <strong>تعریف:</strong>
+        <span lang="en" class="en">YARP</span>
+        (<em>Yet Another Reverse Proxy</em>) موتور reverse proxy داخل TARA است.
+        یک <strong>مسیر</strong> قانون تطبیق درخواست کاربر (معمولاً <code>Host</code> و/یا <code>Path</code>) را با
+        <strong>شناسهٔ کلاستر</strong> پیوند می‌دهد: «اگر URL شبیه این بود، ترافیک را به این کلاستر بفرست.»
+      </p>
+      <p>
+        <strong>در کنسول:</strong> صفحهٔ <strong>Routes</strong> — تعریف شناسهٔ مسیر، کلاستر، الگوی
+        <code>Path</code>، <code>Host</code> و ترتیب. برای <strong>Validate/Publish</strong> همهٔ مسیرها باید در پایگاه همین محیط تعریف شده باشند.
+        پراکسی تا قبل از Publish ممکن است هنوز از فایل <code>sandbox</code> محلی بارگذاری کند — بعد از انتشار snapshot کنسول مرجع است.
+      </p>
+      <p>
+        <strong>مثال:</strong> کاربران به <code>https://api.school.local/lms/courses</code> می‌روند.
+        مسیر تعریف می‌کنید که <code>Host</code> برابر <code>api.school.local</code> و <code>Path</code> با پیشوند
+        <code>/lms/{**catch-all}</code> باشد و فیلد کلاستر <code>cluster-lms</code> را اشاره دهد.
+        درخواست به مقصدهای همان کلاستر فوروارد می‌شود؛ مسیر دیگری می‌تواند
+        <code>/pay/{**catch-all}</code> را به کلاستر جداگانهٔ پرداخت وصل کند.
+      </p>
+      <pre class="mono">Host: api.school.local
+Path: /lms/{**catch-all}
+ClusterId: cluster-lms  →  مقصدهای lms01 و lms02</pre>
+
+      <h3 id="learn-canary" style="font-size:1.05rem;margin:1.25rem 0 0.5rem;color:var(--fg);">
+        ۴. کاناری (<span lang="en" class="en">Canary</span>)
+      </h3>
+      <p>
+        <strong>تعریف:</strong> انتشار <em>کاناری</em> یعنی فقط <strong>بخشی از ترافیک</strong> یک مسیر به نسخهٔ جدید سرویس (کلاستر آزمایشی) برود
+        و بقیه روی نسخهٔ پایدار بماند. اگر خطا یا کندی دیدید، درصد را کم می‌کنید یا به صفر برمی‌گردانید — بدون قطع کامل سرویس برای همهٔ کاربران.
+      </p>
+      <p>
+        <strong>در کنسول:</strong> صفحهٔ <strong>Releases</strong> (انتشار و کاناری) — سیاست جدید با شناسهٔ مسیر، کلاستر کاناری و
+        <strong>درصد کاناری</strong> ثبت می‌کنید، فهرست سیاست‌ها را به‌روز می‌گیرید؛ پس از <strong>Publish</strong> در snapshot اعمال می‌شود.
+      </p>
+      <p>
+        <strong>مثال:</strong> کلاستر پایدار <code>cluster-lms-v1</code> و نسخهٔ جدید در <code>cluster-lms-v2</code>.
+        مسیر <code>route-lms</code> ابتدا ۱۰٪ ترافیک را به <code>cluster-lms-v2</code> و ۹۰٪ به v1 می‌فرستد.
+        پس از یک هفتهٔ پایدار، درصد را ۵۰ و سپس ۱۰۰ می‌کنید؛ در صورت مشکل دکمهٔ <strong>بازگشت (۰٪)</strong> وزن کاناری را صفر می‌کند.
+      </p>
+      <figure class="guide-figure" id="fig-canary-traffic">
+        <img
+          src="/guide/images/canary-traffic.png"
+          alt="تقسیم درصد ترافیک بین کلاستر پایدار و کاناری"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>دارایی: <code>canary-traffic</code></figcaption>
+      </figure>
+
+      <h3 id="learn-intelligence" style="font-size:1.05rem;margin:1.25rem 0 0.5rem;color:var(--fg);">
+        ۵. مسیریابی هوشمند
+      </h3>
+      <p>
+        <strong>تعریف:</strong> لایه‌ای <em>روی</em> کلاستر و مسیرهای ثابت که بر اساس متریک‌ها (بار CPU، حافظه، نرخ خطا و …)
+        پیشنهاد ظرفیت می‌دهد یا — در صورت فعال بودن حالت تطبیقی — وزن مقصدها را در محدودهٔ امن تنظیم می‌کند.
+        با <strong>kill switch</strong> می‌توانید در شرایط اضطراری اثر هوشمند را قطع کنید و به پیکربندی دستی بازگردید.
+      </p>
+      <p>
+        <strong>در کنسول:</strong> منوی <strong>مسیریابی هوشمند</strong>
+        (<code>/intelligence</code>) — به‌روزرسانی پیشنهادها، اقدامات اصلاحی و (برای Admin) قطع اضطراری.
+        تنظیمات کامل سیاست در Control Plane نگه‌داری می‌شود؛ نودهای پراکسی bundle به‌روز را دریافت می‌کنند.
+      </p>
+      <p>
+        <strong>مثال:</strong> در کلاستر <code>cluster-lms</code> مقصد <code>lms-secondary</code> ناگهان CPU بالای ۹۰٪ گزارش می‌دهد.
+        مسیریابی هوشمند می‌تواند تا پایان اوج بار، وزن آن مقصد را کم کند و ترافیک بیشتر به <code>lms-primary</code> برود؛
+        در لیست <strong>پیشنهاد ظرفیت</strong> پیام «افزایش ظرفیت یا بررسی مقصد X» با درصد اطمینان نمایش داده می‌شود.
+        حالت <em>shadow</em> (سایه) اجازه می‌دهد پیشنهادها بدون اعمال واقعی روی ترافیک تست شوند — از تیم فنی بپرسید آیا برای محیط شما فعال است.
+      </p>
+      <p>
+        جزئیات معماری:
+        <a href="tara-architecture.html">سند معماری</a>
+        · خلاصهٔ عملیاتی:
+        <a href="#release-intelligence">انتشار پیشرفته</a>.
+      </p>
+
+      <div class="note">
+        <strong>خلاصهٔ مسیر یادگیری:</strong>
+        نود پروکسی (ورود ترافیک) → کلاستر (کجا بفرستیم) → مسیر YARP (چه URLای به کدام کلاستر) →
+        کاناری (انتشار تدریجی نسخه) → مسیریابی هوشمند (تنظیم پویا بر اساس وضعیت سیستم).
+      </div>
+    </section>
+
+    <section id="backends-behind-tara">
+      <h2>تعریف سرویس‌هایی که باید پشت TARA قرار گیرند</h2>
+      <p>
+        مفاهیم نود، کلاستر، مسیر، کاناری و مسیریابی هوشمند را در بخش
+        <a href="#routing-learning-path">یادگیری قدم‌به‌قدم</a> بخوانید.
+        اینجا فقط <strong>مراحل عملی</strong> برای وصل کردن سرویس‌های واقعی (مثل LMS) را خلاصه می‌کنیم.
+        <strong>مقصدها</strong> (<span lang="en" class="en">Destinations</span>) همان آدرس‌های HTTP(S) داخلی هستند —
+        مثلاً <code>https://lms01.corp.local/</code>.
+      </p>
+      <h3 style="font-size:1rem;margin:1rem 0 0.5rem;">گام‌های پیشنهادی (نقش Admin)</h3>
+      <ol>
+        <li><strong>Clusters</strong> → کلاستر جدید با شناسهٔ یکتا (مثلاً <code>cluster-lms</code>) و سیاست توازن بار.</li>
+        <li>در همان فرم، حداقل یک <strong>Destination</strong> اضافه کنید:
+          <ul>
+            <li><strong>شناسهٔ مقصد</strong> (مثلاً <code>lms-primary</code>)</li>
+            <li><strong>آدرس</strong> — URL پایهٔ سرویس بک‌اند (با اسلش پایانی)</li>
+            <li><strong>وزن</strong> برای چند مقصد در یک کلاستر</li>
+          </ul>
+        </li>
+        <li>مسیرهای YARP را در صفحهٔ <strong>Routes</strong> (خروجی پیکربندی) یا از طریق <strong>Import</strong> در Configuration تنظیم کنید:
+          تطبیق <code>Host</code> / <code>Path</code> کاربر با شناسهٔ کلاستر ساخته‌شده.</li>
+        <li>در صورت نیاز در <strong>Gateway</strong> سیاست امنیت و محدودیت نرخ را برای Route تعریف کنید.</li>
+        <li><strong>Publish snapshot</strong> از Clusters، Configuration یا Gateway — تا نسخهٔ فعال روی نودهای پراکسی اعمال شود.</li>
+        <li>در <strong>Nodes</strong> بررسی کنید نسخهٔ اعمال‌شده (<em>applied version</em>) با انتشار شما جلو رفته باشد؛ در غیر این صورت سرویس پراکسی یا ApiKey نود را با فنی هماهنگ کنید.</li>
+      </ol>
+      <div class="note">
+        خطای <code>404</code> روی <code>/clusters</code> یا <code>/nodes</code> معمولاً یعنی محیط اشتباه انتخاب شده یا آن محیط در پایگاه وجود ندارد — محیط را از منوی بالای صفحه عوض کنید یا محیط جدید بسازید.
+      </div>
+      <p>
+        برای نمونهٔ active/active و کاناری به بخش‌های
+        <a href="#learn-clusters">کلاستر</a> و
+        <a href="#learn-canary">کاناری</a> مراجعه کنید.
+      </p>
+    </section>
+
+    <section id="node-sync-operator">
+      <h2>همگام‌سازی نود — چه می‌دانید، چه نه؟</h2>
+      <ul>
+        <li><strong>شما (اپراتور):</strong> در کنسول Cluster/Route می‌سازید و <strong>Publish</strong> می‌زنید.</li>
+        <li><strong>مدیر فنی:</strong> مقدار <code>ApiKey</code> و <code>NodeId</code> را در دو فایل sandbox روی سرور یکسان نگه می‌دارد
+          (این رمز در UI کنسول نمایش داده نمی‌شود).</li>
+        <li>اگر وضعیت نود در جدول <strong>Offline</strong> ماند بعد از Publish، به فنی ارجاع دهید — معمولاً سرویس پراکسی،
+          <code>node-login</code> یا فایروال داخلی است.</li>
+      </ul>
+      <p>
+        راهنمای کامل:
+        <a href="tara-technical-guide.html#node-apikey">ApiKey نود پراکسی</a>.
+      </p>
+    </section>
+
+    <section id="concepts">
+      <h2>مفاهیم تکمیلی</h2>
+      <ul>
+        <li><strong>Application / محیط</strong>: محدودهٔ پیکربندی (مثلاً آزمایش یا تولید) — از منوی بالای صفحات انتخاب می‌شود.</li>
+        <li><strong>Destination / مقصد</strong>: یک URL بک‌اند داخل کلاستر — جزئیات در <a href="#learn-clusters">کلاستر</a>.</li>
+        <li><strong>نسخهٔ پیکربندی</strong>: هر <strong>Publish</strong> یک <span lang="en" class="en">snapshot</span> تغییرناپذیر است؛ بازگشت با انتشار نسخهٔ قبلی یا سیاست کاناری/rollback انجام می‌شود.</li>
+        <li><strong>Gateway</strong>: سیاست امنیت و محدودیت نرخ روی مسیرها — بعد از تعریف مسیرهای YARP.</li>
+      </ul>
+      <p>
+        تعاریف گسترده‌تر مسیریابی:
+        <a href="#routing-learning-path">یادگیری قدم‌به‌قدم</a>.
+      </p>
+    </section>
+
+    <section id="roles-production">
+      <h2>نقش‌ها و انتشار در محیط تولید</h2>
+      <ul>
+        <li><strong>Admin</strong>: تعریف پیکربندی، publish، پنجرهٔ نگهداری، سیاست انتشار.</li>
+        <li><strong>Viewer</strong>: فقط مشاهده — جزئیات در <a href="#scenario-viewer">راهنمای Viewer</a>.</li>
+        <li><strong>TenantOperator</strong>: دسترسی محدود به tenant مشخص (چندمستأجری).</li>
+      </ul>
+      <p>
+        اگر محیط شما به‌عنوان <em>production</em> علامت خورده باشد، ممکن است قبل از
+        <strong>Publish</strong> نیاز به <strong>تأیید (approval)</strong> از طریق کنسول یا هدر
+        <code>X-Tara-Approval-Id</code> در API باشد؛ در صورت مسدود شدن با کد 428 با مدیر سیستم هماهنگ کنید.
+      </p>
+      <p>
+        در <strong>پنجرهٔ نگهداری (maintenance)</strong> انتشار و rollback عادی ممکن است مسدود شود؛
+        اقدامات بازیابی (<span lang="en" class="en">remedial</span>) توسط سیاست سیستم می‌توانند استثنا داشته باشند.
+      </p>
+    </section>
+
+    <section id="release-intelligence">
+      <h2>انتشار پیشرفته و عملیات (خلاصه)</h2>
+      <ul>
+        <li><strong>سیاست انتشار / canary</strong>: وزن ترافیک به نسخهٔ canary از کنسول (Release) قابل تنظیم است؛ پس از publish در snapshot اعمال می‌شود.</li>
+        <li><strong>Export / Import</strong>: خروجی و ورود پیکربندی (شامل کلاسترها و در صورت <code>schemaVersion: 2</code> مسیرهای YARP) برای backup یا محیط دیگر.</li>
+        <li><strong>Analytics</strong>: خلاصهٔ زنده و تاریخچهٔ نمونه‌برداری‌شده — جزئیات در <a href="#ops-analytics">تحلیل و SLA</a>.</li>
+        <li><strong>مسیریابی هوشمند</strong> (<code>/intelligence</code>): پیشنهاد ظرفیت، اقدامات اصلاحی و kill switch — توضیح کاربری در <a href="#learn-intelligence">قدم ۵</a> و معماری در <a href="tara-architecture.html">سند معماری</a>.</li>
+      </ul>
+    </section>
+
+    <section id="ops-analytics">
+      <h2>تحلیل و SLA</h2>
+      <p>
+        از منوی کنسول صفحهٔ <strong>Analytics</strong> را باز کنید. عنوان صفحه، دکمهٔ <strong>به‌روزرسانی</strong> (با نشان بارگذاری)، خروجی CSV و انتخاب بازهٔ تاریخچه در بالا قرار دارد.
+        خلاصهٔ لحظه‌ای (درخواست، ۵xx، SLA٪، P95) از پراکسی خوانده می‌شود.
+      </p>
+      <ul>
+        <li><strong>تاریخچه</strong>: هر چند دقیقه (پیش‌فرض ۵) API یک نمونه در پایگاه ذخیره می‌کند؛ جدول و نمودارهای خطی روند را نشان می‌دهند.</li>
+        <li><strong>بازه</strong>: می‌توانید پنجرهٔ تاریخچه را (مثلاً ۶ تا ۷۲ ساعت) از لیست انتخاب کنید.</li>
+        <li><strong>مستأجر</strong>: در صورت چندمستأجری، جدول مصرف به تفکیک tenant نمایش داده می‌شود.</li>
+      </ul>
+      <div class="note">
+        اگر تاریخچه خالی است، تیم فنی باید <code>Tara:Analytics:ProxyBaseUri</code> را در sandbox API تنظیم کند و migration
+        <strong>P9</strong> را روی SQL اجرا کند. جزئیات: <code>docs/Development/sandbox-configuration.md</code>.
+      </div>
+    </section>
+
+    <section id="ops-integrations">
+      <h2>رویدادها و یکپارچه‌سازی (RabbitMQ)</h2>
+      <p>
+        رویدادهای مهم (مثل انتشار snapshot) در صف <span lang="en" class="en">outbox</span> ذخیره و به‌صورت ناهمزمان ارسال می‌شوند.
+        در محیط توسعه معمولاً فقط در لاگ API ثبت می‌شوند؛ در تولید می‌توان RabbitMQ را فعال کرد.
+      </p>
+      <ul>
+        <li>مدیر (<strong>Admin</strong>) در صفحهٔ <strong>Configuration</strong> کارت <strong>یکپارچه‌سازی رویدادها</strong> را می‌بیند: حالت انتشار، وضعیت بروکر، تعداد پیام‌های در صف و ارسال‌شده در ۲۴ ساعت.</li>
+        <li>فعال‌سازی RabbitMQ فقط در فایل تنظیمات API است (<code>Tara:Integrations:RabbitMq</code>) — از کنسول روشن/خاموش نمی‌شود.</li>
+      </ul>
+      <p>
+        نمونهٔ کلیدها و exchange در همان سند sandbox-configuration و <code>appsettings.Production.json</code> پایلوت (با <code>Enabled: false</code>) آمده است.
+      </p>
+    </section>
+
+    <section id="health">
+      <h2>سلامت مقصدها</h2>
+      <p>
+        اگر هیچ مقصد واجد شرایطی موجود نباشد، پروکسی باید پاسخ
+        <span lang="en" class="en">HTTP 503</span> برگرداند و ترافیک را به مقصد ناسالم هدایت نکند.
+        بررسی فعال (<span lang="en" class="en">Active Health Check</span>) با فاصله و آستانهٔ خطا قابل تنظیم است.
+      </p>
+    </section>
+
+    <section id="languages">
+      <h2>زبان و نمایش</h2>
+      <p>
+        کنسول از فارسی (<span lang="en" class="en">fa-IR</span>) و انگلیسی (<span lang="en" class="en">en-US</span>) پشتیبانی می‌کند.
+        برای متن ترکیبی، از جداسازی جهت (<span lang="en" class="en">bidi isolate</span>) استفاده شده است تا عبارت‌هایی مانند
+        <span lang="en" class="en">Round Robin</span> یا <span lang="en" class="en">YARP</span> در جملهٔ فارسی درست نمایش داده شوند.
+      </p>
+    </section>
+
+    <section id="support">
+      <h2>پشتیبانی و مستندات فنی</h2>
+      <p>
+        <a href="tara-technical-guide.html#install-guide"><strong>راهنمای نصب قدم‌به‌قدم (ساده)</strong></a>
+        · <a href="tara-technical-guide.html">راهنمای فنی کامل</a>
+        · <a href="tara-architecture.html">سند معماری</a>
+        (پوشهٔ <code>sandbox</code>، پورت‌ها، IIS).
+        در پکیج نصب: <code>README-INSTALL.md</code> و راهنماهای HTML داخل <code>docs\</code>.
+      </p>
+    </section>
+
+    <footer>
+      © TARA — آخرین به‌روزرسانی راهنما: ۲۶ دسامبر ۲۰۲۶ (v0.3.8 — مدل موجودیت‌ها، تصاویر راهنما، UX کنسول)
+    </footer>
+  </div>
+</body>
+</html>

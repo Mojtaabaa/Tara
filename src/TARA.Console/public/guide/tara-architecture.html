@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>سند معماری TARA</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.003/Vazirmatn-font-face.css" />
+  <link rel="stylesheet" href="/guide/tara-guide-fonts.css" />
   <style>
     :root {
       color-scheme: light dark;
@@ -40,7 +40,7 @@
     .en, [lang="en"] {
       direction: ltr;
       unicode-bidi: isolate;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-family: Vazirmatn, Tahoma, sans-serif;
     }
     code, pre {
       direction: ltr;
@@ -103,6 +103,12 @@
       margin-top: 0.5rem;
     }
     .impact-high { color: var(--warn); font-weight: 600; }
+    figure.guide-figure { margin: 1rem 0 1.25rem; text-align: center; }
+    figure.guide-figure img {
+      max-width: 100%; height: auto;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    figure.guide-figure figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.5rem; }
     footer { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
     .diagram {
       font-family: Consolas, monospace;
@@ -147,6 +153,7 @@
         <li><a href="#runtime">فرایندها و سرویس‌های اجرایی</a></li>
         <li><a href="#libraries">کتابخانه‌ها و ماژول‌های داخل‌فرایندی</a></li>
         <li><a href="#communications">ارتباطات و پروتکل‌ها</a></li>
+        <li><a href="#console-entities">موجودیت‌های کنسول (محیط، کلاستر، مسیر، نود)</a></li>
         <li><a href="#data-flows">جریان‌های اصلی</a></li>
         <li><a href="#failure">غیاب یا خرابی هر جزء</a></li>
         <li><a href="#roadmap">اجزای برنامه‌ریزی‌شده (فازهای بعد)</a></li>
@@ -162,6 +169,15 @@
         <strong>چند فرایند اجرایی جدا</strong> (پراکسی، API مدیریت، پایگاه داده، UI استاتیک) به‌اضافهٔ
         <strong>کتابخانه‌های ماژولار داخل همان Solution</strong> که در پراکسی یا API لینک می‌شوند.
       </p>
+      <figure class="guide-figure">
+        <img
+          src="/guide/images/architecture-overview.png"
+          alt="نمای کلی معماری TARA با محیط، کلاستر، مسیر و نودهای edge"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>نمای کلی استقرار و HA (دارایی: <code>architecture-overview</code>)</figcaption>
+      </figure>
       <table>
         <thead>
           <tr><th>فرایند / سرویس</th><th>plane</th><th>نقش خلاصه</th></tr>
@@ -399,9 +415,9 @@
 <pre>.\Install-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -IncludeManagementApi -ConfigureIis</pre>
         </li>
         <li>اسکریپت: کپی باینری‌ها، seed <code>sandbox</code>، ایجاد/تعمیر سرویس‌های ویندوز، (اختیاری) سایت IIS برای کنسول</li>
-        <li>اتصال SQL و JWT را در <code>C:\inetpub\Tara\sandbox\TARA.Management.API\appsettings.Production.json</code> تنظیم کنید</li>
-        <li>Migration دیتابیس را اجرا کنید (مثلاً <code>P2_NodeDestinationHealth</code> در نسخه‌های اخیر)</li>
-        <li>در Console مسیرها و clusterها را تعریف و publish کنید تا snapshot به نود پراکسی برسد</li>
+        <li>اتصال SQL، JWT و کاربران/OIDC را در <code>C:\inetpub\Tara\sandbox\TARA.Management.API\appsettings.Production.json</code> تنظیم کنید</li>
+        <li>Migration: خودکار با اولین استارت API در Production، یا دستی با <code>dotnet ef database update</code> (بدون seed داده در Production)</li>
+        <li><code>Tara:Node</code> را در sandbox پراکسی فعال کنید؛ در Console Environment، نود، cluster/route را تعریف و publish کنید</li>
       </ol>
       <p>
         جزئیات: <code>deployment\Package\README-INSTALL.md</code> داخل پکیج یا مخزن.
@@ -626,6 +642,15 @@ proxy-node-02 --> tara-api.contoso.local:5116 (heartbeat + snapshot)
 
     <section id="layers">
       <h2>لایه‌ها و مرز اعتماد</h2>
+      <figure class="guide-figure">
+        <img
+          src="/guide/images/control-data-planes.png"
+          alt="جداسازی Control Plane و Data Plane"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>دارایی: <code>control-data-planes</code></figcaption>
+      </figure>
       <div class="diagram">                    [ Internet / کاربران ]
                               |
                               v
@@ -796,6 +821,35 @@ proxy-node-02 --> tara-api.contoso.local:5116 (heartbeat + snapshot)
         رویدادهای یکپارچه‌سازی با <span lang="en" class="en">RASA</span>/<span lang="en" class="en">RabbitMQ</span>
         (فاز P3) عمداً <strong>خارج از hot path</strong> در نظر گرفته شده‌اند (ADR-07).
       </p>
+    </section>
+
+    <section id="console-entities">
+      <h2>موجودیت‌های کنسول و مرز محیط</h2>
+      <p>
+        در پایگاه Control Plane تقریباً همهٔ تنظیمات اپراتوری با <code>EnvironmentId</code> scope شده‌اند.
+        یک <strong>Environment</strong> مجموعه‌ای از cluster، route، gateway policy، release/canary، maintenance window و state انتشار است.
+        <strong>Node</strong> موجودیت data plane است (ثبت + heartbeat + نسخهٔ اعمال‌شده)؛ چند نود می‌توانند هم‌زمان یک snapshot فعال را اجرا کنند.
+      </p>
+      <figure class="guide-figure">
+        <img
+          src="/guide/images/entity-map.png"
+          alt="Entity relationship diagram for TARA console"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>همان دارایی <code>entity-map</code> — جزئیات اپراتوری:
+          <a href="tara-user-guide.html#entity-model">راهنمای کاربری</a></figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>موجودیت SQL / API</th><th>رابطه</th></tr></thead>
+        <tbody>
+          <tr><td><code>Environment</code></td><td>ریشهٔ scope؛ حداقل یک محیط در هر استقرار</td></tr>
+          <tr><td><code>Cluster</code> + <code>Destination</code></td><td>۱:N داخل محیط؛ آدرس بک‌اند</td></tr>
+          <tr><td><code>Route</code></td><td>N:1 به <code>ClusterId</code>؛ match rules برای YARP</td></tr>
+          <tr><td><code>ConfigurationVersion</code> / publish</td><td>snapshot immutable؛ <code>EnvironmentState</code> نسخهٔ فعال را نگه می‌دارد</td></tr>
+          <tr><td><code>Node</code></td><td>مستقل از محیط در ثبت؛ snapshot محیط منتشرشده روی نود اعمال می‌شود</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section id="data-flows">

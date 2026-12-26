@@ -49,4 +49,19 @@ export default [
     to: { name: 'maintenance' },
     icon: { icon: 'ri-tools-line' },
   },
+  {
+    title: 'Health',
+    to: { name: 'health' },
+    icon: { icon: 'ri-heart-pulse-line' },
+  },
+  {
+    title: 'Errors',
+    to: { name: 'errors' },
+    icon: { icon: 'ri-error-warning-line' },
+  },
+  {
+    title: 'Activities',
+    to: { name: 'activities' },
+    icon: { icon: 'ri-history-line' },
+  },
 ]

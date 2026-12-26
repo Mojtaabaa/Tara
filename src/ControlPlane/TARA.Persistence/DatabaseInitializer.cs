@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -10,6 +11,7 @@ public static class DatabaseInitializer
     {
         using var scope = host.Services.CreateScope();
         var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
 
         if (db.Database.IsRelational())
@@ -21,9 +23,12 @@ public static class DatabaseInitializer
             await db.Database.EnsureCreatedAsync();
         }
 
-        if (env.IsDevelopment())
+        var seedDefaults = env.IsDevelopment()
+            || configuration.GetValue("Tara:Pilot:SeedDefaults", false);
+        if (seedDefaults)
         {
             await DevelopmentSeed.EnsureAsync(db);
+            await DevelopmentSeed.ApplySmokeOptionsAsync(db, configuration);
         }
     }
 }

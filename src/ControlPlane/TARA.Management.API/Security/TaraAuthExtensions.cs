@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -43,7 +44,9 @@ public static class TaraAuthExtensions
                 };
             });
 
-        var oidc = configuration.GetSection("Tara:Oidc");
+        services.Configure<TaraOidcOptions>(configuration.GetSection(TaraOidcOptions.SectionName));
+
+        var oidc = configuration.GetSection(TaraOidcOptions.SectionName);
         if (oidc.GetValue("Enabled", false))
         {
             var authority = oidc["Authority"];
@@ -53,14 +56,29 @@ public static class TaraAuthExtensions
                 throw new InvalidOperationException("Tara:Oidc:Enabled requires Authority and ClientId.");
             }
 
+            auth.AddCookie(TaraOidcOptions.HandoffScheme, options =>
+            {
+                options.Cookie.Name = "TARA.Oidc.Handoff";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                options.SlidingExpiration = false;
+            });
+
             auth.AddOpenIdConnect("Oidc", options =>
             {
                 options.Authority = authority;
                 options.ClientId = clientId;
                 options.ClientSecret = oidc["ClientSecret"];
                 options.ResponseType = OpenIdConnectResponseType.Code;
-                options.SaveTokens = true;
+                options.SaveTokens = false;
                 options.GetClaimsFromUserInfoEndpoint = true;
+                options.SignInScheme = TaraOidcOptions.HandoffScheme;
+                options.CallbackPath = oidc.GetValue("CallbackPath", "/api/v1/auth/oidc/callback");
+                options.Scope.Clear();
+                options.Scope.Add("openid");
+                options.Scope.Add("profile");
+                options.Scope.Add("email");
             });
         }
 
@@ -90,4 +108,10 @@ public static class TaraAuthExtensions
 
     public static IApplicationBuilder UseTaraAuditLogging(this IApplicationBuilder app) =>
         app.UseMiddleware<AuditLoggingMiddleware>();
+
+    public static IApplicationBuilder UseTaraActivityLogging(this IApplicationBuilder app) =>
+        app.UseMiddleware<ActivityLoggingMiddleware>();
+
+    public static IApplicationBuilder UseTaraExceptionLogging(this IApplicationBuilder app) =>
+        app.UseMiddleware<ExceptionLoggingMiddleware>();
 }

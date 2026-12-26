@@ -9,8 +9,10 @@
 | P6-05 | Open | 24h soak, VIP lab sign-off (`P1-20-signoff-checklist.md`) |
 | P6-06 | Done | `Run-P6K6CapacitySmoke.ps1` + `scripts/k6/pilot-proxy-health.js` |
 | P6-07 | Done | `Collect-PilotSignOffEvidence.ps1` — bundle JSON + checklist markdown |
+| P6-08 | Done | **v0.3.4** — routes DB/API/console, config import v2, OIDC, analytics rollups (P9) + charts, RabbitMQ publisher + integrations status, OpenAPI CI snapshot |
+| P6-09 | Done | `Run-P3IntegrationsStatusSmoke.ps1`, `Run-P9AnalyticsHistorySmoke.ps1`; pilot gate v0.3.4 checks in `-IncludeFullPilot` |
 
-Migration: `P6_MaintenanceWindows`.
+Migration: `P6_MaintenanceWindows`, **P8** `RouteMatchFields`, **P9** `AnalyticsRollups`.
 
 Remedial republish **bypasses** maintenance (approved break-glass).
 

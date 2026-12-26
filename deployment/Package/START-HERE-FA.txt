@@ -1,0 +1,20 @@
+TARA — پکیج به‌روزرسانی سایت
+================================
+
+مسیر artifacts\ فقط روی ماشین بیلد (مثلاً C:\Projects\Tara\artifacts) است.
+داخل فایل ZIP پوشهٔ artifacts وجود ندارد.
+
+بعد از Expand-Archive به مثلاً C:\TaraSetup:
+  • اگر زیرپوشهٔ TARA-Site-Update-v<نسخه>-<تاریخ> دیدید → cd همان پوشه.
+  • اگر نه، فایل‌ها مستقیم در C:\TaraSetup هستند (پکیج قدیمی/flat) → cd C:\TaraSetup.
+  • در هر دو حالت باید Update-TaraSite.ps1 و tara.package.manifest.json در مسیر فعلی باشند (dir).
+  • مسیر InstallRoot پیش‌فرض روی سرور: C:\inetpub\Tara
+
+به‌روزرسانی خودکار (PowerShell با Run as administrator):
+  .\Apply-OrderedUpdate.ps1 -InstallRoot C:\inetpub\Tara
+
+نسخهٔ 0.3.4+: پس از آپدیت API، migrationهای SQL (P8 مسیرها، P9 آنالیتیکس) — docs\Site-Update-v0.3.4.md
+نسخهٔ 0.3.7: بدون migration جدید؛ جزئیات آپدیت و smoke کنسول — docs\Site-Update-v0.3.7.md
+
+جزئیات و به‌روزرسانی دستی: README-UPDATE.md
+راهنمای فنی در کنسول: guide\tara-technical-guide.html بخش site-update-procedure

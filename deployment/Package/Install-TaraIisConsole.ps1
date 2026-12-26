@@ -228,6 +228,12 @@ if ($EnableHttps) {
 }
 
 Test-TaraIisUrlRewriteModule | Out-Null
+if (Test-TaraIisApplicationRequestRouting) {
+    Enable-TaraIisArrProxy -Quiet | Out-Null
+}
+else {
+    Write-Warning '[TARA-IIS-ARR-001] Install ARR and run deployment\WindowsService\Enable-TaraIisArrProxy.ps1 or /api may return IIS 502.'
+}
 Set-TaraConsoleIisWebConfig -ConsolePath $consolePath -ManagementApiBaseUri $ManagementApiBaseUri
 
 $hostLabel = if ([string]::IsNullOrWhiteSpace($HostName)) { '*' } else { $HostName.Trim() }

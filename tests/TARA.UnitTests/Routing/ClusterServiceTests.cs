@@ -28,6 +28,7 @@ public class ClusterServiceTests
             EnvironmentId = envId,
             RouteId = "route-1",
             ClusterId = "cluster-a",
+            MatchPath = "/{**catch-all}",
         });
         await db.SaveChangesAsync();
 

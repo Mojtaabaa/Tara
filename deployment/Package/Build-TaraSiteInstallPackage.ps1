@@ -73,8 +73,23 @@ $docsDest = Join-Path $OutputDirectory 'docs'
 New-Item -ItemType Directory -Path $docsDest -Force | Out-Null
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P1-18-installer.md') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\sandbox-configuration.md') -Destination $docsDest
+$releaseNotes = Join-Path $RepoRoot 'docs\Development\Site-Update-v0.3.4.md'
+if (Test-Path -LiteralPath $releaseNotes) {
+    Copy-Item -Path $releaseNotes -Destination (Join-Path $docsDest 'Site-Update-v0.3.4.md')
+}
+Copy-Item -Path (Join-Path $RepoRoot 'docs\Contracts\openapi.yaml') -Destination $docsDest
+$openApiJson = Join-Path $RepoRoot 'docs\API\management-openapi.v1.json'
+if (Test-Path -LiteralPath $openApiJson) {
+    Copy-Item -Path $openApiJson -Destination $docsDest
+}
+Copy-Item -Path (Join-Path $RepoRoot 'docs\API\README.md') -Destination $docsDest
+$smokeDoc = Join-Path $RepoRoot 'docs\Development\smoke-scripts.md'
+if (Test-Path -LiteralPath $smokeDoc) {
+    Copy-Item -Path $smokeDoc -Destination $docsDest
+}
 Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-technical-guide.html') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-architecture.html') -Destination $docsDest
+Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-user-guide.html') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-node-mtls.md') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-04-rolling-upgrade.md') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\P2-phase-complete.md') -Destination $docsDest
@@ -89,6 +104,18 @@ Get-ChildItem -LiteralPath (Join-Path $consoleDir 'dist') | ForEach-Object {
 }
 
 Copy-Item -Path (Join-Path $PSScriptRoot 'README-INSTALL.md') -Destination (Join-Path $OutputDirectory 'README-INSTALL.md')
+Copy-Item -Path (Join-Path $PSScriptRoot 'Run-TaraCleanInstall.ps1') -Destination (Join-Path $OutputDirectory 'Run-TaraCleanInstall.ps1')
+Copy-Item -Path (Join-Path $PSScriptRoot 'Run-TaraUninstallSite.ps1') -Destination (Join-Path $OutputDirectory 'Run-TaraUninstallSite.ps1')
+Copy-Item -Path (Join-Path $PSScriptRoot 'Uninstall-TaraIisConsole.ps1') -Destination (Join-Path $OutputDirectory 'Uninstall-TaraIisConsole.ps1')
+
+. (Join-Path $RepoRoot 'deployment\WindowsService\TaraWindowsService.Common.ps1')
+foreach ($hostName in @($settings.ProxyFolderName, $settings.ManagementFolderName)) {
+    $hostDir = Join-Path $OutputDirectory $hostName
+    $missing = Get-TaraPublishedHostMissingFiles -HostDirectory $hostDir -HostBaseName $hostName
+    if ((@($missing).Length) -gt 0) {
+        throw "Package publish incomplete for '$hostName': missing $($missing -join ', ')"
+    }
+}
 
 $manifest = [ordered]@{
     product         = 'TARA'
@@ -129,8 +156,8 @@ Remove-Item -LiteralPath $proxyOut, $apiOut -Recurse -Force -ErrorAction Silentl
 $zipPath = Join-Path $artifactsRoot "$packageName.zip"
 if (-not $NoZip) {
     Write-Host "Creating archive $zipPath ..."
-    if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
-    Compress-Archive -Path (Join-Path $OutputDirectory '*') -DestinationPath $zipPath -CompressionLevel Optimal
+    . (Join-Path $PSScriptRoot 'TaraPackageArchive.ps1')
+    New-TaraVersionedPackageZip -SourceDirectory $OutputDirectory -ZipFilePath $zipPath
 }
 
 Write-Host @"

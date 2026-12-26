@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using TARA.Application.Abstractions;
 using TARA.Application.Configuration;
 using TARA.Application.Routing;
+using TARA.Application.Snapshots;
 using TARA.Contracts.Configuration;
 using TARA.Contracts.Routing;
 using TARA.Persistence;
@@ -19,12 +21,14 @@ public class ConfigurationPortabilityServiceTests
         await SeedEnvironmentAsync(db);
 
         var store = new ClusterStore(db);
+        var routeStore = new RouteStore(db);
         var clusterService = new ClusterService(store);
-        var service = new ConfigurationPortabilityService(store, clusterService);
+        var routeCatalog = new EnvironmentRouteCatalog(routeStore);
+        var service = new ConfigurationPortabilityService(store, routeStore, clusterService, routeCatalog);
 
         var export = await service.ExportAsync(EnvironmentId, CancellationToken.None);
-        Assert.Equal(ConfigurationPortabilityService.CurrentSchemaVersion, export.SchemaVersion);
-        Assert.NotEmpty(export.Routes);
+        Assert.Equal(2, export.SchemaVersion);
+        Assert.Equal(0, export.Routes.Count);
 
         var imported = await service.ImportAsync(
             EnvironmentId,

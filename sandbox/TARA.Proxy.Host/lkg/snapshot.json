@@ -1,0 +1,480 @@
+{
+  "ReverseProxy": {
+    "Routes": {
+      "host-api-a": {
+        "ClusterId": "cluster-api-a",
+        "Match": {
+          "Hosts": [
+            "api-a.local"
+          ],
+          "Path": "/{**catch-all}"
+        },
+        "Order": 0
+      },
+      "path-service-b": {
+        "ClusterId": "cluster-api-b",
+        "Match": {
+          "Path": "/service-b/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/service-b"
+          }
+        ],
+        "Order": 1
+      },
+      "lb-roundrobin": {
+        "ClusterId": "cluster-lb-rr",
+        "Match": {
+          "Path": "/lb/rr/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/rr"
+          }
+        ],
+        "Order": 2
+      },
+      "lb-leastrequests": {
+        "ClusterId": "cluster-lb-lr",
+        "Match": {
+          "Path": "/lb/lr/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/lr"
+          }
+        ],
+        "Order": 3
+      },
+      "lb-random": {
+        "ClusterId": "cluster-lb-random",
+        "Match": {
+          "Path": "/lb/random/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/random"
+          }
+        ],
+        "Order": 4
+      },
+      "lb-p2c": {
+        "ClusterId": "cluster-lb-p2c",
+        "Match": {
+          "Path": "/lb/p2c/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/p2c"
+          }
+        ],
+        "Order": 5
+      },
+      "lb-wrr": {
+        "ClusterId": "cluster-lb-wrr",
+        "Match": {
+          "Path": "/lb/wrr/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/wrr"
+          }
+        ],
+        "Order": 6
+      },
+      "lb-health": {
+        "ClusterId": "cluster-lb-health",
+        "Match": {
+          "Path": "/lb/health/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/health"
+          }
+        ],
+        "Order": 7
+      },
+      "ws-echo": {
+        "ClusterId": "cluster-ws",
+        "Match": {
+          "Path": "/ws"
+        },
+        "Order": 8
+      },
+      "stream-large": {
+        "ClusterId": "cluster-api-a",
+        "Match": {
+          "Path": "/stream/{**catch-all}"
+        },
+        "Order": 9
+      },
+      "lb-affinity": {
+        "ClusterId": "cluster-lb-affinity",
+        "Match": {
+          "Path": "/lb/affinity/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/lb/affinity"
+          }
+        ],
+        "Order": 10
+      },
+      "p2-circuit-fail": {
+        "ClusterId": "cluster-api-a",
+        "Match": {
+          "Path": "/p2/circuit/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/p2/circuit"
+          }
+        ],
+        "Order": 11
+      },
+      "p2-flaky": {
+        "ClusterId": "cluster-api-a",
+        "Match": {
+          "Path": "/p2/flaky/{**catch-all}"
+        },
+        "Transforms": [
+          {
+            "PathRemovePrefix": "/p2/flaky"
+          }
+        ],
+        "Order": 12
+      }
+    },
+    "Clusters": {
+      "cluster-api-a": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-api-b": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-api-b-canary": {
+        "LoadBalancingPolicy": "WeightedRoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-2-canary": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-affinity": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-health": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-lr": {
+        "LoadBalancingPolicy": "LeastRequests",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-p2c": {
+        "LoadBalancingPolicy": "PowerOfTwoChoices",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-random": {
+        "LoadBalancingPolicy": "Random",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-rr": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      },
+      "cluster-lb-wrr": {
+        "LoadBalancingPolicy": "WeightedRoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "90"
+            }
+          },
+          "mock-2": {
+            "Address": "http://127.0.0.1:5102/",
+            "Metadata": {
+              "Weight": "10"
+            }
+          }
+        }
+      },
+      "cluster-ws": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "mock-1": {
+            "Address": "http://127.0.0.1:5101/",
+            "Metadata": {
+              "Weight": "100"
+            }
+          }
+        }
+      }
+    }
+  }
+}

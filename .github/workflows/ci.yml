@@ -26,6 +26,16 @@ jobs:
       - name: Test
         run: dotnet test TARA.slnx -c Release --no-build --verbosity normal
 
+      - name: Export Management API OpenAPI snapshot
+        run: bash scripts/export-management-openapi.sh
+
+      - name: Verify OpenAPI snapshot is committed
+        run: |
+          git diff --exit-code docs/API/management-openapi.v1.json || {
+            echo "::error::docs/API/management-openapi.v1.json is out of date. Run scripts/export-management-openapi.sh (or Export-ManagementOpenApi.ps1 on Windows) and commit."
+            exit 1
+          }
+
       - name: Dependency vulnerability scan
         run: |
           dotnet list TARA.slnx package --vulnerable --include-transitive 2>&1 | tee vulnerable-packages.txt

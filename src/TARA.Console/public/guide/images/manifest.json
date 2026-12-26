@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "guideVersion": "0.3.8",
+  "deliveryNote": "Filename MUST be {id}.png. Aliases: entity-map.png duplicates Tara-structure.png for HTML paths.",
+  "assets": [
+    {
+      "id": "entity-map",
+      "file": "entity-map.png",
+      "aliasOf": "Tara-structure.png",
+      "usedIn": ["tara-user-guide.html#fig-entity-map", "tara-architecture.html#console-entities"]
+    },
+    {
+      "id": "tara-structure",
+      "file": "Tara-structure.png",
+      "usedIn": ["same as entity-map — source artwork"]
+    },
+    {
+      "id": "architecture-overview",
+      "file": "architecture-overview.png",
+      "usedIn": ["tara-architecture.html#summary"]
+    },
+    {
+      "id": "traffic-flow",
+      "file": "traffic-flow.png",
+      "usedIn": ["tara-user-guide.html#fig-traffic-flow"]
+    },
+    {
+      "id": "publish-pipeline",
+      "file": "publish-pipeline.png",
+      "usedIn": ["tara-user-guide.html#fig-publish-pipeline"]
+    },
+    {
+      "id": "install-topology",
+      "file": "install-topology.png",
+      "usedIn": ["tara-technical-guide.html#fig-install-topology"]
+    },
+    {
+      "id": "control-data-planes",
+      "file": "control-data-planes.png",
+      "usedIn": ["tara-architecture.html#layers"]
+    },
+    {
+      "id": "canary-traffic",
+      "file": "canary-traffic.png",
+      "usedIn": ["tara-user-guide.html#fig-canary-traffic"]
+    },
+    {
+      "id": "multi-node-sync",
+      "file": "multi-node-sync.png",
+      "usedIn": ["tara-user-guide.html#fig-multi-node-sync"]
+    },
+    {
+      "id": "console-environment-bar",
+      "file": "console-environment-bar.png",
+      "usedIn": ["tara-user-guide.html#fig-console-environment-bar"]
+    }
+  ]
+}

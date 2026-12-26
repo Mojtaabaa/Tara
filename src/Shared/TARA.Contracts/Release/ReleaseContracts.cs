@@ -27,6 +27,15 @@ public sealed record AnalyticsSummaryDto(
 
 public sealed record TenantUsageDto(string TenantExternalKey, long RequestCount, long BytesApprox);
 
+public sealed record AnalyticsHistoryPointDto(
+    DateTime BucketStartUtc,
+    long RequestCount,
+    long ServerErrorCount,
+    double AvailabilityPercent,
+    double LatencyP50Ms,
+    double LatencyP95Ms,
+    double LatencyP99Ms);
+
 public sealed record CanaryAnalyticsDto(
     string Window,
     long RequestCount,

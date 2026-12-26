@@ -1,10 +1,54 @@
 #Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'Tara-SmokeGatewayLkg.ps1')
 $envId = '11111111-1111-1111-1111-111111111101'
 $apiBase = 'http://127.0.0.1:5116/api/v1'
 $sandbox = Join-Path $Root 'sandbox'
 $devKey = 'dev-gateway-key'
+$clusterLogicalId = 'cluster-api-b'
+
+Get-Process TARA.Management.API, TARA.Proxy.Host, TARA.Poc.MockBackend -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+
+function Import-SandboxClustersForSmoke {
+    param([hashtable] $Headers)
+    $devPath = Join-Path $sandbox 'TARA.Proxy.Host\appsettings.Development.json'
+    $raw = Get-Content -LiteralPath $devPath -Raw | ConvertFrom-Json
+    $clusterProps = $raw.ReverseProxy.Clusters.psobject.Properties
+    $existing = @(Invoke-RestMethod -Uri "$apiBase/environments/$envId/clusters" -Headers $Headers)
+    foreach ($prop in $clusterProps) {
+        $logicalId = $prop.Name
+        if ($existing | Where-Object { $_.id -eq $logicalId }) {
+            continue
+        }
+        $policy = 'RoundRobin'
+        if ($null -ne $prop.Value.LoadBalancingPolicy) {
+            $policy = [string]$prop.Value.LoadBalancingPolicy
+        }
+        if ($logicalId -eq $clusterLogicalId) {
+            $policy = 'AdaptiveWeighted'
+        }
+        $dests = @()
+        foreach ($d in $prop.Value.Destinations.psobject.Properties) {
+            $dests += @{
+                id      = $d.Name
+                address = [string]$d.Value.Address
+                weight  = 1
+                enabled = $true
+            }
+        }
+        if ($dests.Count -eq 0) { continue }
+        $body = @{
+            id                     = $logicalId
+            policy                 = $policy
+            destinations           = $dests
+            sessionAffinityEnabled = $false
+        }
+        Invoke-RestMethod -Method Post -Uri "$apiBase/environments/$envId/clusters" -Headers $Headers `
+            -ContentType 'application/json' -Body ($body | ConvertTo-Json -Depth 6 -Compress) | Out-Null
+    }
+}
 
 function Get-GatewayKeyHash([string]$Key, [string]$Salt) {
     $bytes = [Text.Encoding]::UTF8.GetBytes($Salt + $Key)
@@ -19,6 +63,10 @@ $devSettings = Join-Path $sandbox 'TARA.Proxy.Host\appsettings.Development.json'
 dotnet build "$Root\TARA.slnx" -c Release | Out-Null
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:TARA_SANDBOX_ROOT = $sandbox
+$env:Tara__UseInMemoryDatabase = 'true'
+$env:Tara__InMemoryDatabaseName = "tara-p5-adaptive-$([Guid]::NewGuid().ToString('N'))"
+$env:Tara__Pilot__SeedDefaults = 'true'
+$gwBackup = Hide-TaraGatewayLkgForSmoke -SandboxRoot $sandbox
 
 $mock2 = Start-Process dotnet -ArgumentList @('run', '--project', "$Root\poc\TARA.Poc.MockBackend", '--launch-profile', 'mock-2', '--no-build', '-c', 'Release') -PassThru -WindowStyle Hidden
 $api = Start-Process dotnet -ArgumentList @('run', '--project', "$Root\src\ControlPlane\TARA.Management.API", '--launch-profile', 'http', '--no-build', '-c', 'Release') -PassThru -WindowStyle Hidden -WorkingDirectory $Root
@@ -49,11 +97,12 @@ try {
     if (-not $bundle.settings.adaptiveEnabled) { throw 'Runtime bundle missing adaptive flag' }
     Write-Host '[PASS] runtime bundle fetch'
 
-    $clusters = Invoke-RestMethod -Uri "$apiBase/environments/$envId/clusters" -Headers $headers
-    $clusterId = $clusters[0].id
-    $dests = $clusters[0].destinations
-    Invoke-RestMethod -Method Put -Uri "$apiBase/environments/$envId/clusters/$clusterId" -Headers $headers `
-        -ContentType 'application/json' -Body (@{ policy = 'AdaptiveWeighted'; destinations = $dests; sessionAffinityEnabled = $false } | ConvertTo-Json -Depth 6 -Compress) | Out-Null
+    Import-SandboxClustersForSmoke -Headers $headers
+
+    $plan = Invoke-RestMethod -Method Post -Uri "$apiBase/environments/$envId/publish/plan" -Headers $headers
+    if ($plan.validationErrors -and $plan.validationErrors.Count -gt 0) {
+        throw ("Publish plan errors: " + ($plan.validationErrors -join '; '))
+    }
 
     $pub = Invoke-RestMethod -Method Post -Uri "$apiBase/environments/$envId/publish/snapshot" -Headers $headers
     if (-not $pub.version) { throw 'Publish failed' }
@@ -67,9 +116,13 @@ try {
     Write-Host '[PASS] traffic through adaptive cluster'
 }
 finally {
+    Restore-TaraGatewayLkgForSmoke -SandboxRoot $sandbox -BackupPath $gwBackup
     Stop-Process -Id $api.Id,$proxy.Id,$mock2.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Management.API,TARA.Proxy.Host,TARA.Poc.MockBackend -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__UseInMemoryDatabase -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__InMemoryDatabaseName -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__Pilot__SeedDefaults -ErrorAction SilentlyContinue
 }
 
 Write-Host 'P5 adaptive proxy smoke finished.'

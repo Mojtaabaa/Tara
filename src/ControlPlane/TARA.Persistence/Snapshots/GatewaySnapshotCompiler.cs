@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using TARA.Application.Snapshots;
+
 namespace TARA.Persistence.Snapshots;
 
 public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration configuration)
@@ -35,7 +37,7 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
         {
             var routeKey = policy.RouteId ?? "*";
             var routeNode = EnsureRoute(routes, routeKey);
-            routeNode["Security"] = JsonNode.Parse(policy.PolicyJson);
+            routeNode["Security"] = ParsePolicyJson(policy.PolicyJson, $"Security route '{routeKey}'");
         }
 
         foreach (var group in traffic.GroupBy(p => p.RouteId ?? "*"))
@@ -44,7 +46,7 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
             var rules = new JsonArray();
             foreach (var policy in group)
             {
-                var trafficNode = JsonNode.Parse(policy.PolicyJson)!.AsObject();
+                var trafficNode = ParsePolicyJson(policy.PolicyJson, $"Traffic route '{group.Key}'").AsObject();
                 if (policy.TenantId is not null && policy.Tenant?.ExternalKey is not null)
                 {
                     trafficNode["TenantExternalKey"] = policy.Tenant.ExternalKey;
@@ -98,6 +100,18 @@ public sealed class GatewaySnapshotCompiler(TaraDbContext db, IConfiguration con
             ["RevokedJwtIds"] = JsonSerializer.SerializeToNode(revokedJwts),
             ["EnabledTenants"] = JsonSerializer.SerializeToNode(tenants.Select(t => t.ExternalKey).ToList()),
         };
+    }
+
+    private static JsonNode ParsePolicyJson(string json, string context)
+    {
+        try
+        {
+            return JsonNode.Parse(json) ?? throw new SnapshotValidationException([$"{context}: policy JSON is empty."]);
+        }
+        catch (JsonException ex)
+        {
+            throw new SnapshotValidationException([$"{context}: invalid policy JSON ({ex.Message})."]);
+        }
     }
 
     private static JsonObject EnsureRoute(JsonObject routes, string routeKey)

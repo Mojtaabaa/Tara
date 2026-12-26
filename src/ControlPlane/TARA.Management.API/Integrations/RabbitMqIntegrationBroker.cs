@@ -1,12 +1,11 @@
 namespace TARA.Management.API.Integrations;
 
 /// <summary>
-/// Optional RabbitMQ publisher stub — real broker wiring is environment-specific (P3-07).
-/// Failures do not affect the Management API request path; outbox retries apply.
+/// Publishes outbox events to RabbitMQ when enabled; otherwise falls back to logging broker.
 /// </summary>
 public sealed class RabbitMqIntegrationBroker(
-    IConfiguration configuration,
     ILogger<RabbitMqIntegrationBroker> logger,
+    RabbitMqPublisher publisher,
     LoggingIntegrationBroker fallback) : IIntegrationBroker
 {
     private readonly object _gate = new();
@@ -14,7 +13,7 @@ public sealed class RabbitMqIntegrationBroker(
 
     public bool TryAccept(string dedupKey, TimeSpan cooldown)
     {
-        if (!configuration.GetValue("Tara:Integrations:RabbitMq:Enabled", false))
+        if (!publisher.IsEnabled)
         {
             return fallback.TryAccept(dedupKey, cooldown);
         }
@@ -31,19 +30,19 @@ public sealed class RabbitMqIntegrationBroker(
         }
     }
 
-    public Task<bool> TryPublishAsync(string eventType, string payload, CancellationToken cancellationToken)
+    public async Task<bool> TryPublishAsync(string eventType, string payload, CancellationToken cancellationToken)
     {
-        if (!configuration.GetValue("Tara:Integrations:RabbitMq:Enabled", false))
+        if (!publisher.IsEnabled)
         {
-            return fallback.TryPublishAsync(eventType, payload, cancellationToken);
+            return await fallback.TryPublishAsync(eventType, payload, cancellationToken);
         }
 
-        var exchange = configuration["Tara:Integrations:RabbitMq:Exchange"] ?? "tara.events";
-        logger.LogInformation(
-            "RabbitMQ publish (stub) exchange={Exchange} event={EventType} length={Length}",
-            exchange,
-            eventType,
-            payload.Length);
-        return Task.FromResult(true);
+        var ok = await publisher.TryPublishAsync(eventType, payload, cancellationToken);
+        if (ok)
+        {
+            logger.LogDebug("RabbitMQ published {EventType} ({Length} bytes).", eventType, payload.Length);
+        }
+
+        return ok;
     }
 }

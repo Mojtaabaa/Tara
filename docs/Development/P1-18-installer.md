@@ -46,7 +46,9 @@ cd C:\Projects\Tara\deployment\WindowsService
 Post-install:
 
 - Set `TARA_SANDBOX_ROOT` is written to the service registry (`Environment` multi-string).
-- Virtual service account receives **Read & Execute** on binaries and sandbox.
+- Virtual service account receives **Read & Execute** on binaries and sandbox (ACLs are applied **after** `sc.exe create` + `obj= NT SERVICE\<name>` so Windows can resolve the identity).
+
+If install fails with `IdentityNotMappedException` on `Grant-TaraServiceDirectoryAccess`, use package **v0.2.1+** or updated `deployment/WindowsService/*.ps1`, then re-run with `-Force`.
 
 ## Upgrade
 

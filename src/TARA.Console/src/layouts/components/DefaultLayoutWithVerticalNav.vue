@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import navItems from '@/navigation/vertical'
+import { useTaraNavItems } from '@/composables/useTaraNavItems'
 import { useConfigStore } from '@core/stores/config'
 import { themeConfig } from '@themeConfig'
 
@@ -10,11 +10,14 @@ import UserProfile from '@/layouts/components/UserProfile.vue'
 import UserGuideLink from '@/components/UserGuideLink.vue'
 import TechnicalGuideLink from '@/components/TechnicalGuideLink.vue'
 import NavBarI18n from '@core/components/I18n.vue'
+import TaraBrandLogo from '@/components/branding/TaraBrandLogo.vue'
+import TaraPageHeader from '@/components/TaraPageHeader.vue'
 
 // @layouts plugin
 import { VerticalNavLayout } from '@layouts'
 
 const configStore = useConfigStore()
+const { verticalNavItems: navItems } = useTaraNavItems()
 
 // ℹ️ Provide animation name for vertical nav collapse icon.
 const verticalNavHeaderActionAnimationName = ref<'rotate-180' | 'rotate-back-180' | null>(null)
@@ -32,16 +35,32 @@ watch([
 
 <template>
   <VerticalNavLayout :nav-items="navItems">
+    <template #vertical-nav-header>
+      <RouterLink
+        to="/"
+        class="app-logo app-title-wrapper d-flex align-center gap-2 text-high-emphasis text-decoration-none w-100"
+      >
+        <TaraBrandLogo
+          variant="horizontal"
+          locale="fa"
+          class="flex-grow-0"
+        />
+      </RouterLink>
+    </template>
     <!-- 👉 navbar -->
     <template #navbar="{ toggleVerticalOverlayNavActive }">
       <div class="d-flex h-100 align-center">
         <IconBtn
           id="vertical-nav-toggle-btn"
-          class="ms-n2 d-lg-none"
+          class="ms-n2"
           @click="toggleVerticalOverlayNavActive(true)"
         >
           <VIcon icon="ri-menu-line" />
         </IconBtn>
+
+        <RouterLink to="/" class="d-flex align-center me-2 text-high-emphasis">
+          <TaraBrandLogo variant="horizontal" locale="fa" class="d-none d-sm-flex" />
+        </RouterLink>
 
         <NavbarThemeSwitcher />
 

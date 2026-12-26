@@ -1,10 +1,24 @@
 <script setup lang="ts">
-import { TARA_DEV_ENVIRONMENT_ID } from '@/constants/tara'
 import { useAuthStore } from '@/stores/auth'
+import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
+import { provideTaraPublish } from '@/composables/taraPublishContext'
+import { parseApiError } from '@/utils/parseApiError'
+import { RESOURCE_ID_PATTERN, useTaraFieldRules } from '@/composables/useTaraFieldRules'
+
+provideTaraPublish()
 
 const { t } = useI18n()
+const {
+  resourceId,
+  resourceIdOptional,
+  maxLength,
+  integerBetween,
+  required,
+  TARA_LIMITS,
+} = useTaraFieldRules()
+const rpmRules = integerBetween(1, 1_000_000)
 const auth = useAuthStore()
-const environmentId = TARA_DEV_ENVIRONMENT_ID
+const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
 interface TenantDto { id: string; externalKey: string; enabled: boolean }
 interface SecurityPolicy { id: string; routeId: string | null; security: SecuritySpec }
@@ -39,7 +53,7 @@ const revokedJwts = ref<JwtRevocation[]>([])
 const newTenantKey = ref('')
 const createdApiKey = ref<string | null>(null)
 
-const secRouteId = ref('path-service-b')
+const secRouteId = ref('')
 const secForm = ref<SecuritySpec>({
   requireAuthentication: true,
   allowApiKey: true,
@@ -48,22 +62,24 @@ const secForm = ref<SecuritySpec>({
   deniedIpCidrs: [],
 })
 
-const trafficRouteId = ref('path-service-b')
+const trafficRouteId = ref('')
 const trafficTenantId = ref<string | null>(null)
 const trafficForm = ref<TrafficSpec>({ requestsPerMinute: 120, maxConcurrent: 0 })
 
 const revokeJwtId = ref('')
 
 async function loadAll() {
+  if (!environmentId.value)
+    return
   loading.value = true
   error.value = null
   try {
     const [t, s, tr, k, j] = await Promise.all([
-      $api<TenantDto[]>(`/environments/${environmentId}/gateway/tenants`),
-      $api<SecurityPolicy[]>(`/environments/${environmentId}/gateway/security-policies`),
-      $api<TrafficPolicy[]>(`/environments/${environmentId}/gateway/traffic-policies`),
-      auth.isAdmin ? $api<ApiKeyDto[]>(`/environments/${environmentId}/gateway/api-keys`) : Promise.resolve([]),
-      auth.isAdmin ? $api<JwtRevocation[]>(`/environments/${environmentId}/gateway/revoked-jwts`) : Promise.resolve([]),
+      $api<TenantDto[]>(`/environments/${environmentId.value}/gateway/tenants`),
+      $api<SecurityPolicy[]>(`/environments/${environmentId.value}/gateway/security-policies`),
+      $api<TrafficPolicy[]>(`/environments/${environmentId.value}/gateway/traffic-policies`),
+      auth.canManageGateway ? $api<ApiKeyDto[]>(`/environments/${environmentId.value}/gateway/api-keys`) : Promise.resolve([]),
+      auth.canManageGateway ? $api<JwtRevocation[]>(`/environments/${environmentId.value}/gateway/revoked-jwts`) : Promise.resolve([]),
     ])
     tenants.value = t
     securityPolicies.value = s
@@ -72,7 +88,7 @@ async function loadAll() {
     revokedJwts.value = j
   }
   catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = parseApiError(e)
   }
   finally {
     loading.value = false
@@ -80,9 +96,14 @@ async function loadAll() {
 }
 
 async function createTenant() {
-  if (!auth.isAdmin || !newTenantKey.value.trim())
+  if (!auth.canManageGateway)
     return
-  await $api(`/environments/${environmentId}/gateway/tenants`, {
+  const key = newTenantKey.value.trim()
+  if (!RESOURCE_ID_PATTERN.test(key)) {
+    error.value = t('validation.resourceId')
+    return
+  }
+  await $api(`/environments/${environmentId.value}/gateway/tenants`, {
     method: 'POST',
     body: { externalKey: newTenantKey.value.trim() },
   })
@@ -91,9 +112,9 @@ async function createTenant() {
 }
 
 async function saveSecurity() {
-  if (!auth.isAdmin)
+  if (!auth.canManageGateway)
     return
-  await $api(`/environments/${environmentId}/gateway/security-policies`, {
+  await $api(`/environments/${environmentId.value}/gateway/security-policies`, {
     method: 'PUT',
     body: { routeId: secRouteId.value || null, security: secForm.value },
   })
@@ -101,9 +122,9 @@ async function saveSecurity() {
 }
 
 async function saveTraffic() {
-  if (!auth.isAdmin)
+  if (!auth.canManageGateway)
     return
-  await $api(`/environments/${environmentId}/gateway/traffic-policies`, {
+  await $api(`/environments/${environmentId.value}/gateway/traffic-policies`, {
     method: 'PUT',
     body: {
       routeId: trafficRouteId.value || null,
@@ -115,9 +136,9 @@ async function saveTraffic() {
 }
 
 async function createApiKey() {
-  if (!auth.isAdmin)
+  if (!auth.canManageGateway)
     return
-  const created = await $api<ApiKeyCreated>(`/environments/${environmentId}/gateway/api-keys`, {
+  const created = await $api<ApiKeyCreated>(`/environments/${environmentId.value}/gateway/api-keys`, {
     method: 'POST',
     body: { tenantId: trafficTenantId.value, label: 'console' },
   })
@@ -126,16 +147,16 @@ async function createApiKey() {
 }
 
 async function revokeApiKey(id: string) {
-  if (!auth.isAdmin)
+  if (!auth.canManageGateway)
     return
-  await $api(`/environments/${environmentId}/gateway/api-keys/${id}`, { method: 'DELETE' })
+  await $api(`/environments/${environmentId.value}/gateway/api-keys/${id}`, { method: 'DELETE' })
   await loadAll()
 }
 
 async function revokeJwt() {
-  if (!auth.isAdmin || !revokeJwtId.value.trim())
+  if (!auth.canManageGateway || !revokeJwtId.value.trim())
     return
-  await $api(`/environments/${environmentId}/gateway/revoked-jwts`, {
+  await $api(`/environments/${environmentId.value}/gateway/revoked-jwts`, {
     method: 'POST',
     body: { jwtId: revokeJwtId.value.trim(), tenantExternalKey: null },
   })
@@ -143,22 +164,17 @@ async function revokeJwt() {
   await loadAll()
 }
 
-async function publishGateway() {
-  if (!auth.isAdmin)
-    return
-  loading.value = true
-  try {
-    await $api(`/environments/${environmentId}/publish/snapshot`, { method: 'POST' })
-  }
-  finally {
-    loading.value = false
-  }
-}
-
-onMounted(loadAll)
+whenReady(loadAll)
+watchEnvironment(loadAll)
 </script>
 
 <template>
+  <TaraEnvironmentBar />
+  <TaraConsoleHelp
+    guide-anchor="#scenario-step-gateway"
+    text-key="consoleHelp.gateway"
+  />
+  <TaraGatewayAdminHint v-if="auth.isAdmin && auth.canManageGateway" />
   <VCard>
     <VCardTitle class="d-flex align-center justify-space-between flex-wrap gap-3">
       <div>
@@ -174,14 +190,6 @@ onMounted(loadAll)
           @click="loadAll"
         >
           {{ t('gateway.refresh') }}
-        </VBtn>
-        <VBtn
-          v-if="auth.isAdmin"
-          color="primary"
-          :loading="loading"
-          @click="publishGateway"
-        >
-          {{ t('gateway.publish') }}
         </VBtn>
       </div>
     </VCardTitle>
@@ -210,13 +218,13 @@ onMounted(loadAll)
           {{ t('gateway.tabs.traffic') }}
         </VTab>
         <VTab
-          v-if="auth.isAdmin"
+          v-if="auth.canManageGateway"
           value="keys"
         >
           {{ t('gateway.tabs.apiKeys') }}
         </VTab>
         <VTab
-          v-if="auth.isAdmin"
+          v-if="auth.canManageGateway"
           value="jwt"
         >
           {{ t('gateway.tabs.jwt') }}
@@ -226,15 +234,23 @@ onMounted(loadAll)
       <VWindow v-model="tab">
         <VWindowItem value="tenants">
           <div
-            v-if="auth.isAdmin"
+            v-if="auth.canManageGateway"
             class="d-flex gap-2 mb-4"
           >
             <VTextField
               v-model="newTenantKey"
-              :label="t('gateway.tenantKey')"
               density="compact"
-              hide-details
-            />
+              hide-details="auto"
+              :rules="resourceId"
+              :maxlength="TARA_LIMITS.resourceId"
+            >
+              <template #label>
+                <TaraFieldLabel
+                  :label="t('gateway.tenantKey')"
+                  hint-key="gateway.fieldHints.tenantKey"
+                />
+              </template>
+            </VTextField>
             <VBtn @click="createTenant">
               {{ t('gateway.addTenant') }}
             </VBtn>
@@ -260,33 +276,60 @@ onMounted(loadAll)
 
         <VWindowItem value="security">
           <VRow
-            v-if="auth.isAdmin"
+            v-if="auth.canManageGateway"
             class="mb-4"
           >
             <VCol cols="12" md="4">
               <VTextField
                 v-model="secRouteId"
-                :label="t('gateway.routeId')"
                 hint="path-service-b or empty for *"
                 persistent-hint
-              />
+                hide-details="auto"
+                :rules="resourceIdOptional"
+                :maxlength="TARA_LIMITS.resourceId"
+              >
+                <template #label>
+                  <TaraFieldLabel
+                    :label="t('gateway.routeId')"
+                    hint-key="gateway.fieldHints.routeId"
+                  />
+                </template>
+              </VTextField>
             </VCol>
             <VCol cols="12" md="8" class="d-flex align-center gap-4 flex-wrap">
               <VSwitch
                 v-model="secForm.requireAuthentication"
-                :label="t('gateway.requireAuth')"
                 hide-details
-              />
+              >
+                <template #label>
+                  <TaraFieldLabel
+                    :label="t('gateway.requireAuth')"
+                    hint-key="gateway.fieldHints.requireAuth"
+                  />
+                </template>
+              </VSwitch>
               <VSwitch
                 v-model="secForm.allowApiKey"
-                :label="t('gateway.allowApiKey')"
                 hide-details
-              />
+              >
+                <template #label>
+                  <TaraFieldLabel
+                    :label="t('gateway.allowApiKey')"
+                    hint-key="gateway.fieldHints.allowApiKey"
+                  />
+                </template>
+              </VSwitch>
               <VSwitch
                 v-model="secForm.allowJwt"
-                :label="t('gateway.allowJwt')"
                 hide-details
-              />
+              >
+                <template #label>
+                  <TaraFieldLabel
+                    :label="t('gateway.allowJwt')"
+                    hint-key="gateway.fieldHints.allowJwt"
+                  />
+                </template>
+              </VSwitch>
               <VBtn
                 color="primary"
                 @click="saveSecurity"
@@ -316,21 +359,38 @@ onMounted(loadAll)
 
         <VWindowItem value="traffic">
           <VRow
-            v-if="auth.isAdmin"
+            v-if="auth.canManageGateway"
             class="mb-4"
           >
             <VCol cols="12" md="3">
               <VTextField
                 v-model="trafficRouteId"
-                :label="t('gateway.routeId')"
-              />
+                hide-details="auto"
+                :rules="resourceIdOptional"
+                :maxlength="TARA_LIMITS.resourceId"
+              >
+                <template #label>
+                  <TaraFieldLabel
+                    :label="t('gateway.routeId')"
+                    hint-key="gateway.fieldHints.routeId"
+                  />
+                </template>
+              </VTextField>
             </VCol>
             <VCol cols="12" md="3">
               <VTextField
                 v-model.number="trafficForm.requestsPerMinute"
                 type="number"
-                :label="t('gateway.rpm')"
-              />
+                hide-details="auto"
+                :rules="rpmRules"
+              >
+                <template #label>
+                  <TaraFieldLabel
+                    :label="t('gateway.rpm')"
+                    hint-key="gateway.fieldHints.rpm"
+                  />
+                </template>
+              </VTextField>
             </VCol>
             <VCol cols="12" md="3" class="d-flex align-end">
               <VBtn
@@ -409,10 +469,18 @@ onMounted(loadAll)
           <div class="d-flex gap-2 mb-4">
             <VTextField
               v-model="revokeJwtId"
-              :label="t('gateway.jwtId')"
               density="compact"
-              hide-details
-            />
+              hide-details="auto"
+              :rules="[required, maxLength(TARA_LIMITS.jwtId)]"
+              :maxlength="TARA_LIMITS.jwtId"
+            >
+              <template #label>
+                <TaraFieldLabel
+                  :label="t('gateway.jwtId')"
+                  hint-key="gateway.fieldHints.jwtId"
+                />
+              </template>
+            </VTextField>
             <VBtn @click="revokeJwt">
               {{ t('gateway.revokeJwt') }}
             </VBtn>
@@ -438,4 +506,9 @@ onMounted(loadAll)
       </VWindow>
     </VCardText>
   </VCard>
+
+  <TaraPublishPanel
+    compact
+    @published="loadAll"
+  />
 </template>

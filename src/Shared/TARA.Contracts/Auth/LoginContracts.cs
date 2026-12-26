@@ -8,3 +8,5 @@ public sealed record LoginResponse(
     int ExpiresInSeconds,
     string Role,
     string DisplayName);
+
+public sealed record OidcStatusDto(bool Enabled, string ProviderLabel);

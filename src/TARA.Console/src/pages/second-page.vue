@@ -1,13 +1,21 @@
+<script setup lang="ts">
+/** Legacy Vuexy demo route — redirect to dashboard. */
+definePage({
+  meta: {
+    layout: 'blank',
+    public: true,
+  },
+})
+
+const router = useRouter()
+
+onMounted(() => {
+  void router.replace({ name: 'index' })
+})
+</script>
+
 <template>
-  <div>
-    <VCard title="Create Awesome 🙌">
-      <VCardText>This is your second page.</VCardText>
-      <VCardText>
-        Chocolate sesame snaps pie carrot cake pastry pie lollipop muffin.
-        Carrot cake dragée chupa chups jujubes. Macaroon liquorice cookie
-        wafer tart marzipan bonbon. Gingerbread jelly-o dragée
-        chocolate.
-      </VCardText>
-    </VCard>
+  <div class="d-flex align-center justify-center pa-8 text-medium-emphasis">
+    …
   </div>
 </template>

@@ -11,6 +11,7 @@ using TARA.Persistence.Release;
 using TARA.Persistence.Snapshots;
 using TARA.Persistence.Operations;
 using TARA.Contracts.Operations;
+using TARA.Management.API.Security;
 
 namespace TARA.Management.API.Controllers;
 
@@ -92,16 +93,11 @@ public sealed class PublishController(
                 });
         }
 
-        if (env.IsProduction && configuration.GetValue("Tara:Publish:RequireProductionApproval", true))
+        var approvalError = await ProductionPublishApproval.TryEnsureConsumedAsync(
+            Request, environmentId, db, approvals, configuration, cancellationToken);
+        if (approvalError is not null)
         {
-            if (!Request.Headers.TryGetValue("X-Tara-Approval-Id", out var approvalHeader) ||
-                !Guid.TryParse(approvalHeader.ToString(), out var approvalId) ||
-                !await approvals.TryConsumeAsync(approvalId, environmentId, cancellationToken))
-            {
-                return StatusCode(
-                    StatusCodes.Status428PreconditionRequired,
-                    new { title = "Production publish requires valid X-Tara-Approval-Id header." });
-            }
+            return approvalError;
         }
 
         try
@@ -130,7 +126,7 @@ public sealed class PublishController(
 
         if (state is null)
         {
-            return NotFound();
+            return Ok(new { version = 0, sha256 = (string?)null });
         }
 
         return Ok(new { version = state.ActiveVersionNumber, sha256 = state.ActiveSha256 });
@@ -163,6 +159,13 @@ public sealed class PublishController(
         if (await maintenance.IsInMaintenanceAsync(environmentId, cancellationToken))
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { title = "Rollback blocked during maintenance window." });
+        }
+
+        var approvalError = await ProductionPublishApproval.TryEnsureConsumedAsync(
+            Request, environmentId, db, approvals, configuration, cancellationToken);
+        if (approvalError is not null)
+        {
+            return approvalError;
         }
 
         try

@@ -50,6 +50,19 @@ public sealed class MaintenanceService(TaraDbContext db)
         return Map(entity);
     }
 
+    public async Task<IReadOnlyList<MaintenanceWindowDto>> ListWindowsAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken)
+    {
+        await EnsureEnvironmentAsync(environmentId, cancellationToken);
+        var rows = await db.MaintenanceWindows.AsNoTracking()
+            .Where(w => w.EnvironmentId == environmentId)
+            .OrderByDescending(w => w.StartsUtc)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+        return rows.Select(Map).ToList();
+    }
+
     public async Task CancelAsync(Guid environmentId, Guid windowId, CancellationToken cancellationToken)
     {
         var entity = await db.MaintenanceWindows.FirstOrDefaultAsync(

@@ -7,7 +7,7 @@ Suggested next investments:
 | Theme | Items |
 | --- | --- |
 | Production sign-off | P1-20 soak 24h, VIP cutover evidence, security walkthrough |
-| Hardening | Historical analytics store, external IdP/OIDC CI, live RabbitMQ/RASA |
+| Hardening | Live RabbitMQ/RASA in production; OIDC per-tenant mapping; per-env proxy analytics |
 | Ops | GitOps export for snapshots, maintenance windows UI |
 | Quality | k6/NBomber capacity gates in CI |
 

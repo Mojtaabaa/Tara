@@ -25,12 +25,18 @@
 
 ```powershell
 cd C:\Projects\Tara
+# Fast operator-product check (~5–10 min): build, test, console, P10, OpenAPI
+.\scripts\Run-P1PilotGate.ps1 -IncludePilotCore
 .\scripts\Run-P1PilotGate.ps1 -IncludeConsole
 # full proxy smokes (Windows, mocks):
 .\scripts\Run-P1PilotGate.ps1 -IncludeConsole -IncludeSmoke
+# v0.3.7+ evidence (all phase smokes + integrations + OpenAPI snapshot drift):
+.\scripts\Run-P1PilotGate.ps1 -IncludeFullPilot
 ```
 
 Writes JSON under `artifacts/p1-pilot-gate-*.json`. Exit code `0` = automated **Go**.
+
+Optional v0.3.4 checks: `-IncludeP3IntegrationsSmoke`, `-IncludeOpenApiSnapshot` (both enabled by `-IncludeFullPilot`).
 
 CI on `main` / `Developer` runs restore (locked), build, and test on Ubuntu; console job builds Vue console.
 

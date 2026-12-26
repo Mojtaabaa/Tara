@@ -29,4 +29,15 @@ GitHub Actions workflow `.github/workflows/ci.yml`:
 
 ## API contract baseline
 
-OpenAPI is exposed in Development at `/openapi/v1.json` on Management API. Export to `docs/API/` when endpoints are added in P1-15.
+| Artifact | Role |
+|----------|------|
+| `docs/Contracts/openapi.yaml` | Human-maintained contract (version = `TaraMetadata.ApiContractVersion`) |
+| `docs/API/management-openapi.v1.json` | Generated from controllers via `/openapi/v1.json` (Development only) |
+
+Regenerate JSON after API surface changes:
+
+```powershell
+.\scripts\Export-ManagementOpenApi.ps1
+```
+
+CI (`ci.yml`) runs `scripts/export-management-openapi.sh` and fails if the JSON snapshot drifts.

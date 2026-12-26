@@ -40,18 +40,34 @@ function Restart-Proxy {
     ) -PassThru -WindowStyle Hidden
 }
 
-try {
-    # P2-06 first — circuit test below opens mock-1 and would block the same cluster.
-    Assert-Status "safe-retry-flaky" "http://127.0.0.1:5081/p2/flaky/api/flaky" 200
-
+function Restart-Mock1 {
+    param([System.Diagnostics.Process]$Existing)
+    if ($Existing -and -not $Existing.HasExited) {
+        Stop-Process -Id $Existing.Id -Force -ErrorAction SilentlyContinue
+    }
+    Get-Process TARA.Poc.MockBackend -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 2
     $env:TARA_FLAKY_FAILS = "1"
+    return Start-Process dotnet -ArgumentList @(
+        "run", "--project", "$Root\poc\TARA.Poc.MockBackend",
+        "--launch-profile", "mock-1", "--no-build", "-c", "Release"
+    ) -PassThru -WindowStyle Hidden
+}
+
+try {
+    # P2-06 — POST without idempotency first (mock still has one flaky failure).
     $postFail = curl.exe -s -o NUL -w "%{http_code}" -X POST "http://127.0.0.1:5081/p2/flaky/api/flaky"
     if ([int]$postFail -ne 503) {
         throw "POST without idempotency expected single 503 but got $postFail"
     }
     Write-Host "[PASS] POST without idempotency-key -> $postFail (no retry)"
 
-    $env:TARA_FLAKY_FAILS = "1"
+    $mock1 = Restart-Mock1 $mock1
+    Start-Sleep -Seconds 5
+    Assert-Status "safe-retry-flaky" "http://127.0.0.1:5081/p2/flaky/api/flaky" 200
+
+    $mock1 = Restart-Mock1 $mock1
+    Start-Sleep -Seconds 5
     $postOk = curl.exe -s -o NUL -w "%{http_code}" -X POST "http://127.0.0.1:5081/p2/flaky/api/flaky" -H "Idempotency-Key: smoke-1"
     if ([int]$postOk -ne 200) {
         throw "POST with Idempotency-Key expected 200 after retry but got $postOk"

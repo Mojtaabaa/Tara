@@ -7,9 +7,13 @@ using TARA.Contracts.Routing;
 
 namespace TARA.Application.Configuration;
 
-public sealed class ConfigurationPortabilityService(IClusterStore store, ClusterService clusters)
+public sealed class ConfigurationPortabilityService(
+    IClusterStore store,
+    IRouteStore routeStore,
+    ClusterService clusters,
+    Snapshots.EnvironmentRouteCatalog routeCatalog)
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public async Task<EnvironmentConfigurationExport> ExportAsync(Guid environmentId, CancellationToken cancellationToken)
     {
@@ -23,7 +27,7 @@ public sealed class ConfigurationPortabilityService(IClusterStore store, Cluster
             ? dbClusters
             : SandboxRouteTemplateProvider.LoadDevelopmentClustersFallback();
 
-        var routes = SandboxRouteTemplateProvider.LoadDevelopmentRoutes();
+        var routes = await routeCatalog.GetRoutesAsync(environmentId, cancellationToken);
         return new EnvironmentConfigurationExport(CurrentSchemaVersion, routes, clusterList);
     }
 
@@ -32,7 +36,7 @@ public sealed class ConfigurationPortabilityService(IClusterStore store, Cluster
         ConfigurationImportRequest request,
         CancellationToken cancellationToken)
     {
-        if (request.SchemaVersion != CurrentSchemaVersion)
+        if (request.SchemaVersion is not (1 or 2))
         {
             throw new ClusterValidationException([$"Unsupported schemaVersion '{request.SchemaVersion}'."]);
         }
@@ -93,6 +97,57 @@ public sealed class ConfigurationPortabilityService(IClusterStore store, Cluster
             }
         }
 
+        if (request.SchemaVersion >= 2 && request.Routes is not null)
+        {
+            await ImportRoutesAsync(environmentId, request, cancellationToken);
+        }
+
         return await clusters.ListAsync(environmentId, cancellationToken);
+    }
+
+    private async Task ImportRoutesAsync(
+        Guid environmentId,
+        ConfigurationImportRequest request,
+        CancellationToken cancellationToken)
+    {
+        var parsed = RouteImportParser.Parse(request.Routes!);
+        var existingRoutes = await routeStore.ListAsync(environmentId, cancellationToken);
+        var incomingRouteIds = parsed.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var route in parsed)
+        {
+            var errors = RouteValidation.ValidateCreate(route);
+            if (errors.Count > 0)
+            {
+                throw new ClusterValidationException(errors);
+            }
+
+            var exists = existingRoutes.Any(r => r.Id == route.Id);
+            if (exists)
+            {
+                await routeStore.UpdateAsync(
+                    environmentId,
+                    route.Id,
+                    new UpdateRouteRequest(
+                        route.ClusterId,
+                        route.MatchPath,
+                        route.MatchHosts,
+                        route.Order,
+                        route.PathRemovePrefix),
+                    cancellationToken);
+            }
+            else
+            {
+                await routeStore.CreateAsync(environmentId, route, cancellationToken);
+            }
+        }
+
+        if (request.ReplaceExisting)
+        {
+            foreach (var orphan in existingRoutes.Where(r => !incomingRouteIds.Contains(r.Id)))
+            {
+                await routeStore.DeleteAsync(environmentId, orphan.Id, cancellationToken);
+            }
+        }
     }
 }

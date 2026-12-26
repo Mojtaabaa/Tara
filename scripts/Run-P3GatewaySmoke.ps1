@@ -5,6 +5,7 @@
 #>
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'Tara-SmokeGatewayLkg.ps1')
 $devKey = 'dev-gateway-key'
 $salt = 'dev-gateway-salt'
 
@@ -23,6 +24,11 @@ $patched = $settingsText.Replace('"KeyHash": "PLACEHOLDER"', "`"KeyHash`": `"$ha
 Set-Content -LiteralPath $devSettings -Value $patched -Encoding UTF8 -NoNewline
 
 dotnet build "$Root\TARA.slnx" -c Release | Out-Null
+
+Get-Process TARA.Proxy.Host, TARA.Poc.MockBackend -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+
+$gwBackup = Hide-TaraGatewayLkgForSmoke -SandboxRoot $sandbox
 
 $mock2 = Start-Process dotnet -ArgumentList @(
     'run', '--project', "$Root\poc\TARA.Poc.MockBackend",
@@ -60,6 +66,7 @@ try {
 }
 finally {
     $settingsText.Replace("`"KeyHash`": `"$hash`"", '"KeyHash": "PLACEHOLDER"') | Set-Content -LiteralPath $devSettings -Encoding UTF8 -NoNewline
+    Restore-TaraGatewayLkgForSmoke -SandboxRoot $sandbox -BackupPath $gwBackup
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue
     Stop-Process -Id $proxy.Id, $mock2.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Proxy.Host, TARA.Poc.MockBackend -ErrorAction SilentlyContinue | Stop-Process -Force

@@ -31,6 +31,10 @@ public static class SandboxPathResolver
     public static string GetAppConfigurationDirectory(string appFolderName) =>
         Path.Combine(ResolveSandboxRoot(appFolderName), appFolderName);
 
+  /// <summary>User uploads and console metadata (preserved across package updates).</summary>
+    public static string GetSandboxSharedFilesDirectory(string appFolderName) =>
+        Path.Combine(ResolveSandboxRoot(appFolderName), "files");
+
     private static bool HasAppConfig(string sandboxRoot, string appFolderName) =>
         File.Exists(Path.Combine(sandboxRoot, appFolderName, "appsettings.json"));
 

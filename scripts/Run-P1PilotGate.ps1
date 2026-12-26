@@ -14,10 +14,16 @@ param(
     [switch] $IncludeP2RestoreDrill,
     [switch] $IncludeP3GatewaySmoke,
     [switch] $IncludeP3GatewayJwtSmoke,
+    [switch] $IncludeP3IntegrationsSmoke,
+    [switch] $IncludeOpenApiSnapshot,
+    [switch] $IncludeP8RoutesSmoke,
+    [switch] $IncludeP9AnalyticsSmoke,
     [switch] $IncludeP4Smoke,
     [switch] $IncludeP5Smoke,
     [switch] $IncludeP6Smoke,
     [switch] $IncludeP6K6Smoke,
+    [switch] $IncludeP10Smoke,
+    [switch] $IncludePilotCore,
     [switch] $IncludeFullPilot,
     [switch] $IncludeP2DrainSmoke,
     [switch] $IncludeConsole,
@@ -39,15 +45,26 @@ function Add-Result {
 
 $GateFailed = $false
 
+if ($IncludePilotCore) {
+    $IncludeConsole = $true
+    $IncludeP10Smoke = $true
+    $IncludeOpenApiSnapshot = $true
+}
+
 if ($IncludeFullPilot) {
     $IncludeSmoke = $true
     $IncludeP2Smoke = $true
     $IncludeP3GatewaySmoke = $true
     $IncludeP3GatewayJwtSmoke = $true
+    $IncludeP3IntegrationsSmoke = $true
+    $IncludeOpenApiSnapshot = $true
+    $IncludeP8RoutesSmoke = $true
+    $IncludeP9AnalyticsSmoke = $true
     $IncludeP4Smoke = $true
     $IncludeP5Smoke = $true
     $IncludeP6Smoke = $true
     $IncludeP6K6Smoke = $true
+    $IncludeP10Smoke = $true
     $IncludeConsole = $true
 }
 
@@ -132,6 +149,35 @@ try {
         Add-Result -Step 'Run-P3GatewayJwtSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 
+    if ($IncludeP3IntegrationsSmoke) {
+        & (Join-Path $Root 'scripts\Run-P3IntegrationsStatusSmoke.ps1')
+        Add-Result -Step 'Run-P3IntegrationsStatusSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP8RoutesSmoke) {
+        & (Join-Path $Root 'scripts\Run-P8RoutesSmoke.ps1')
+        Add-Result -Step 'Run-P8RoutesSmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP9AnalyticsSmoke) {
+        & (Join-Path $Root 'scripts\Run-P9AnalyticsHistorySmoke.ps1')
+        Add-Result -Step 'Run-P9AnalyticsHistorySmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeOpenApiSnapshot) {
+        & (Join-Path $Root 'scripts\Export-ManagementOpenApi.ps1')
+        $openApiFile = Join-Path $Root 'docs\API\management-openapi.v1.json'
+        $snapshotOk = (Test-Path -LiteralPath $openApiFile) -and ((Get-Item $openApiFile).Length -gt 100)
+        Add-Result -Step 'Export-ManagementOpenApi' -Passed $snapshotOk
+        if ($snapshotOk -and (Get-Command git -ErrorAction SilentlyContinue)) {
+            Push-Location $Root
+            git diff --exit-code -- docs/API/management-openapi.v1.json 2>$null
+            $drift = $LASTEXITCODE -ne 0
+            Pop-Location
+            Add-Result -Step 'OpenAPI snapshot committed' -Passed (-not $drift) -Detail $(if ($drift) { 'run export and commit' } else { '' })
+        }
+    }
+
     if ($IncludeP4Smoke) {
         & (Join-Path $Root 'scripts\Run-P4PublishValidateSmoke.ps1')
         Add-Result -Step 'Run-P4PublishValidateSmoke' -Passed ($LASTEXITCODE -eq 0)
@@ -162,6 +208,11 @@ try {
     if ($IncludeP6K6Smoke) {
         & (Join-Path $Root 'scripts\Run-P6K6CapacitySmoke.ps1')
         Add-Result -Step 'Run-P6K6CapacitySmoke' -Passed ($LASTEXITCODE -eq 0)
+    }
+
+    if ($IncludeP10Smoke) {
+        & (Join-Path $Root 'scripts\Run-P10VersionsMaintenanceSmoke.ps1')
+        Add-Result -Step 'Run-P10VersionsMaintenanceSmoke' -Passed ($LASTEXITCODE -eq 0)
     }
 }
 catch {

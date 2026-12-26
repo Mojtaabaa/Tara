@@ -20,11 +20,23 @@ declare module 'vue-router/auto-routes' {
   export interface RouteNamedMap {
     'root': RouteRecordInfo<'root', '/', Record<never, never>, Record<never, never>>,
     '$error': RouteRecordInfo<'$error', '/:error(.*)', { error: ParamValue<true> }, { error: ParamValue<false> }>,
+    'activities': RouteRecordInfo<'activities', '/activities', Record<never, never>, Record<never, never>>,
+    'analytics': RouteRecordInfo<'analytics', '/analytics', Record<never, never>, Record<never, never>>,
     'clusters': RouteRecordInfo<'clusters', '/clusters', Record<never, never>, Record<never, never>>,
     'configuration': RouteRecordInfo<'configuration', '/configuration', Record<never, never>, Record<never, never>>,
+    'errors': RouteRecordInfo<'errors', '/errors', Record<never, never>, Record<never, never>>,
+    'errors-public-public-id': RouteRecordInfo<'errors-public-public-id', '/errors/public/:publicId', { publicId: ParamValue<true> }, { publicId: ParamValue<false> }>,
+    'gateway': RouteRecordInfo<'gateway', '/gateway', Record<never, never>, Record<never, never>>,
+    'health': RouteRecordInfo<'health', '/health', Record<never, never>, Record<never, never>>,
+    'intelligence': RouteRecordInfo<'intelligence', '/intelligence', Record<never, never>, Record<never, never>>,
     'login': RouteRecordInfo<'login', '/login', Record<never, never>, Record<never, never>>,
+    'login-oidc-callback': RouteRecordInfo<'login-oidc-callback', '/login/oidc-callback', Record<never, never>, Record<never, never>>,
+    'maintenance': RouteRecordInfo<'maintenance', '/maintenance', Record<never, never>, Record<never, never>>,
     'nodes': RouteRecordInfo<'nodes', '/nodes', Record<never, never>, Record<never, never>>,
+    'profile': RouteRecordInfo<'profile', '/profile', Record<never, never>, Record<never, never>>,
+    'releases': RouteRecordInfo<'releases', '/releases', Record<never, never>, Record<never, never>>,
     'routes': RouteRecordInfo<'routes', '/routes', Record<never, never>, Record<never, never>>,
     'second-page': RouteRecordInfo<'second-page', '/second-page', Record<never, never>, Record<never, never>>,
+    'settings': RouteRecordInfo<'settings', '/settings', Record<never, never>, Record<never, never>>,
   }
 }

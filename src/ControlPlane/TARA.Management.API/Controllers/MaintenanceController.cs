@@ -19,6 +19,21 @@ public sealed class MaintenanceController(MaintenanceService maintenance) : Cont
         CancellationToken cancellationToken) =>
         Ok(await maintenance.GetStatusAsync(environmentId, cancellationToken));
 
+    [HttpGet("windows")]
+    public async Task<ActionResult<IReadOnlyList<MaintenanceWindowDto>>> ListWindowsAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await maintenance.ListWindowsAsync(environmentId, cancellationToken));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { title = ex.Message });
+        }
+    }
+
     [HttpPost("windows")]
     [Authorize(Policy = TaraPolicies.Admin)]
     public async Task<ActionResult<MaintenanceWindowDto>> ScheduleAsync(

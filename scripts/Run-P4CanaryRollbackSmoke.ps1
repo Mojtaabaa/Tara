@@ -5,9 +5,15 @@ $envId = '11111111-1111-1111-1111-111111111101'
 $apiBase = 'http://127.0.0.1:5116/api/v1'
 $sandbox = Join-Path $Root 'sandbox'
 
+Get-Process TARA.Management.API -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+
 dotnet build "$Root\src\ControlPlane\TARA.Management.API\TARA.Management.API.csproj" -c Release | Out-Null
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:TARA_SANDBOX_ROOT = $sandbox
+$env:Tara__UseInMemoryDatabase = 'true'
+$env:Tara__InMemoryDatabaseName = "tara-p4-rollback-$([Guid]::NewGuid().ToString('N'))"
+$env:Tara__Pilot__SeedDefaults = 'true'
 
 $api = Start-Process dotnet -ArgumentList @(
     'run', '--project', (Join-Path $Root 'src\ControlPlane\TARA.Management.API'),
@@ -32,8 +38,8 @@ try {
 
     Invoke-RestMethod -Method Put -Uri "$apiBase/environments/$envId/releases" -Headers $headers `
         -ContentType 'application/json' -Body (@{
-            routeId           = 'path-service-b'
-            canaryClusterId   = 'cluster-api-b-canary'
+            routeId             = 'path-service-b'
+            canaryClusterId     = 'cluster-api-b-canary'
             canaryWeightPercent = 10
         } | ConvertTo-Json -Compress) | Out-Null
     Write-Host '[PASS] release policy set 10%'
@@ -50,6 +56,9 @@ finally {
     Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Management.API -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__UseInMemoryDatabase -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__InMemoryDatabaseName -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__Pilot__SeedDefaults -ErrorAction SilentlyContinue
 }
 
 Write-Host 'P4 canary rollback smoke finished.'

@@ -1,7 +1,8 @@
 # Management API OpenAPI
 
-During P1-01 the Management API exposes metadata at `/` and health at `/health/live` and `/health/ready`.
+- **Contract (YAML):** [`../Contracts/openapi.yaml`](../Contracts/openapi.yaml) — aligned with `TaraMetadata.ApiContractVersion`.
+- **Generated (JSON):** [`management-openapi.v1.json`](management-openapi.v1.json) — from `/openapi/v1.json`; refresh with `scripts/Export-ManagementOpenApi.ps1`.
+- **Live (Development):** `/openapi/v1.json` after starting `TARA.Management.API`.
+- **Health:** `/health/live`, `/health/ready`; product metadata at `/`.
 
-In Development, OpenAPI JSON is available at `/openapi/v1.json` after starting `TARA.Management.API`.
-
-Commit an exported snapshot here when REST endpoints land (P1-15).
+Import/export notes: `docs/Development/P1-19-export-import.md`. Site update checklist: `docs/Development/Site-Update-v0.3.4.md`.

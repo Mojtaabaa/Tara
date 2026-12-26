@@ -12,6 +12,7 @@ namespace TARA.Persistence.Snapshots;
 
 public sealed class SnapshotPublishService(
     IClusterStore clusterStore,
+    EnvironmentRouteCatalog routeCatalog,
     TaraDbContext db,
     GatewaySnapshotCompiler gatewayCompiler,
     IOutboxWriter outbox,
@@ -36,7 +37,7 @@ public sealed class SnapshotPublishService(
             throw new SnapshotValidationException(["No clusters available to publish."]);
         }
 
-        var routes = SandboxRouteTemplateProvider.LoadDevelopmentRoutes();
+        var routes = await routeCatalog.GetRoutesAsync(environmentId, cancellationToken);
         var releasePolicies = await releases.ListForCompileAsync(environmentId, cancellationToken);
         clusters = CanaryClusterMerger.Apply(clusters, routes, releasePolicies);
         var reverseProxy = YarpSnapshotCompiler.CompileReverseProxy(routes, clusters);
@@ -44,43 +45,11 @@ public sealed class SnapshotPublishService(
         var canonical = SnapshotIntegrity.CanonicalUtf8(reverseProxyElement);
         var sha256 = SnapshotIntegrity.ComputeSha256Hex(canonical);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-
-        var nextVersion = await db.ConfigurationVersions
-            .Where(v => v.EnvironmentId == environmentId)
-            .Select(v => (int?)v.VersionNumber)
-            .MaxAsync(cancellationToken) ?? 0;
-        nextVersion += 1;
-
-        var payloadJson = JsonSerializer.Serialize(new JsonObject { ["ReverseProxy"] = reverseProxy });
-        db.ConfigurationVersions.Add(new ConfigurationVersionRecord
-        {
-            Id = Guid.NewGuid(),
-            EnvironmentId = environmentId,
-            VersionNumber = nextVersion,
-            Sha256 = sha256,
-            PayloadJson = payloadJson,
-            CreatedUtc = DateTime.UtcNow,
-        });
-
-        var state = await db.EnvironmentStates.FindAsync([environmentId], cancellationToken);
-        if (state is null)
-        {
-            db.EnvironmentStates.Add(new EnvironmentStateRecord
-            {
-                EnvironmentId = environmentId,
-                ActiveVersionNumber = nextVersion,
-                ActiveSha256 = sha256,
-            });
-        }
-        else
-        {
-            state.ActiveVersionNumber = nextVersion;
-            state.ActiveSha256 = sha256;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var nextVersion = await PersistActiveVersionAsync(
+            environmentId,
+            reverseProxy,
+            sha256,
+            cancellationToken);
 
         await LkgSnapshotWriter.WriteAsync(nextVersion, reverseProxyElement, sha256, cancellationToken);
         var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
@@ -107,14 +76,7 @@ public sealed class SnapshotPublishService(
 
         var reverseProxyElement = ExtractReverseProxyElement(version.PayloadJson);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var state = await db.EnvironmentStates.FindAsync([environmentId], cancellationToken)
-            ?? throw new KeyNotFoundException($"Environment '{environmentId}' has no active state.");
-
-        state.ActiveVersionNumber = version.VersionNumber;
-        state.ActiveSha256 = version.Sha256;
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await PersistActivatedVersionAsync(environmentId, version.VersionNumber, version.Sha256, cancellationToken);
 
         await LkgSnapshotWriter.WriteAsync(
             version.VersionNumber,
@@ -129,6 +91,89 @@ public sealed class SnapshotPublishService(
             cancellationToken);
 
         return new PublishedSnapshot(version.VersionNumber, version.Sha256, LkgPaths.GetLkgDirectory());
+    }
+
+    private async Task<int> PersistActiveVersionAsync(
+        Guid environmentId,
+        JsonObject reverseProxy,
+        string sha256,
+        CancellationToken cancellationToken)
+    {
+        async Task<int> PersistCoreAsync()
+        {
+            var nextVersion = await db.ConfigurationVersions
+                .Where(v => v.EnvironmentId == environmentId)
+                .Select(v => (int?)v.VersionNumber)
+                .MaxAsync(cancellationToken) ?? 0;
+            nextVersion += 1;
+
+            var payloadJson = JsonSerializer.Serialize(new JsonObject { ["ReverseProxy"] = reverseProxy });
+            db.ConfigurationVersions.Add(new ConfigurationVersionRecord
+            {
+                Id = Guid.NewGuid(),
+                EnvironmentId = environmentId,
+                VersionNumber = nextVersion,
+                Sha256 = sha256,
+                PayloadJson = payloadJson,
+                CreatedUtc = DateTime.UtcNow,
+            });
+
+            var state = await db.EnvironmentStates.FindAsync([environmentId], cancellationToken);
+            if (state is null)
+            {
+                db.EnvironmentStates.Add(new EnvironmentStateRecord
+                {
+                    EnvironmentId = environmentId,
+                    ActiveVersionNumber = nextVersion,
+                    ActiveSha256 = sha256,
+                });
+            }
+            else
+            {
+                state.ActiveVersionNumber = nextVersion;
+                state.ActiveSha256 = sha256;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            return nextVersion;
+        }
+
+        if (db.Database.IsRelational())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var version = await PersistCoreAsync();
+            await transaction.CommitAsync(cancellationToken);
+            return version;
+        }
+
+        return await PersistCoreAsync();
+    }
+
+    private async Task PersistActivatedVersionAsync(
+        Guid environmentId,
+        int versionNumber,
+        string sha256,
+        CancellationToken cancellationToken)
+    {
+        async Task PersistCoreAsync()
+        {
+            var state = await db.EnvironmentStates.FindAsync([environmentId], cancellationToken)
+                ?? throw new KeyNotFoundException($"Environment '{environmentId}' has no active state.");
+
+            state.ActiveVersionNumber = versionNumber;
+            state.ActiveSha256 = sha256;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        if (db.Database.IsRelational())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await PersistCoreAsync();
+            await transaction.CommitAsync(cancellationToken);
+            return;
+        }
+
+        await PersistCoreAsync();
     }
 
     private static JsonElement ExtractReverseProxyElement(string payloadJson)

@@ -6,6 +6,8 @@ import Components from 'unplugin-vue-components/vite'
 import { VueRouterAutoImports, getPascalCaseRouteName } from 'unplugin-vue-router'
 import VueRouter from 'unplugin-vue-router/vite'
 import { defineConfig } from 'vite'
+import viteCompression from 'vite-plugin-compression'
+import { VitePWA } from 'vite-plugin-pwa'
 import VueDevTools from 'vite-plugin-vue-devtools'
 import MetaLayouts from 'vite-plugin-vue-meta-layouts'
 import vuetify from 'vite-plugin-vuetify'
@@ -78,6 +80,22 @@ export default defineConfig({
     }),
 
     svgLoader(),
+    viteCompression({
+      algorithm: 'gzip',
+      ext: '.gz',
+      threshold: 1024,
+      deleteOriginFile: false,
+      filter: /\.(js|mjs|json|css|html|svg|xml|txt|ico|wasm)$/i,
+    }),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.ico', 'favicon.svg', 'site.webmanifest'],
+      manifest: false,
+      workbox: {
+        navigateFallback: '/index.html',
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+      },
+    }),
   ],
   define: { 'process.env': {} },
   resolve: {
@@ -96,6 +114,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
+        target: 'http://127.0.0.1:5116',
+        changeOrigin: true,
+      },
+      '/health': {
         target: 'http://127.0.0.1:5116',
         changeOrigin: true,
       },

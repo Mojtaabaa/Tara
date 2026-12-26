@@ -12,6 +12,9 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<ConfigurationVersionRecord> ConfigurationVersions => Set<ConfigurationVersionRecord>();
     public DbSet<EnvironmentStateRecord> EnvironmentStates => Set<EnvironmentStateRecord>();
     public DbSet<AuditLogRecord> AuditLogs => Set<AuditLogRecord>();
+    public DbSet<ErrorLogRecord> ErrorLogs => Set<ErrorLogRecord>();
+    public DbSet<ActivityLogRecord> ActivityLogs => Set<ActivityLogRecord>();
+    public DbSet<AnalyticsRollupRecord> AnalyticsRollups => Set<AnalyticsRollupRecord>();
     public DbSet<ProxyNodeRecord> ProxyNodes => Set<ProxyNodeRecord>();
     public DbSet<NodeConfigurationStateRecord> NodeConfigurationStates => Set<NodeConfigurationStateRecord>();
     public DbSet<NodeDestinationHealthRecord> NodeDestinationHealthRecords => Set<NodeDestinationHealthRecord>();
@@ -70,6 +73,10 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasKey(x => x.Id);
             b.Property(x => x.RouteId).HasMaxLength(64).IsRequired();
             b.Property(x => x.ClusterId).HasMaxLength(64).IsRequired();
+            b.Property(x => x.MatchPath).HasMaxLength(512).IsRequired();
+            b.Property(x => x.MatchHostsJson).HasMaxLength(2000);
+            b.Property(x => x.Order).HasDefaultValue(0);
+            b.Property(x => x.TransformsJson).HasColumnType("nvarchar(max)");
             b.HasIndex(x => new { x.EnvironmentId, x.RouteId }).IsUnique();
             b.HasOne(x => x.Environment)
                 .WithMany(x => x.Routes)
@@ -108,6 +115,35 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.Actor).HasMaxLength(128).IsRequired();
             b.Property(x => x.Action).HasMaxLength(256).IsRequired();
             b.Property(x => x.TargetId).HasMaxLength(128);
+            b.Property(x => x.Outcome).HasMaxLength(32).IsRequired();
+            b.Property(x => x.TraceId).HasMaxLength(64);
+            b.HasIndex(x => x.AtUtc);
+            b.HasIndex(x => x.Actor);
+        });
+
+        modelBuilder.Entity<ErrorLogRecord>(b =>
+        {
+            b.ToTable("ErrorLogs", "ops");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.PublicId).IsRequired();
+            b.HasIndex(x => x.PublicId).IsUnique();
+            b.Property(x => x.Message).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.ExceptionType).HasMaxLength(256);
+            b.Property(x => x.RequestPath).HasMaxLength(512);
+            b.Property(x => x.HttpMethod).HasMaxLength(16);
+            b.Property(x => x.UserName).HasMaxLength(128);
+            b.Property(x => x.TraceId).HasMaxLength(64);
+            b.HasIndex(x => x.AtUtc);
+        });
+
+        modelBuilder.Entity<ActivityLogRecord>(b =>
+        {
+            b.ToTable("ActivityLogs", "audit");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Actor).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Action).HasMaxLength(256).IsRequired();
+            b.Property(x => x.ResourceType).HasMaxLength(64);
+            b.Property(x => x.ResourceId).HasMaxLength(128);
             b.Property(x => x.Outcome).HasMaxLength(32).IsRequired();
             b.Property(x => x.TraceId).HasMaxLength(64);
             b.HasIndex(x => x.AtUtc);
@@ -216,6 +252,17 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
                 .WithMany()
                 .HasForeignKey(x => x.TenantId)
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<AnalyticsRollupRecord>(b =>
+        {
+            b.ToTable("AnalyticsRollups", "ops");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => new { x.EnvironmentId, x.BucketStartUtc });
+            b.HasOne(x => x.Environment)
+                .WithMany()
+                .HasForeignKey(x => x.EnvironmentId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<OutboxRecord>(b =>

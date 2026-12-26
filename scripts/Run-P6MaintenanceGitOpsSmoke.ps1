@@ -5,6 +5,9 @@ $envId = '11111111-1111-1111-1111-111111111101'
 $apiBase = 'http://127.0.0.1:5116/api/v1'
 $sandbox = Join-Path $Root 'sandbox'
 
+Get-Process TARA.Management.API -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+
 function Invoke-StatusCode([string] $Method, [string] $Uri, [hashtable] $Headers = @{}) {
     $args = @('-s', '-o', 'NUL', '-w', '%{http_code}', '-X', $Method, $Uri)
     if ($Headers.Authorization) { $args += @('-H', "Authorization: $($Headers.Authorization)") }
@@ -14,6 +17,9 @@ function Invoke-StatusCode([string] $Method, [string] $Uri, [hashtable] $Headers
 dotnet build "$Root\src\ControlPlane\TARA.Management.API\TARA.Management.API.csproj" -c Release | Out-Null
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:TARA_SANDBOX_ROOT = $sandbox
+$env:Tara__UseInMemoryDatabase = 'true'
+$env:Tara__InMemoryDatabaseName = "tara-p6-maint-$([Guid]::NewGuid().ToString('N'))"
+$env:Tara__Pilot__SeedDefaults = 'true'
 
 $api = Start-Process dotnet -ArgumentList @(
     'run', '--project', (Join-Path $Root 'src\ControlPlane\TARA.Management.API'),
@@ -33,6 +39,10 @@ try {
     $login = Invoke-RestMethod -Method Post -Uri "$apiBase/auth/login" -ContentType 'application/json' `
         -Body (@{ username = 'admin@tara.local'; password = 'Admin123!' } | ConvertTo-Json -Compress)
     $headers = @{ Authorization = "Bearer $($login.accessToken)" }
+
+    $seed = Invoke-RestMethod -Method Post -Uri "$apiBase/environments/$envId/publish/snapshot" -Headers $headers
+    if (-not $seed.version) { throw 'Initial publish required for gitops export' }
+    Write-Host "[PASS] seed publish v$($seed.version)"
 
     $gitops = Invoke-RestMethod -Uri "$apiBase/environments/$envId/publish/active/gitops" -Headers $headers
     if (-not $gitops.version -or -not $gitops.sha256) { throw 'GitOps export missing version' }
@@ -58,6 +68,9 @@ finally {
     Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue
     Get-Process TARA.Management.API -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item Env:\TARA_SANDBOX_ROOT -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__UseInMemoryDatabase -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__InMemoryDatabaseName -ErrorAction SilentlyContinue
+    Remove-Item Env:\Tara__Pilot__SeedDefaults -ErrorAction SilentlyContinue
 }
 
 Write-Host 'P6 maintenance + gitops smoke finished.'

@@ -12,10 +12,13 @@
 | Check | Evidence path / command | Done |
 | --- | --- | --- |
 | CI green on `main` | GitHub Actions `CI` workflow | ☐ (verify on remote) |
-| Local gate script | `scripts/Run-P1PilotGate.ps1 -IncludeFullPilot` → `artifacts/p1-pilot-gate-*.json` | ☐ |
-| Sign-off bundle | `scripts/Collect-PilotSignOffEvidence.ps1 -RunFullGate -IncludeK6` | ☐ |
+| Local gate (core) | `Run-P1PilotGate.ps1 -IncludePilotCore` → `artifacts/p1-pilot-gate-20261226-core.json` (Go) | ☑ |
+| Local gate (full) | `Run-P1PilotGate.ps1 -IncludeFullPilot` → `artifacts/p1-pilot-gate-full-20261226f.json` (Go) | ☑ |
+| Site update on console host | e.g. `https://tara.viannacloud.ir` + `Site-Update-v0.3.8.md` | ☑ (operator) |
+| Soak spot automation | `Run-SoakSpotCheck.ps1` + `Record-SoakObservation.ps1` | ☑ scripts |
+| Sign-off bundle | `artifacts/pilot-signoff-bundle-20261226-102132.json` (core Go) | ☑ |
 | k6 capacity (minimal) | `scripts/Run-P6K6CapacitySmoke.ps1` (skip if k6 missing) | ☐ |
-| Unit + integration tests | Included in pilot gate (`dotnet test TARA.slnx -c Release`) | ☐ |
+| Unit + integration tests | Included in pilot gate (`dotnet test TARA.slnx -c Release`) | ☑ (+ ReleaseRollback integration) |
 
 ## Functional smoke
 
@@ -26,6 +29,12 @@
 | Load balancing | `Run-P1BalancingSmoke.ps1` | ☑ via gate optional `-IncludeSmoke` |
 | RBAC | `ManagementApiRbacTests` | ☑ |
 | Telemetry | `ProxyTelemetryTests` | ☑ |
+| Integrations / outbox status | `Run-P3IntegrationsStatusSmoke.ps1` | ☑ via `-IncludeFullPilot` |
+| Environment routes CRUD | `Run-P8RoutesSmoke.ps1` | ☑ via `-IncludeFullPilot` |
+| Analytics history API | `Run-P9AnalyticsHistorySmoke.ps1` | ☑ via `-IncludeFullPilot` |
+| OpenAPI snapshot drift | `Export-ManagementOpenApi.ps1` + git diff | ☑ via `-IncludePilotCore` / `-IncludeFullPilot` |
+| P10 versions / maintenance / console SLA | `Run-P10VersionsMaintenanceSmoke.ps1` | ☑ |
+| Soak 24h evidence | `artifacts/soak-observations.jsonl` + `Collect-PilotSignOffEvidence.ps1 -RunSoakSpotCheck` | ☐ |
 
 ## Operations
 

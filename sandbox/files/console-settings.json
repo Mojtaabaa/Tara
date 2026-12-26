@@ -1,0 +1,9 @@
+{
+  "registrationEnabled": false,
+  "dashboardSla": {
+    "availabilityWarnPercent": 98.5,
+    "availabilityCritPercent": 94,
+    "latencyP95WarnMs": 600,
+    "latencyP95CritMs": 1500
+  }
+}

@@ -12,7 +12,12 @@ param(
     [switch] $RunFullGate,
     [string] $GateReportPath,
     [switch] $IncludeK6,
-    [string] $OutputDir
+    [string] $OutputDir,
+    [string] $DeployedSiteUrl,
+    [string] $DeployedPackageVersion,
+    [string] $SoakLogPath,
+    [switch] $RunSoakSpotCheck,
+    [string] $ApiBase = 'http://127.0.0.1:5116/api/v1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +45,21 @@ if (-not $GateReportPath) {
 
 $gate = Get-Content -LiteralPath $GateReportPath -Raw | ConvertFrom-Json
 $gatePassed = ($gate.Overall -like 'Go*')
+
+$soakSpot = $null
+if ($RunSoakSpotCheck) {
+    $spotArgs = @{
+        ApiBase = $ApiBase
+    }
+    if ($DeployedSiteUrl) { $spotArgs['ConsoleUrl'] = $DeployedSiteUrl }
+    & (Join-Path $Root 'scripts\Run-SoakSpotCheck.ps1') @spotArgs
+    $soakSpot = @{ ranUtc = (Get-Date).ToUniversalTime().ToString('o'); passed = ($LASTEXITCODE -eq 0) }
+}
+
+if (-not $SoakLogPath) {
+    $defaultSoak = Join-Path $artifacts 'soak-observations.jsonl'
+    if (Test-Path -LiteralPath $defaultSoak) { $SoakLogPath = $defaultSoak }
+}
 
 $ci = [ordered]@{
     checked = $false
@@ -76,10 +96,9 @@ $automated = @(
 
 $manualRemaining = @(
     'Install proxy Windows Service on Server 2022 (P1-18)',
-    '24h soak per P1-24h-soak-runsheet.md',
+    '24h soak window complete per P1-24h-soak-runsheet.md (use Record-SoakObservation.ps1 every 4h)',
     'Role sign-off rows in P1-20-signoff-checklist.md'
 )
-
 $bundle = [ordered]@{
     schema = 'tara.pilot-signoff.v1'
     generatedUtc = (Get-Date).ToUniversalTime().ToString('o')
@@ -89,6 +108,12 @@ $bundle = [ordered]@{
     gateReportPath = (Resolve-Path $GateReportPath).Path
     ci = $ci
     k6 = $k6Summary
+    deployment = @{
+        siteUrl = $DeployedSiteUrl
+        packageVersion = $DeployedPackageVersion
+        soakLogPath = $(if ($SoakLogPath -and (Test-Path -LiteralPath $SoakLogPath)) { (Resolve-Path $SoakLogPath).Path } else { $null })
+        soakSpotCheck = $soakSpot
+    }
     automatedChecks = $automated
     manualItemsRemaining = $manualRemaining
 }
