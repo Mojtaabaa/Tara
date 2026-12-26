@@ -12,6 +12,7 @@ namespace TARA.Persistence.Snapshots;
 
 public sealed class SnapshotPublishPlanner(
     IClusterStore clusterStore,
+    EnvironmentRouteCatalog routeCatalog,
     TaraDbContext db,
     ReleaseAdminService releases)
 {
@@ -47,17 +48,14 @@ public sealed class SnapshotPublishPlanner(
         Guid environmentId,
         CancellationToken cancellationToken)
     {
-        var dbClusters = await clusterStore.ListClustersAsync(environmentId, cancellationToken);
-        var clusters = dbClusters.Count > 0
-            ? dbClusters
-            : SandboxRouteTemplateProvider.LoadDevelopmentClustersFallback();
+        var clusters = await clusterStore.ListClustersAsync(environmentId, cancellationToken);
 
         if (clusters.Count == 0)
         {
             throw new SnapshotValidationException(["No clusters available to publish."]);
         }
 
-        var routes = SandboxRouteTemplateProvider.LoadDevelopmentRoutes();
+        var routes = await routeCatalog.GetRoutesAsync(environmentId, cancellationToken);
         var releasePolicies = await releases.ListForCompileAsync(environmentId, cancellationToken);
         clusters = CanaryClusterMerger.Apply(clusters, routes, releasePolicies);
 

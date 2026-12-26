@@ -76,10 +76,8 @@
 // 👉 Datatable
 .v-data-table-footer__pagination {
   @include layoutMixins.rtl {
-    .v-btn {
-      .v-icon {
-        transform: rotate(180deg);
-      }
+    .v-pagination__list {
+      flex-direction: row-reverse;
     }
   }
 }

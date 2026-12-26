@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>راهنمای فنی TARA</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.003/Vazirmatn-font-face.css" />
+  <link rel="stylesheet" href="/guide/tara-guide-fonts.css" />
   <style>
     :root {
       color-scheme: light dark;
@@ -38,7 +38,7 @@
     .en, [lang="en"] {
       direction: ltr;
       unicode-bidi: isolate;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-family: Vazirmatn, Tahoma, sans-serif;
     }
     code, pre {
       direction: ltr;
@@ -96,6 +96,12 @@
       text-align: right;
     }
     th { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    figure.guide-figure { margin: 1rem 0 1.25rem; text-align: center; }
+    figure.guide-figure img {
+      max-width: 100%; height: auto;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    figure.guide-figure figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.5rem; }
     .note {
       border-right: 4px solid var(--accent);
       padding: 0.5rem 0.75rem;
@@ -112,6 +118,28 @@
     h3.step:first-of-type { border-top: none; padding-top: 0; }
     .checklist { list-style: none; padding-right: 0; }
     .checklist li::before { content: "☐ "; color: var(--accent); }
+    .warn {
+      border-right: 4px solid #d97706;
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in srgb, #d97706 12%, transparent);
+      border-radius: 0 8px 8px 0;
+      margin: 0.75rem 0;
+    }
+    .card-grid {
+      display: grid;
+      gap: 0.75rem;
+      margin: 0.75rem 0 1rem;
+    }
+    @media (min-width: 36rem) {
+      .card-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      background: color-mix(in srgb, var(--card) 92%, var(--accent));
+    }
+    .mini-card strong { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem; }
   </style>
 </head>
 <body>
@@ -128,6 +156,16 @@
         <li><a href="tara-architecture.html">سند معماری تارا (کامل)</a></li>
         <li><a href="#sandbox">فولدر sandbox و به‌روزرسانی</a></li>
         <li><a href="#install-guide"><strong>راهنمای نصب ساده (قدم‌به‌قدم)</strong></a></li>
+        <li><a href="#auth-credentials">ورود کنسول و مقادیر پایلوت</a></li>
+        <li><a href="#oidc-sso">ورود سازمانی (OIDC)</a></li>
+        <li><a href="#post-update-migrations">مایگریشن SQL پس از به‌روزرسانی</a></li>
+        <li><a href="#node-apikey">ApiKey نود پراکسی (همگام‌سازی)</a></li>
+        <li><a href="#management-api-base-uri">ManagementApiBaseUri</a></li>
+        <li><a href="#port-api-kestrel">پورت 5116 — منبع و تغییر (API در برابر IIS)</a></li>
+        <li><a href="#iis-console-spa">کنسول IIS — SPA و مسیر ورود</a></li>
+        <li><a href="#site-update-procedure">به‌روزرسانی سایت (استخراج ZIP، اسکریپت، دستی)</a></li>
+        <li><a href="#site-update-manual">به‌روزرسانی دستی (robocopy)</a></li>
+        <li><a href="#secrets-format">فرمت secretها (Base64 لازم است؟)</a></li>
         <li><a href="#install-guide-settings">جدول تنظیمات sandbox</a></li>
         <li><a href="#install-dev">نصب از مخزن (برنامه‌نویسان)</a></li>
         <li><a href="#proxy">Data Plane — Proxy</a></li>
@@ -296,7 +334,57 @@
         و یک فایل متنی (<span lang="en" class="en">JSON</span>) را با <strong>Notepad</strong> ویرایش کنید.
         برای دید کلی معماری: <a href="tara-architecture.html#installation">سند معماری — نصب</a>.
         پس از نصب، کار روزمره در <a href="tara-user-guide.html">راهنمای کاربری</a> است.
+        اگر قبلاً نصب نیمه‌کاره یا خراب دارید: <a href="#install-clean">نصب تمیز از اول</a>.
       </p>
+      <figure class="guide-figure" id="fig-install-topology">
+        <img
+          src="/guide/images/install-topology.png"
+          alt="توپولوژی نصب: IIS و کنسول، Management API، پراکسی و SQL"
+          width="960"
+          loading="lazy"
+        />
+        <figcaption>شکل — استقرار روی ویندوز / IIS (دارایی: <code>install-topology</code>)</figcaption>
+      </figure>
+
+      <h3 id="install-clean">نصب تمیز از اول (پیشنهادی پس از خطای نصب قبلی)</h3>
+      <p>پکیج <strong>v0.3.0+</strong> شامل <code>Run-TaraCleanInstall.ps1</code> است. این اسکریپت:</p>
+      <ol>
+        <li>از <code>sandbox</code> نسخهٔ پشتیبان می‌گیرد (<code>backup\sandbox-…</code>)</li>
+        <li>سرویس‌های <code>TARA.Proxy</code> و <code>TARA.Management.API</code> را حذف می‌کند</li>
+        <li>ACLهای قدیمی را تعمیر می‌کند</li>
+        <li><code>Install-TaraSite.ps1 -Force</code> را اجرا می‌کند (کپی کامل باینری شامل <code>.runtimeconfig.json</code>)</li>
+      </ol>
+<pre># PowerShell Administrator — از پوشهٔ استخراج‌شدهٔ پکیج نصب:
+Expand-Archive .\TARA-Site-Install-v0.3.0-*.zip C:\TaraSetup
+cd C:\TaraSetup\TARA-Site-Install-v0.3.0-*
+
+.\Run-TaraCleanInstall.ps1 -InstallRoot "C:\inetpub\Tara" `
+  -IncludeManagementApi -ConfigureIis
+
+# یا فقط نصب معمولی اگر سرویس قبلی ندارید:
+.\Install-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -IncludeManagementApi -ConfigureIis -Force
+</pre>
+      <h3 id="install-uninstall">حذف سرویس‌های ویندوز</h3>
+      <p>اسکریپت یکپارچه <code>Run-TaraUninstallSite.ps1</code> (در پکیج نصب و پس از نصب در <code>C:\inetpub\Tara</code>):</p>
+<pre># فقط TARA.Management.API و TARA.Proxy — sandbox و فایل‌ها می‌مانند:
+.\Run-TaraUninstallSite.ps1 -InstallRoot "C:\inetpub\Tara"
+
+# حذف IIS + باینری + کنسول (نیاز به -Force):
+.\Run-TaraUninstallSite.ps1 -InstallRoot "C:\inetpub\Tara" `
+  -RemoveIis -Force -RemoveBinaries -RemoveConsole
+
+# حذف sandbox هم (پیش‌فرض: پشتیبان در backup\):
+.\Run-TaraUninstallSite.ps1 -InstallRoot "C:\inetpub\Tara" `
+  -RemoveIis -Force -RemoveBinaries -RemoveConsole -RemoveSandbox
+</pre>
+      <p><strong>به‌روزرسانی بعدی</strong> (بدون دست‌زدن به sandbox): پکیج <code>TARA-Site-Update</code> و
+        <code>Update-TaraSite.ps1 -IncludeManagementApi -UpdateDocs</code>.</p>
+      <p><strong>بررسی پس از نصب:</strong></p>
+      <ul>
+        <li><code>Test-Path C:\inetpub\Tara\TARA.Proxy.Host\TARA.Proxy.Host.runtimeconfig.json</code> → باید True باشد</li>
+        <li><code>curl.exe http://127.0.0.1:5080/health/live</code> و <code>5116</code> → 200</li>
+        <li>SQL و JWT در <code>sandbox\TARA.Management.API\appsettings.Production.json</code></li>
+      </ul>
 
       <h3>تارا از چه بخش‌هایی تشکیل شده است؟</h3>
       <table>
@@ -412,8 +500,9 @@
 
       <h3 class="step">قدم ۵ — ساخت جداول پایگاه (Migration)</h3>
       <p>
-        این مرحله یک‌بار (و پس از هر به‌روزرسانیی که نسخهٔ schema عوض شده) لازم است.
-        معمولاً تیم فنی با دسترسی به مخزن و SDK این کار را انجام می‌دهد؛ شما می‌توانید خروجی را به DBA بسپارید.
+        در نصب Production، سرویس <code>TARA.Management.API</code> با محیط <code>Production</code> معمولاً
+        هنگام <strong>اولین استارت</strong> migrationهای پایگاه را خودکار اعمال می‌کند.
+        اگر سرویس بالا نمی‌آید یا DBA می‌خواهد schema را جدا اعمال کند، از روش دستی استفاده کنید.
       </p>
       <p>روی ماشینی که <span lang="en" class="en">.NET SDK</span> و کد TARA دارد:</p>
 <pre>cd C:\Projects\Tara
@@ -422,15 +511,23 @@ dotnet ef database update `
   --startup-project src\ControlPlane\TARA.Management.API\TARA.Management.API.csproj `
   --connection "Server=...;Database=TARA_DB;..."
 </pre>
+      <p>
+        <strong>توجه:</strong> دادهٔ اولیه (Environment/نود نمونه) فقط در <code>Development</code> seed می‌شود.
+        در Production پس از migration باید از کنسول Environment و نود پراکسی را خودتان بسازید.
+      </p>
       <p>بعد از موفقیت، در <strong>services.msc</strong> سرویس <code>TARA.Management.API</code> را یک‌بار <strong>Restart</strong> کنید.</p>
 
-      <h3 class="step">قدم ۶ — امنیت ورود به کنسول (JWT)</h3>
+      <h3 class="step">قدم ۶ — امنیت ورود به کنسول (JWT و کاربران)</h3>
       <p>همان فایل <code>appsettings.Production.json</code> (یا لایهٔ مناسب محیط شما در sandbox):</p>
       <ul>
         <li><code>Tara:Jwt:SigningKey</code> — یک رشتهٔ طولانی و تصادفی (حداقل ۳۲ کاراکتر)؛
           <strong>مثل رمز اصلی سیستم</strong>؛ هرگز برای دیگران ارسال نکنید.</li>
-        <li>در تولید، کاربران باید از طریق سازوکار واقعی سازمان تعریف شوند؛
-          حساب‌های نمونهٔ <code>admin@tara.local</code> فقط در فایل <code>appsettings.Development.json</code> هستند و برای آزمایش روی سرور تولید مناسب نیستند.</li>
+        <li><code>Tara:Jwt:Issuer</code> / <code>Audience</code> — معمولاً <code>TARA</code> و <code>TARA.Console</code> (با مقدار کنسول هماهنگ باشد).</li>
+        <li><strong>کاربران:</strong> در Production باید <code>Tara:DevAuth:Users</code> (پایلوت با رمز قوی) یا
+          <code>Tara:Oidc:Enabled: true</code> با IdP سازمان تنظیم شود —
+          حساب‌های نمونهٔ <code>admin@tara.local</code> فقط در <code>appsettings.Development.json</code> هستند.</li>
+        <li><code>Tara:DevAuth:Nodes</code> — کلید نود پراکسی (<code>NodeId</code> + <code>ApiKey</code>) هم‌خوان با sandbox پراکسی و ثبت در کنسول.</li>
+        <li><code>Tara:Publish:RequireProductionApproval</code> — اگر <code>true</code> است، publish روی محیط‌های production-flag به تأیید قبلی نیاز دارد.</li>
       </ul>
 
       <h3 class="step">قدم ۷ — باز کردن کنسول در مرورگر</h3>
@@ -448,21 +545,343 @@ dotnet ef database update `
       <h3 class="step">قدم ۸ — همگام‌سازی نود پراکسی با API (اولین بار)</h3>
       <p>تا وقتی پراکسی snapshot نگرفته، ممکن است مسیرهای تعریف‌شده در کنسول روی ترافیک واقعی اعمال نشوند.</p>
       <ol>
-        <li>در کنسول: محیط (Environment) → کلاسترها و مقصدها → انتشار (Publish).</li>
         <li>در sandbox پراکسی: <code>sandbox\TARA.Proxy.Host\appsettings.Production.json</code> — بخش
-          <code>Tara:Node</code> را در صورت نیاز فعال کنید (<code>Enabled: true</code>) و
+          <code>Tara:Node</code> را فعال کنید (<code>Enabled: true</code>)،
+          <code>NodeId</code> و <code>ApiKey</code> را تنظیم کنید،
           <code>ManagementApiBaseUri</code> را روی آدرس داخلی API بگذارید (مثلاً <code>http://127.0.0.1:5116</code>).</li>
-        <li>سرویس <code>TARA.Proxy</code> را Restart کنید.</li>
+        <li>در کنسول: Environment بسازید → همان نود را ثبت کنید → کلاسترها و مقصدها → مسیرها → Validate/Publish.</li>
+        <li>سرویس <code>TARA.Proxy</code> را Restart کنید؛ چند ده ثانیه صبر کنید تا snapshot اعمال شود.</li>
       </ol>
-      <p>جزئیات اختیاری mTLS نود: بخش <a href="#node-mtls">هویت نود و mTLS</a>.</p>
+      <p>جزئیات کلید نود: بخش <a href="#node-apikey">ApiKey نود پراکسی</a> · mTLS اختیاری: <a href="#node-mtls">هویت نود و mTLS</a>.</p>
 
-      <h3 class="step">قدم ۹ — آزمایش سلامت (بدون برنامه‌نویسی)</h3>
+      <h3 id="auth-credentials">ورود کنسول در Production و مقادیر پایلوت</h3>
+      <p>
+        سرویس با محیط <code>Production</code> فایل <code>appsettings.Development.json</code> را <strong>نمی‌خواند</strong>.
+        کاربران ورود کنسول فقط از <code>Tara:DevAuth:Users</code> داخل
+        <code>sandbox\TARA.Management.API\appsettings.Production.json</code> (یا لایهٔ معادل) می‌آیند.
+      </p>
+      <div class="warn">
+        <strong>پکیج پایلوت v0.3:</strong> همان فایل شامل حساب‌های نمونه و
+        <code>Tara:Pilot:SeedDefaults: true</code> است تا پایگاه اولین بار Environment و نود
+        <code>proxy-dev-1</code> را بسازد. قبل از GO تولید واقعی
+        <code>SigningKey</code>، رمزها و <code>ApiKey</code> نود را عوض کنید و
+        <code>SeedDefaults</code> را <code>false</code> کنید.
+      </div>
+      <table>
+        <thead><tr><th>کاربرد</th><th>نام کاربری</th><th>رمز (پایلوت)</th><th>نقش</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>اپراتور / مدیر</td>
+            <td><code>admin@tara.local</code></td>
+            <td><code>Admin123!</code></td>
+            <td>Admin</td>
+          </tr>
+          <tr>
+            <td>فقط مشاهده</td>
+            <td><code>viewer@tara.local</code></td>
+            <td><code>Viewer123!</code></td>
+            <td>Viewer</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        پس از تغییر JWT یا کاربران: <code>Restart-Service TARA.Management.API</code>.
+        راهنمای کاربری برای اپراتور:
+        <a href="tara-user-guide.html#pilot-handoff">کارت تحویل پایلوت</a>.
+      </p>
+
+      <h3 id="oidc-sso">ورود سازمانی (OIDC)</h3>
+      <p>
+        وقتی <code>Tara:Oidc:Enabled</code> برابر <code>true</code> است، صفحهٔ ورود کنسول دکمهٔ SSO نشان می‌دهد
+        (<code>GET /api/v1/auth/oidc/status</code>).
+        ورود با رمز (<code>DevAuth</code>) همچنان می‌تواند برای حساب‌های محلی فعال بماند.
+      </p>
+      <ol>
+        <li>در IdP یک کلاینت confidential (یا public طبق سیاست) با redirect URI ثبت کنید:
+          <code>https://&lt;دامنهٔ کنسول&gt;/api/v1/auth/oidc/callback</code>
+          (اگر API از پشت همان IIS روی مسیر <code>/api</code> پروکسی می‌شود؛ در غیر این صورت URL عمومی Kestrel API).</li>
+        <li>در <code>sandbox\TARA.Management.API\appsettings.Production.json</code>:</li>
+      </ol>
+<pre>{
+  "Tara": {
+    "Oidc": {
+      "Enabled": true,
+      "Authority": "https://login.microsoftonline.com/&lt;tenant&gt;/v2.0",
+      "ClientId": "&lt;app-id&gt;",
+      "ClientSecret": "&lt;secret&gt;",
+      "ProviderLabel": "ورود سازمانی",
+      "RoleClaimType": "roles",
+      "AdminRoles": "Tara.Admin,Admin",
+      "DefaultRole": "Viewer",
+      "CallbackPath": "/api/v1/auth/oidc/callback"
+    }
+  }
+}</pre>
+      <p>
+        نقش‌ها: مقادیر claim مطابق <code>RoleClaimType</code> با <code>AdminRoles</code> (جداشده با کاما) برای
+        <strong>Admin</strong>؛ یا نام دقیق <code>Admin</code> / <code>Viewer</code> / <code>TenantOperator</code>.
+        در غیر این صورت <code>DefaultRole</code> اعمال می‌شود.
+      </p>
+      <p>
+        جریان: مرورگر → <code>oidc/login</code> → IdP → callback → <code>oidc/complete</code> → ریدایرکت به
+        <code>/login/oidc-callback#access_token=...</code> (JWT در fragment).
+        پس از تغییر OIDC: Restart سرویس API.
+      </p>
+
+      <h3 id="post-update-migrations">مایگریشن SQL پس از به‌روزرسانی</h3>
+      <p>
+        پکیج به‌روزرسانی سایت، پوشهٔ <code>sandbox</code> را بازنویسی <strong>نمی‌کند</strong>؛
+        اما باینری API جدید ممکن است به جداول تازه نیاز داشته باشد.
+        پس از هر آپگرید که در یادداشت نسخه ذکر شده، EF migrations را روی پایگاه کنترل اجرا کنید
+        (مثلاً <strong>P8</strong> مسیرها، <strong>P9</strong> تاریخچهٔ Analytics).
+      </p>
+      <p>
+        چک‌لیست نسخهٔ ۰.۳.۴:
+        <code>docs/Site-Update-v0.3.4.md</code> در پکیج یا مخزن
+        <code>docs/Development/Site-Update-v0.3.4.md</code>.
+        تنظیمات نمونهٔ Analytics و RabbitMQ:
+        <code>sandbox-configuration.md</code>.
+      </p>
+
+      <h3 id="destination-runtime-inventory">فهرست مقصدها در کنسول (وضعیت Unknown)</h3>
+      <p>
+        صفحهٔ <strong>نودها</strong> جدول «فهرست مقصدها» را از API
+        <code>GET /environments/{id}/health</code> پر می‌کند. برای هر مقصد در snapshot منتشرشدهٔ همان محیط یک ردیف می‌سازد.
+        وضعیت‌های <strong>Disabled</strong> / <strong>Draining</strong> مستقیماً از پیکربندی کلاستر می‌آیند؛
+        <strong>Healthy</strong> / <strong>Unhealthy</strong> / <strong>Unknown</strong> از آخرین probe گزارش‌شده توسط نود پراکسی آنلاین.
+      </p>
+      <ol>
+        <li>پراکسی (YARP + TARA.Health) مقصدها را probe می‌کند.</li>
+        <li>Agent در heartbeat نتیجه را در جدول SQL <code>ops.NodeDestinationHealth</code> (موجودیت <code>NodeDestinationHealthRecord</code>) می‌نویسد.</li>
+        <li>Management API فقط probeهای نودهای <em>آنلاین</em> در پنجرهٔ زمانی اخیر را برای inventory ادغام می‌کند.</li>
+      </ol>
+      <p>
+        اگر همهٔ مقصدها <strong>Unknown</strong> هستند: معمولاً هنوز Publish نشده، نود Offline است، یا probe/ترافیک فعال نشده.
+        پس از Publish موفق و آنلاین بودن نود، وضعیت‌ها در بازخوانی دوره‌ای کنسول به‌روز می‌شوند.
+      </p>
+
+      <h3 id="node-apikey">ApiKey نود پراکسی — چیست و کجا تنظیم شود؟</h3>
+      <p>
+        <code>ApiKey</code> در بخش <code>Tara:DevAuth:Nodes</code> و <code>Tara:Node</code>
+        <strong>رمز مشترک نود داده‌ای</strong> است تا سرور پراکسی با
+        <code>POST /api/v1/auth/node-login</code> توکن JWT نقش <code>Node</code> بگیرد و snapshot / heartbeat انجام دهد.
+        این کلید <strong>ورود کنسول</strong> نیست و با کلید API مشتریان Gateway (<code>X-Api-Key</code>) فرق دارد.
+      </p>
+      <table>
+        <thead><tr><th>ویژگی</th><th>توضیح</th></tr></thead>
+        <tbody>
+          <tr><td>نوع</td><td>رشتهٔ متنی (secret)؛ در JSON به‌صورت plaintext</td></tr>
+          <tr><td>حساسیت حروف</td><td>بله — مقایسه دقیق (<code>Ordinal</code>)</td></tr>
+          <tr><td>همراه با</td><td><code>NodeId</code> (GUID) و <code>EnvironmentId</code> در Management API</td></tr>
+          <tr><td>طول پیشنهادی</td><td>حداقل ۳۲ کاراکتر تصادفی در تولید واقعی</td></tr>
+          <tr><td>جایگزین</td><td>mTLS با <code>Tara:Node:UseMutualTls</code> — <a href="#node-mtls">بخش mTLS</a></td></tr>
+        </tbody>
+      </table>
+      <h4>سه جای هم‌خوان (همه باید یکی باشند)</h4>
+      <ol>
+        <li><code>sandbox\TARA.Management.API\appsettings.Production.json</code> → <code>Tara:DevAuth:Nodes[]</code></li>
+        <li><code>sandbox\TARA.Proxy.Host\appsettings.Production.json</code> → <code>Tara:Node:NodeId</code> + <code>ApiKey</code> + <code>Enabled: true</code></li>
+        <li>کنسول / SQL: نود با همان <code>NodeId</code> در همان Environment ثبت و فعال باشد (با seed پایلوت: نود <code>proxy-dev-1</code>)</li>
+      </ol>
+      <div class="card-grid">
+        <div class="mini-card">
+          <strong>EnvironmentId (پایلوت)</strong>
+          <code>11111111-1111-1111-1111-111111111101</code>
+        </div>
+        <div class="mini-card">
+          <strong>NodeId (پایلوت)</strong>
+          <code>22222222-2222-2222-2222-222222222201</code>
+        </div>
+        <div class="mini-card">
+          <strong>ApiKey (پایلوت — عوض کنید)</strong>
+          <code>pilot-node-api-key-change-before-go-live</code>
+        </div>
+        <div class="mini-card">
+          <strong>ManagementApiBaseUri (تک‌سرور پایلوت)</strong>
+          <code>http://127.0.0.1:5116</code>
+        </div>
+      </div>
+
+      <h4 id="management-api-base-uri">ManagementApiBaseUri چیست؟</h4>
+      <p>
+        فقط در <code>sandbox\TARA.Proxy.Host</code> → <code>Tara:Node:ManagementApiBaseUri</code> است.
+        <strong>آدرس پایهٔ HTTP(S)</strong> است که عامل نود پراکسی (<span lang="en" class="en">Node Agent</span>) برای
+        تماس با سرویس <code>TARA.Management.API</code> استفاده می‌کند: ابتدا
+        <code>node-login</code>، سپس heartbeat و دریافت snapshot.
+        به مسیر <code>/api/v1</code> در انتهای این مقدار <strong>نیاز نیست</strong> — برنامه خودش
+        <code>/api/v1/auth/node-login</code> و بقیه را اضافه می‌کند.
+      </p>
+      <table>
+        <thead><tr><th>سناریو</th><th>مقدار پیشنهادی</th><th>توضیح</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>پراکسی و API روی <strong>همان سرور</strong> (نصب استاندارد)</td>
+            <td><code>http://127.0.0.1:5116</code></td>
+            <td>باید با <code>Kestrel:Endpoints:Http:Url</code> در sandbox API هم‌خوان باشد (پورت 5116)</td>
+          </tr>
+          <tr>
+            <td>API روی سرور دیگر در شبکهٔ داخلی</td>
+            <td><code>http://نام-میزبان-داخلی:5116</code> یا IP داخلی</td>
+            <td>فایروال باید از سرور پراکسی به پورت API اجازه دهد</td>
+          </tr>
+          <tr>
+            <td>mTLS فعال (<code>UseMutualTls: true</code>)</td>
+            <td><code>https://127.0.0.1:5117</code> (مثال)</td>
+            <td>باید <strong>https</strong> و همان listenerی باشد که API با گواهی کلاینت می‌پذیرد — <a href="#node-mtls">mTLS</a></td>
+          </tr>
+          <tr>
+            <td>آدرس عمومی کنسول (مثلاً <code>https://tara.example.ir</code>)</td>
+            <td><strong>استفاده نکنید</strong></td>
+            <td>این URL برای مرورگر و IIS است؛ نود باید مستقیم به Kestrel API وصل شود، نه از بیرون اینترنت</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>بدون اسلش پایانی: <code>http://127.0.0.1:5116</code> نه <code>...5116/</code></li>
+        <li>اگر پورت API را در sandbox API عوض کردید، اینجا همان پورت را بگذارید و IIS <code>web.config</code> کنسول را هم با
+          <code>Install-TaraIisConsole.ps1 -ManagementApiBaseUri ...</code> هماهنگ کنید (فقط برای مرورگر کاربران).</li>
+        <li>بخش <code>Tara:Intelligence:ManagementBaseUri</code> (در صورت استفاده) جدا است؛ همان اصل «آدرس داخلی API» را دارد.</li>
+      </ul>
+      <p>تست اینکه API از همان ماشین پراکسی در دسترس است:</p>
+<pre>curl.exe -s -o NUL -w "%{http_code}\n" http://127.0.0.1:5116/health/live
+</pre>
+
+      <h4 id="port-api-kestrel">پورت 5116 از کجا می‌آید؟ ربطش با IIS کنسول چیست؟</h4>
+      <p>
+        عدد <strong>5116</strong> پورت پیش‌فرض <strong>سرویس ویندوز <code>TARA.Management.API</code></strong> است —
+        همان موتور <span lang="en" class="en">Kestrel</span> که داخل این سرویس گوش می‌دهد.
+        این پورت <strong>binding سایت IIS کنسول نیست</strong>؛ سایت IIS معمولاً روی
+        <strong>8080</strong> (HTTP) یا <strong>443</strong> (HTTPS) با نام دامنهٔ شما
+        (مثلاً <code>https://tara.viannacloud.ir</code>) بالا می‌آید.
+      </p>
+      <table>
+        <thead><tr><th>پورت / مسیر</th><th>جزء</th><th>نقش</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>5080</strong></td>
+            <td><code>TARA.Proxy</code> (Kestrel)</td>
+            <td>ترافیک کاربران / اپلیکیشن‌های پشت <span lang="en" class="en">TARA</span> (Data Plane)</td>
+          </tr>
+          <tr>
+            <td><strong>5116</strong></td>
+            <td><code>TARA.Management.API</code> (Kestrel)</td>
+            <td>API مدیریت: ورود کنسول، publish، snapshot نود، health — Control Plane</td>
+          </tr>
+          <tr>
+            <td><strong>8080 / 443</strong> (پیش‌فرض نصب)</td>
+            <td>IIS — <code>TARA.Console</code></td>
+            <td>فایل‌های استاتیک SPA؛ درخواست‌های <code>/api/...</code> با <code>web.config</code> به <strong>127.0.0.1:5116</strong> forward می‌شوند</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>منبع مقدار 5116 در نصب:</strong></p>
+      <ul>
+        <li>تعریف اصلی: <code>sandbox\TARA.Management.API\appsettings.Production.json</code> →
+          <code>Kestrel:Endpoints:Http:Url</code> مثلاً <code>http://0.0.0.0:5116</code></li>
+        <li>قرارداد توسعه: <code>launchSettings.json</code> پروژه API (همان پورت برای smoke و مستندات)</li>
+        <li><code>ManagementApiBaseUri</code> روی پراکسی و پارامتر <code>-ManagementApiBaseUri</code> در
+          <code>Install-TaraIisConsole.ps1</code> باید <strong>همان پورت Kestrel</strong> را هدف بگیرند، نه پورت IIS</li>
+      </ul>
+      <pre>مرورگر کاربر  --HTTPS 443-->  IIS (tara.viannacloud.ir)  --rewrite /api/*-->  http://127.0.0.1:5116/api/*
+Node Agent پراکسی  --مستقیم-->  http://127.0.0.1:5116/api/v1/...
+(بدون عبور از IIS و بدون نیاز به باز بودن 5116 روی اینترنت)
+</pre>
+      <p>
+        کاربران اینترنت معمولاً فقط <strong>443</strong> (کنسول) و <strong>5080</strong> (یا VIP جلوی پراکسی) را می‌بینند.
+        <strong>5116</strong> برای دسترسی <strong>داخلی روی سرور</strong> (و localhost) طراحی شده است.
+      </p>
+
+      <h4>چگونه پورت API را تغییر دهیم؟ (مثلاً از 5116 به 5120)</h4>
+      <ol>
+        <li>
+          <code>sandbox\TARA.Management.API\appsettings.Production.json</code> —
+          <code>Kestrel:Endpoints:Http:Url</code> را به <code>http://0.0.0.0:5120</code> (یا پورت دلخواه) تغییر دهید.
+        </li>
+        <li>
+          <code>Restart-Service TARA.Management.API</code> و تست:
+          <code>curl.exe http://127.0.0.1:5120/health/live</code>
+        </li>
+        <li>
+          <code>sandbox\TARA.Proxy.Host\appsettings.Production.json</code> —
+          <code>Tara:Node:ManagementApiBaseUri</code> → <code>http://127.0.0.1:5120</code>
+          (و در صورت وجود <code>Tara:Intelligence:ManagementBaseUri</code> هم‌خوان کنید).
+        </li>
+        <li>
+          <code>Restart-Service TARA.Proxy</code>
+        </li>
+        <li>
+          <strong>IIS کنسول:</strong> قانون rewrite در <code>TARA.Console\web.config</code> را به پورت جدید به‌روز کنید — ساده‌ترین راه:
+<pre>.\Install-TaraIisConsole.ps1 -InstallRoot "C:\inetpub\Tara" `
+  -ManagementApiBaseUri "http://127.0.0.1:5120"
+</pre>
+          (hostname/HTTPS را در صورت نیاز همان پارامترهای قبلی نصب بدهید.)
+        </li>
+        <li>فایروال ویندوز: اگر API را از ماشین دیگر صدا می‌زنید، پورت جدید را برای آن مسیر باز کنید.</li>
+      </ol>
+      <div class="warn">
+        اگر فقط <code>ManagementApiBaseUri</code> را عوض کنید ولی Kestrel هنوز 5116 باشد (یا برعکس)،
+        <code>node-login</code> و کنسول (<code>/api</code>) هر دو خطا می‌دهند. همیشه سه محل را با هم به‌روز کنید:
+        sandbox API، sandbox پراکسی، <code>web.config</code> IIS.
+      </div>
+
+      <h4 id="secrets-format">فرمت secretها — آیا باید Base64 باشند؟</h4>
+      <p><strong>خیر.</strong> در فایل‌های <code>appsettings*.json</code> همهٔ این موارد <strong>رشتهٔ متنی عادی (UTF-8)</strong> هستند؛
+        سامانه آن‌ها را decode یا Base64 نمی‌کند مگر در جای دیگری صریحاً گفته شود.</p>
+      <table>
+        <thead><tr><th>تنظیم</th><th>فرمت در JSON</th><th>نکته</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>Tara:Jwt:SigningKey</code></td>
+            <td>متن دلخواه</td>
+            <td>حداقل <strong>۳۲ کاراکتر</strong>؛ می‌تواند جمله یا رشته تصادفی باشد (نیازی به Base64 نیست)</td>
+          </tr>
+          <tr>
+            <td><code>Tara:DevAuth:Users[].Password</code></td>
+            <td>متن دلخواه</td>
+            <td>همان رشته‌ای که کاربر در صفحهٔ ورود کنسول تایپ می‌کند</td>
+          </tr>
+          <tr>
+            <td><code>Tara:DevAuth:Nodes[].ApiKey</code> و <code>Tara:Node:ApiKey</code></td>
+            <td>متن دلخواه</td>
+            <td>در هر دو فایل <strong>عیناً یکسان</strong>؛ حساس به حروف بزرگ/کوچک</td>
+          </tr>
+          <tr>
+            <td>Connection string رمز SQL</td>
+            <td>متن در رشتهٔ اتصال</td>
+            <td>طبق قواعد ADO.NET؛ باز هم Base64 اجباری نیست</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        دستور PowerShell زیر فقط <strong>یک روش ساخت رشتهٔ تصادفی</strong> است؛ خروجی را می‌توانید
+        <em>همان‌طور که هست</em> در JSON بچسبانید (شبیه Base64 است اما نیازی نیست حتماً Base64 باشد).
+        می‌توانید به‌جای آن رمز عبور قوی دستی یا <code>-join ((48..122)|Get-Random -Count 40|ForEach-Object{[char]$_})</code> استفاده کنید.
+      </div>
+      <p>مثال ساخت رشتهٔ تصادفی (اختیاری):</p>
+<pre># خروجی را مستقیم در فیلد ApiKey یا SigningKey در JSON قرار دهید — decode نکنید.
+[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])
+</pre>
+
+      <p>تست <code>node-login</code>:</p>
+<pre>curl.exe -s -X POST http://127.0.0.1:5116/api/v1/auth/node-login ^
+  -H "Content-Type: application/json" ^
+  -d "{\"nodeId\":\"22222222-2222-2222-2222-222222222201\",\"apiKey\":\"pilot-node-api-key-change-before-go-live\"}"
+</pre>
+      <p>پاسخ باید JSON با <code>access_token</code> باشد؛ در غیر این صورت 401 یعنی ناسازگاری کلید/شناسه یا نود در پایگاه ثبت نشده است.</p>
+
+      <h3 class="step">قدم ۹ — آزمایش سلامت و تحویل (بدون برنامه‌نویسی)</h3>
       <p>در PowerShell یا مرورگر (روی سرور):</p>
       <ul>
-        <li>پراکسی: <code>http://127.0.0.1:5080/health/live</code> — باید پاسخ موفق بدهد.</li>
+        <li>پراکسی: <code>http://127.0.0.1:5080/health/live</code> و <code>/health/ready</code> — باید پاسخ موفق بدهد.</li>
         <li>API: <code>http://127.0.0.1:5116/health/live</code></li>
+        <li>یک مسیر publish‌شده از پشت پراکسی (پورت 5080 یا VIP) — پاسخ سرویس واقعی شما.</li>
         <li>کنسول: صفحهٔ اصلی بدون خطای شبکه در F12 (برای پشتیبان فنی).</li>
       </ul>
+      <p>
+        تیم فنی می‌تواند قبل از تحویل پکیج، روی ماشین build اسکریپت
+        <code>scripts\Collect-PilotSignOffEvidence.ps1 -RunFullGate</code> را اجرا کند و خروجی را در
+        <code>artifacts\</code> نگه دارد. روی سرور production معمولاً فقط health و مسیر واقعی تست می‌شود.
+      </p>
 
       <h3 id="install-guide-settings">جدول تنظیمات مهم در <code>sandbox</code></h3>
       <p>فقط این فایل‌ها را ویرایش کنید؛ از جابه‌جایی دستی فایل‌های داخل <code>TARA.Proxy.Host</code> (باینری) خودداری کنید.</p>
@@ -484,12 +903,17 @@ dotnet ef database update `
           <tr>
             <td><code>Tara:Node:NodeId</code></td>
             <td>شناسه یکتا این نود (از کنسول / ثبت نود)</td>
-            <td>GUID</td>
+            <td>GUID (پایلوت: <code>22222222-2222-2222-2222-222222222201</code>)</td>
+          </tr>
+          <tr>
+            <td><code>Tara:Node:ApiKey</code></td>
+            <td>رمز <code>node-login</code> — باید عیناً در <code>DevAuth:Nodes</code> باشد</td>
+            <td>secret تصادفی (پایلوت در راهنما)</td>
           </tr>
           <tr>
             <td><code>Tara:Node:ManagementApiBaseUri</code></td>
-            <td>آدرس داخلی Management API</td>
-            <td><code>http://127.0.0.1:5116</code></td>
+            <td>آدرس پایهٔ Kestrel API برای نود (بدون <code>/api/v1</code>) — <a href="#management-api-base-uri">جزئیات</a></td>
+            <td><code>http://127.0.0.1:5116</code> (تک‌سرور)</td>
           </tr>
           <tr>
             <td><code>Tara:Node:HeartbeatIntervalSeconds</code></td>
@@ -521,34 +945,155 @@ dotnet ef database update `
             <td>کلید امضای توکن ورود کنسول — در تولید حتماً عوض شود</td>
           </tr>
           <tr>
+            <td><code>Tara:DevAuth:Users</code></td>
+            <td>کاربران ورود کنسول (Production) — <a href="#auth-credentials">جدول پایلوت</a></td>
+          </tr>
+          <tr>
+            <td><code>Tara:DevAuth:Nodes</code></td>
+            <td><code>NodeId</code> + <code>ApiKey</code> + <code>EnvironmentId</code> — <a href="#node-apikey">راهنمای ApiKey</a></td>
+          </tr>
+          <tr>
+            <td><code>Tara:Pilot:SeedDefaults</code></td>
+            <td>اگر <code>true</code>، اولین استارت Environment/نود نمونه را در SQL می‌سازد</td>
+          </tr>
+          <tr>
             <td><code>Tara:NodeMtls</code></td>
             <td>اختیاری — احراز هویت نود با گواهی TLS به‌جای API Key</td>
           </tr>
         </tbody>
       </table>
 
-      <h4>کنسول IIS — <code>TARA.Console\web.config</code></h4>
+      <h4 id="iis-api-502">IIS 502 روی <code>/api/v1/auth/login</code></h4>
+      <p>
+        صفحهٔ ورود کنسول از مرورگر به <code>https://دامنه/api/v1/auth/login</code> می‌زند.
+        IIS فقط <strong>forward</strong> می‌کند به سرویس ویندوز <code>TARA.Management.API</code> روی
+        <code>http://127.0.0.1:5116</code> (Kestrel). خطای <strong>502</strong> یعنی IIS از upstream پاسخ HTTP معتبر نگرفته —
+        نه لزوماً خطای خود API در لاگ اپلیکیشن.
+      </p>
+      <ol>
+        <li><strong>API زنده است؟</strong>
+<pre>Get-Service TARA.Management.API
+curl.exe -s -o NUL -w "%{http_code}\n" http://127.0.0.1:5116/health/live
+</pre>
+          اگر 000 یا اتصال رد شد → سرویس را Start کنید، SQL/ sandbox را در Event Viewer بررسی کنید.
+        </li>
+        <li><strong>مستقیم login (بدون IIS):</strong>
+<pre>curl.exe -X POST http://127.0.0.1:5116/api/v1/auth/login ^
+  -H "Content-Type: application/json" ^
+  -d "{\"username\":\"admin@tara.local\",\"password\":\"Admin123!\"}"
+</pre>
+          اگر اینجا 200 است ولی از دامنه 502 → مشکل IIS/ARR است.
+        </li>
+        <li><strong>ARR + Proxy:</strong> ماژول
+          <span lang="en" class="en">Application Request Routing</span> را نصب کنید، سپس (Administrator):
+<pre>cd C:\inetpub\Tara\deployment\WindowsService
+.\Enable-TaraIisArrProxy.ps1
+.\Install-TaraIisConsole.ps1 -InstallRoot "C:\inetpub\Tara" -ManagementApiBaseUri "http://127.0.0.1:5116"
+</pre>
+          (HTTPS/hostname را مثل نصب اولیه اضافه کنید.)
+        </li>
+        <li>اسکریپت جمع‌بندی: <code>Diagnose-TaraConsoleApiProxy.ps1 -InstallRoot C:\inetpub\Tara</code></li>
+      </ol>
+      <p>پورت IIS کنسول (443) با 5116 فرق دارد — <a href="#port-api-kestrel">پورت 5116</a>.</p>
+
+      <h4 id="iis-console-spa">کنسول IIS — <code>TARA.Console\web.config</code> و SPA</h4>
       <p>
         قانون <strong>TARA.Management.API</strong> درخواست‌های <code>/api/...</code> را به
         <code>http://127.0.0.1:5116/api/...</code> می‌فرستد. اگر پورت API را عوض کردید، اسکریپت
         <code>Install-TaraIisConsole.ps1 -ManagementApiBaseUri "http://127.0.0.1:پورت-جدید"</code> را اجرا کنید.
       </p>
+      <p>
+        از <strong>v0.3.8</strong> قوانین rewrite برای برنامهٔ تک‌صفحه‌ای (<span lang="en" class="en">SPA</span>) شامل
+        <code>/login</code> و <code>/login/</code> به <code>index.html</code> هدایت می‌شوند — پوشهٔ فیزیکی <code>login\</code>
+        داخل <code>TARA.Console</code> نباید وجود داشته باشد (در غیر این صورت IIS ممکن است برای <code>/login/</code> خطای
+        <strong>403</strong> بدهد). پس از آپدیت کنسول: recycle App Pool و <strong>Ctrl+F5</strong>.
+      </p>
+      <p>
+        <strong>فشرده‌سازی Gzip:</strong> در <code>web.config</code> بخش <code>urlCompression</code> و
+        <code>httpCompression</code> برای JS/CSS/HTML/JSON فعال است. IIS بر اساس هدر
+        <code>Accept-Encoding: gzip</code> مرورگر، نسخهٔ فشرده را می‌فرستد؛ مرورگرهای بدون پشتیبانی همان فایل اصلی را می‌گیرند.
+        در build کنسول فایل‌های <code>*.gz</code> کنار دارایی‌های بزرگ نیز تولید می‌شوند (پشتیبان؛ IIS معمولاً خودش فشرده می‌کند).
+        نقش IIS Static Compression باید روی سرور فعال باشد (پیش‌فرض در اکثر نصب‌های Server).
+      </p>
 
-      <h3 class="step">به‌روزرسانی نسخه (خلاصه)</h3>
-      <ol>
-        <li>پکیج <code>TARA-Site-Update-v… .zip</code> را استخراج کنید.</li>
-        <li>از ریشهٔ پکیج:
-<pre>.\Update-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -IncludeManagementApi -UpdateDocs</pre>
-        </li>
-        <li>اگر تیم فنی گفت migration جدید دارید، همان را روی SQL اجرا کنید، سپس API را Restart کنید.</li>
-        <li>پوشهٔ <code>sandbox</code> را <strong>حذف یا جایگزین کامل نکنید</strong>.</li>
-      </ol>
-      <p>جزئیات: <code>README-UPDATE.md</code> داخل پکیج به‌روزرسانی.</p>
+      <h3 id="site-update-procedure" class="step">به‌روزرسانی سایت — کامل، ترتیبی، یا فقط کنسول</h3>
+      <p>
+        فایل <code>TARA-Site-Update-v….zip</code> را از ماشین بیلد (معمولاً مسیر
+        <code>C:\Projects\Tara\artifacts\</code>) به سرور منتقل کنید.
+        <strong>داخل ZIP پوشهٔ <code>artifacts</code> وجود ندارد</strong> — فقط محتوای پکیج است.
+        <code>sandbox\</code> روی سرور هرگز بازنویسی نمی‌شود؛ برای آپلودهای کاربر
+        <code>sandbox\files\</code> را حفظ کنید.
+      </p>
+      <h4>۰) استخراج و ورود به پوشهٔ پکیج</h4>
+      <p>
+        پکیج‌های جدید (بیلد از نسخهٔ اصلاح ZIP به بعد): یک زیرپوشه با نام همان پکیج ساخته می‌شود.
+        پکیج‌های قدیمی ممکن است فایل‌ها را مستقیم در <code>C:\TaraSetup</code> بریزند.
+      </p>
+<pre>Expand-Archive -Path .\TARA-Site-Update-v0.3.8-*.zip -DestinationPath C:\TaraSetup -Force
+cd C:\TaraSetup\TARA-Site-Update-v0.3.8-*
+# یا اگر Update-TaraSite.ps1 در خود C:\TaraSetup است: cd C:\TaraSetup
+
+dir Update-TaraSite.ps1, tara.package.manifest.json
+notepad .\START-HERE-FA.txt</pre>
+
+      <h4>۱) پیشنهادی: API سپس کنسول (PowerShell Administrator)</h4>
+<pre>.\Apply-OrderedUpdate.ps1 -InstallRoot "C:\inetpub\Tara"</pre>
+      <p>مرحلهٔ اول: <code>TARA.Management.API</code> و <code>docs\</code> — مرحلهٔ دوم: <code>TARA.Console</code> و recycle IIS.</p>
+
+      <h4>۲) فقط UI کنسول — سرویس‌های ویندوز Running بمانند</h4>
+<pre>.\Update-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" -ConsoleOnly -UpdateDocs -RecycleIisAppPool</pre>
+      <p>بعد <strong>Ctrl+F5</strong> در مرورگر.</p>
+
+      <h4>۳) به‌روزرسانی کامل یک‌مرحله‌ای (Proxy + API + کنسول)</h4>
+<pre>.\Update-TaraSite.ps1 -InstallRoot "C:\inetpub\Tara" `
+  -IncludeManagementApi -UpdateDocs -Force -RecycleIisAppPool</pre>
+
+      <h4 id="site-update-manual">۴) به‌روزرسانی دستی (robocopy)</h4>
+      <p>متغیرها: <code>$Pkg</code> = پوشهٔ استخراج‌شده؛ <code>$Root</code> = <code>C:\inetpub\Tara</code>.</p>
+      <ul>
+        <li><strong>API:</strong> <code>Stop-Service TARA.Management.API</code> →
+          <code>robocopy "$Pkg\TARA.Management.API" "$Root\TARA.Management.API" /MIR</code> →
+          <code>Start-Service TARA.Management.API</code></li>
+        <li><strong>کنسول:</strong> <code>robocopy "$Pkg\TARA.Console" "$Root\TARA.Console" /MIR</code> → recycle App Pool کنسول</li>
+        <li><strong>پراکسی</strong> (در صورت نیاز release): مشابه با <code>TARA.Proxy.Host</code> و سرویس <code>TARA.Proxy</code></li>
+        <li>اگر <code>sandbox\files</code> نبود برای پروفایل/تنظیمات: یک‌بار <code>New-Item -ItemType Directory</code> بسازید.</li>
+      </ul>
+      <p>جزئیات کامل: <code>README-UPDATE.md</code> داخل پکیج.</p>
+      <p>اگر release note migration SQL داشت، پس از بالا آمدن API یک‌بار schema به‌روز می‌شود.</p>
+
+      <h4>۳) اعمال <code>web.config</code> جدید (gzip / rewrite) بدون rebuild کامل</h4>
+<pre>.\Install-TaraIisConsole.ps1 -InstallRoot "C:\inetpub\Tara" -ManagementApiBaseUri "http://127.0.0.1:5116"
+</pre>
+      <p>جزئیات بیشتر: <code>README-UPDATE.md</code> داخل پکیج.</p>
 
       <h3>اگر کار نکرد — چند علت شایع</h3>
       <table>
         <thead><tr><th>علامت</th><th>احتمال</th><th>کار شما</th></tr></thead>
         <tbody>
+          <tr>
+            <td>صفحهٔ ورود OK ولی «رمز اشتباه» (401)</td>
+            <td>کاربر فقط در Development.json است یا JWT تغییر کرده</td>
+            <td><code>DevAuth:Users</code> در <code>appsettings.Production.json</code> — <a href="#auth-credentials">ورود پایلوت</a>؛ Restart API</td>
+          </tr>
+          <tr>
+            <td>Publish شد ولی پراکسی مسیر جدید ندارد</td>
+            <td><code>node-login</code> یا <code>Tara:Node:Enabled</code></td>
+            <td>هم‌خوانی <code>ApiKey</code>/<code>NodeId</code> — <a href="#node-apikey">ApiKey نود</a>؛ Restart <code>TARA.Proxy</code></td>
+          </tr>
+          <tr>
+            <td><code>/login/</code> با اسلش پایانی → <strong>IIS 403</strong></td>
+            <td>پوشهٔ فیزیکی قدیمی یا <code>web.config</code> کنسول قبل از v0.3.8</td>
+            <td>آپدیت <code>TARA.Console</code> از پکیج v0.3.8+؛ حذف پوشهٔ <code>TARA.Console\login</code> اگر هست؛
+              <a href="#iis-console-spa">SPA و login</a></td>
+          </tr>
+          <tr>
+            <td><code>/api/v1/...</code> یا ورود → <strong>IIS 502</strong> (Bad Gateway)</td>
+            <td>Management API پایین است، یا IIS بدون <strong>ARR proxy</strong> به 5116 forward می‌کند</td>
+            <td>روی سرور: <code>curl.exe http://127.0.0.1:5116/health/live</code>؛ نصب
+              <a href="https://www.iis.net/downloads/microsoft/application-request-routing" lang="en" class="en">ARR</a>
+              و <code>Enable-TaraIisArrProxy.ps1</code>؛
+              <code>Diagnose-TaraConsoleApiProxy.ps1</code> — <a href="#iis-api-502">جزئیات</a></td>
+          </tr>
           <tr>
             <td>کنسول باز می‌شود ولی ورود / داده نمی‌آید</td>
             <td>API خاموش یا <code>web.config</code> / URL Rewrite</td>
@@ -568,6 +1113,17 @@ dotnet ef database update `
             <td>بعد از آپدیت همه‌چیز خراب شد</td>
             <td>بازنویسی <code>sandbox</code></td>
             <td>از backup بازگردانید؛ آپدیت فقط باینری‌ها را عوض می‌کند نه sandbox شما را</td>
+          </tr>
+          <tr>
+            <td>خطای <code>IdentityNotMappedException</code> هنگام نصب</td>
+            <td>نسخهٔ قدیمی اسکریپت سرویس (ACL قبل از ثبت <code>NT SERVICE\...</code>)</td>
+            <td>پکیج نصب <strong>v0.2.1+</strong> یا اسکریپت‌های به‌روز در <code>deployment\WindowsService\</code>؛ سپس
+              <code>Install-TaraSite.ps1 -Force</code> یا <code>Install-TaraProxyService.ps1 -SkipPublish -Force</code></td>
+          </tr>
+          <tr>
+            <td><code>Access is denied</code> روی <code>sandbox</code> در ادامهٔ نصب</td>
+            <td>ACL قدیمی دسترسی Administrator را حذف کرده</td>
+            <td>PowerShell مدیر: <code>Repair-TaraInstallAcls.ps1 -InstallRoot C:\inetpub\Tara</code> · پکیج <strong>v0.2.2+</strong></td>
           </tr>
         </tbody>
       </table>
@@ -730,7 +1286,7 @@ npm run dev
     </section>
 
     <footer>
-      راهنمای فنی TARA — ۱ دی ۱۴۰۴ (نصب قدم‌به‌قدم) · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
+      راهنمای فنی TARA — ۲۶ دسامبر ۲۰۲۶ (v0.3.8 — SPA/login، به‌روزرسانی ZIP، JWT/نود) · مخزن: <span lang="en" class="en">Mojtaabaa/Tara</span>
     </footer>
   </div>
 </body>

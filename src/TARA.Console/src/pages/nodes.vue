@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { TARA_DEV_ENVIRONMENT_ID } from '@/constants/tara'
 import { useAuthStore } from '@/stores/auth'
+import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
+
+import { parseApiError } from '@/utils/parseApiError'
+import { dataTableItem } from '@/utils/dataTableItem'
+import { useTaraFieldRules } from '@/composables/useTaraFieldRules'
+import type { VForm } from 'vuetify/components/VForm'
 
 const { t } = useI18n()
+const { required, maxLength, thumbprintOptional, validateForm, TARA_LIMITS } = useTaraFieldRules()
+const registerFormRef = ref<VForm | null>(null)
+const certFormRef = ref<VForm | null>(null)
+const nodeNameRules = [required, maxLength(TARA_LIMITS.nodeName)]
 const auth = useAuthStore()
 
 interface NodeListItem {
@@ -21,10 +30,13 @@ interface HealthSummary {
   destinations: Array<{ clusterId: string; destinationId: string; status: string }>
 }
 
-const environmentId = TARA_DEV_ENVIRONMENT_ID
+const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
+const { mobile: tableMobile } = useTaraResponsiveTable()
 const nodes = ref<NodeListItem[]>([])
 const health = ref<HealthSummary | null>(null)
 const loading = ref(false)
+const registering = ref(false)
+const savingCert = ref(false)
 const error = ref<string | null>(null)
 
 const registerOpen = ref(false)
@@ -33,6 +45,12 @@ const registerName = ref('')
 const certOpen = ref(false)
 const certNode = ref<NodeListItem | null>(null)
 const certThumbprint = ref('')
+
+const registeredOpen = ref(false)
+const registeredNodeId = ref('')
+const copySnackbar = ref(false)
+
+const pilotGuideUrl = '/guide/tara-technical-guide.html#node-apikey'
 
 const headers = computed(() => ([
   { title: t('nodes.name'), key: 'name' },
@@ -63,6 +81,18 @@ function stateColor(state: string) {
   }
 }
 
+function nodeStateLabel(state: string) {
+  const key = `nodes.states.${state}`
+  const label = t(key)
+  return label === key ? state : label
+}
+
+function healthStatusLabel(status: string) {
+  const key = `nodes.healthStatus.${status}`
+  const label = t(key)
+  return label === key ? status : label
+}
+
 function healthColor(status: string) {
   switch (status) {
     case 'Healthy':
@@ -80,18 +110,20 @@ function healthColor(status: string) {
 }
 
 async function load() {
+  if (!environmentId.value)
+    return
   loading.value = true
   error.value = null
   try {
     const [nodeList, summary] = await Promise.all([
-      $api<NodeListItem[]>(`/environments/${environmentId}/nodes`),
-      $api<HealthSummary>(`/environments/${environmentId}/health`),
+      $api<NodeListItem[]>(`/environments/${environmentId.value}/nodes`),
+      $api<HealthSummary>(`/environments/${environmentId.value}/health`),
     ])
     nodes.value = nodeList
     health.value = summary
   }
   catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = parseApiError(e)
   }
   finally {
     loading.value = false
@@ -107,33 +139,65 @@ function openCertDialog(node: NodeListItem) {
 async function saveCertThumbprint() {
   if (!certNode.value)
     return
-  const raw = certThumbprint.value.trim()
-  await $api(`/environments/${environmentId}/nodes/${certNode.value.id}/client-certificate`, {
-    method: 'PUT',
-    body: { thumbprint: raw.length ? raw : null },
-  })
-  certOpen.value = false
-  certNode.value = null
-  await load()
+  if (!(await validateForm(certFormRef.value)))
+    return
+  savingCert.value = true
+  try {
+    const raw = certThumbprint.value.trim()
+    await $api(`/environments/${environmentId.value}/nodes/${certNode.value.id}/client-certificate`, {
+      method: 'PUT',
+      body: { thumbprint: raw.length ? raw : null },
+    })
+    certOpen.value = false
+    certNode.value = null
+    await load()
+  }
+  finally {
+    savingCert.value = false
+  }
+}
+
+async function copyNodeId(id: string) {
+  try {
+    await navigator.clipboard.writeText(id)
+    copySnackbar.value = true
+  }
+  catch {
+    copySnackbar.value = false
+  }
 }
 
 async function registerNode() {
-  const name = registerName.value.trim()
-  if (!name)
+  if (!(await validateForm(registerFormRef.value)))
     return
-  await $api(`/environments/${environmentId}/nodes`, {
-    method: 'POST',
-    body: { name },
-  })
-  registerOpen.value = false
-  registerName.value = ''
-  await load()
+  const name = registerName.value.trim()
+  registering.value = true
+  try {
+    const created = await $api<{ id: string; name: string }>(`/environments/${environmentId.value}/nodes`, {
+      method: 'POST',
+      body: { name },
+    })
+    registerOpen.value = false
+    registerName.value = ''
+    registeredNodeId.value = created.id
+    registeredOpen.value = true
+    await load()
+  }
+  finally {
+    registering.value = false
+  }
 }
 
-onMounted(load)
+whenReady(load)
+watchEnvironment(load)
 </script>
 
 <template>
+  <TaraEnvironmentBar />
+  <TaraConsoleHelp
+    guide-anchor="#scenario-step-nodes"
+    text-key="consoleHelp.nodes"
+  />
   <div>
     <VRow>
       <VCol cols="12" md="8">
@@ -163,6 +227,26 @@ onMounted(load)
     </VRow>
 
     <VAlert
+      type="info"
+      variant="tonal"
+      class="mb-4"
+      :title="t('nodes.pilotGuide')"
+    >
+      <p class="mb-2">
+        {{ t('nodes.pilotHint') }}
+      </p>
+      <VBtn
+        size="small"
+        variant="outlined"
+        :href="pilotGuideUrl"
+        target="_blank"
+        rel="noopener"
+      >
+        {{ t('nodes.pilotGuide') }}
+      </VBtn>
+    </VAlert>
+
+    <VAlert
       v-if="error"
       type="error"
       class="mb-4"
@@ -179,12 +263,28 @@ onMounted(load)
             <div class="text-body-2 text-medium-emphasis">
               {{ t('nodes.runtimeStatus') }}
             </div>
-            <VChip :color="healthColor(health.status)" class="mt-2" label>
-              {{ health.status }}
+            <VChip
+              :color="healthColor(health.status)"
+              class="mt-2"
+              label
+            >
+              {{ healthStatusLabel(health.status) }}
             </VChip>
-            <VChip v-if="health.stale" color="warning" class="mt-2 ms-2" label size="small">
+            <VChip
+              v-if="health.stale"
+              color="warning"
+              class="mt-2 ms-2"
+              label
+              size="small"
+            >
               {{ t('nodes.stale') }}
             </VChip>
+            <p
+              v-if="health.status === 'Unknown'"
+              class="text-caption text-medium-emphasis mt-3 mb-0"
+            >
+              {{ t('nodes.runtimeUnknownHint') }}
+            </p>
           </VCardText>
         </VCard>
       </VCol>
@@ -198,16 +298,26 @@ onMounted(load)
         <div class="text-caption text-medium-emphasis mb-3">
           {{ t('nodes.destinationHint') }}
         </div>
+        <VAlert
+          v-if="health.destinations.some(d => d.status === 'Unknown')"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+        >
+          {{ t('nodes.destinationUnknownHint') }}
+        </VAlert>
         <VDataTable
           :headers="destinationHeaders"
           :items="health.destinations"
+          :mobile="tableMobile"
           density="compact"
           item-value="destinationId"
           class="text-no-wrap"
         >
           <template #item.status="{ item }">
             <VChip :color="healthColor(item.status)" size="small" label>
-              {{ item.status }}
+              {{ healthStatusLabel(item.status) }}
             </VChip>
           </template>
         </VDataTable>
@@ -218,83 +328,165 @@ onMounted(load)
       :headers="headers"
       :items="nodes"
       :loading="loading"
+      :mobile="tableMobile"
       item-value="id"
       class="text-no-wrap"
     >
-      <template #item.id="{ item }">
-        <span class="text-caption font-weight-medium">{{ item.id }}</span>
+      <template #item.id="{ item: row }">
+        <div class="d-flex align-center gap-1 flex-wrap">
+          <span class="text-caption font-weight-medium">{{ dataTableItem(row).id }}</span>
+          <VBtn
+            size="x-small"
+            variant="text"
+            @click.stop="copyNodeId(dataTableItem(row).id)"
+          >
+            {{ t('nodes.copyId') }}
+          </VBtn>
+        </div>
       </template>
-      <template #item.state="{ item }">
-        <VChip :color="stateColor(item.state)" size="small" label>
-          {{ item.state }}
+      <template #item.state="{ item: row }">
+        <VChip :color="stateColor(dataTableItem(row).state)" size="small" label>
+          {{ nodeStateLabel(dataTableItem(row).state) }}
         </VChip>
       </template>
-      <template #item.lastSeenUtc="{ item }">
-        <span v-if="item.lastSeenUtc">{{ new Date(item.lastSeenUtc).toLocaleString() }}</span>
+      <template #item.lastSeenUtc="{ item: row }">
+        <span v-if="dataTableItem(row).lastSeenUtc">{{ new Date(dataTableItem(row).lastSeenUtc!).toLocaleString() }}</span>
         <span v-else class="text-medium-emphasis">—</span>
       </template>
-      <template #item.clientCertificateThumbprint="{ item }">
-        <span v-if="item.clientCertificateThumbprint" class="text-caption font-weight-medium">{{ item.clientCertificateThumbprint }}</span>
+      <template #item.clientCertificateThumbprint="{ item: row }">
+        <span v-if="dataTableItem(row).clientCertificateThumbprint" class="text-caption font-weight-medium">{{ dataTableItem(row).clientCertificateThumbprint }}</span>
         <span v-else class="text-medium-emphasis">—</span>
       </template>
-      <template #item.actions="{ item }">
+      <template #item.actions="{ item: row }">
         <VBtn
           v-if="auth.isAdmin"
           size="small"
           variant="text"
-          @click="openCertDialog(item)"
+          @click.stop="openCertDialog(dataTableItem(row))"
         >
           {{ t('nodes.mtls') }}
         </VBtn>
       </template>
     </VDataTable>
 
-    <VDialog v-model="registerOpen" max-width="480">
+    <TaraDialog v-model="registerOpen" :max-width="480" :persistent="registering">
       <VCard :title="t('nodes.register')">
         <VCardText>
-          <VTextField
-            v-model="registerName"
-            :label="t('nodes.name')"
-            autofocus
-            @keyup.enter="registerNode"
-          />
+          <VForm
+            ref="registerFormRef"
+            @submit.prevent="registerNode"
+          >
+            <VTextField
+              v-model="registerName"
+              autofocus
+              hide-details="auto"
+              :rules="nodeNameRules"
+              :maxlength="TARA_LIMITS.nodeName"
+              @keyup.enter="registerNode"
+            >
+            <template #label>
+              <TaraFieldLabel
+                :label="t('nodes.name')"
+                hint-key="nodes.fieldHints.name"
+              />
+            </template>
+          </VTextField>
+          </VForm>
         </VCardText>
-        <VCardActions>
-          <VSpacer />
-          <VBtn variant="text" @click="registerOpen = false">
+        <TaraDialogActions>
+          <TaraBtnCancel :disabled="registering" @click="registerOpen = false">
             {{ t('nodes.cancel') }}
-          </VBtn>
-          <VBtn color="primary" @click="registerNode">
+          </TaraBtnCancel>
+          <TaraBtnSave :loading="registering" @click="registerNode">
             {{ t('nodes.save') }}
-          </VBtn>
-        </VCardActions>
+          </TaraBtnSave>
+        </TaraDialogActions>
       </VCard>
-    </VDialog>
+    </TaraDialog>
 
-    <VDialog v-model="certOpen" max-width="560">
+    <VSnackbar v-model="copySnackbar" location="bottom" :timeout="2500">
+      {{ t('nodes.copied') }}
+    </VSnackbar>
+
+    <TaraDialog
+      v-model="registeredOpen"
+      :max-width="520"
+      :adaptive-fullscreen="false"
+    >
+      <VCard :title="t('nodes.registeredTitle')">
+        <VCardText>
+          <p class="text-body-2 mb-3">
+            {{ t('nodes.registeredBody') }}
+          </p>
+          <VTextField
+            :model-value="registeredNodeId"
+            readonly
+            density="compact"
+            class="font-weight-medium"
+          >
+            <template #label>
+              <TaraFieldLabel
+                :label="t('nodes.nodeId')"
+                hint-key="nodes.fieldHints.nodeId"
+              />
+            </template>
+          </VTextField>
+        </VCardText>
+        <TaraDialogActions>
+          <TaraBtnCancel
+            :href="pilotGuideUrl"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ t('nodes.pilotGuide') }}
+          </TaraBtnCancel>
+          <TaraBtnTonal @click="copyNodeId(registeredNodeId)">
+            {{ t('nodes.copyId') }}
+          </TaraBtnTonal>
+          <TaraBtnSave @click="registeredOpen = false">
+            {{ t('nodes.save') }}
+          </TaraBtnSave>
+        </TaraDialogActions>
+      </VCard>
+    </TaraDialog>
+
+    <TaraDialog v-model="certOpen" :max-width="560" :persistent="savingCert">
       <VCard :title="t('nodes.mtlsTitle')">
         <VCardText>
           <p class="text-body-2 text-medium-emphasis mb-3">
             {{ t('nodes.mtlsHint') }}
           </p>
-          <VTextField
-            v-model="certThumbprint"
-            :label="t('nodes.mtlsThumbprint')"
-            placeholder="A1B2C3D4E5F6..."
-            autofocus
-            @keyup.enter="saveCertThumbprint"
-          />
+          <VForm
+            ref="certFormRef"
+            @submit.prevent="saveCertThumbprint"
+          >
+            <VTextField
+              v-model="certThumbprint"
+              placeholder="A1B2C3D4E5F6..."
+              autofocus
+              hide-details="auto"
+              :rules="thumbprintOptional"
+              :maxlength="TARA_LIMITS.thumbprintHex"
+              @keyup.enter="saveCertThumbprint"
+            >
+            <template #label>
+              <TaraFieldLabel
+                :label="t('nodes.mtlsThumbprint')"
+                hint-key="nodes.fieldHints.mtlsThumbprint"
+              />
+            </template>
+          </VTextField>
+          </VForm>
         </VCardText>
-        <VCardActions>
-          <VSpacer />
-          <VBtn variant="text" @click="certOpen = false">
+        <TaraDialogActions>
+          <TaraBtnCancel :disabled="savingCert" @click="certOpen = false">
             {{ t('nodes.cancel') }}
-          </VBtn>
-          <VBtn color="primary" @click="saveCertThumbprint">
+          </TaraBtnCancel>
+          <TaraBtnSave :loading="savingCert" @click="saveCertThumbprint">
             {{ t('nodes.save') }}
-          </VBtn>
-        </VCardActions>
+          </TaraBtnSave>
+        </TaraDialogActions>
       </VCard>
-    </VDialog>
+    </TaraDialog>
   </div>
 </template>

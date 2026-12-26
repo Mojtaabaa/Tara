@@ -5,6 +5,157 @@
   "Configuration": "Configuration",
   "Nodes": "Proxy nodes",
   "Gateway": "Gateway",
+  "breadcrumb": {
+    "home": "Home",
+    "productionTag": "Production",
+    "section": {
+      "routing": "Routing & configuration",
+      "release": "Release & operations",
+      "operations": "Reports & monitoring"
+    }
+  },
+  "inbox": {
+    "justNow": "Just now",
+    "openGuide": "Open guide",
+    "tenantTitle": "Welcome — tenant operator",
+    "tenantSubtitle": "First sign-in: your menu focuses on API gateway and reports; see the Viewer guide for navigation.",
+    "oidcViewerTitle": "Welcome — Viewer guide",
+    "oidcViewerSubtitle": "First organization sign-in: the Viewer guide covers daily checks, SLA reports, and when to escalate to Admin.",
+    "oidcAdminTitle": "Welcome — console scenario",
+    "oidcAdminSubtitle": "First OIDC sign-in: open the step-by-step scenario (e.g. customer.viannacloud.ir with multiple servers).",
+    "fullGuideTitle": "Full user guide",
+    "fullGuideSubtitle": "All capabilities and Markdown download links."
+  },
+  "dashboard": {
+    "subtitle": "Main settings and reports are available here without editing server files.",
+    "operatorHint": "New to TARA? Open the step-by-step scenario (example: customer.viannacloud.ir with multiple backend servers).",
+    "viewerHint": "You have read-only access — the Viewer guide explains daily checks and when to escalate to Admin.",
+    "tenantHint": "Tenant role: gateway and reports — routing changes require Admin.",
+    "slaAlert": "One or more KPIs are yellow/red — see cards and Nodes/Analytics pages.",
+    "viewerGuide": "Viewer guide",
+    "scenarioGuide": "Step-by-step scenario",
+    "fullGuide": "Full user guide",
+    "nodesOnline": "Proxy nodes online",
+    "destinationsHealthy": "Healthy destinations",
+    "healthStale": "Health data stale",
+    "maintenance": "Maintenance",
+    "maintenanceYes": "Active — publish usually blocked",
+    "maintenanceNo": "Inactive",
+    "trafficLive": "Traffic (live)",
+    "analyticsSetupHint": "Summary unavailable — open Analytics or ask admin to set ProxyBaseUri.",
+    "integrationsLine": "Events: {mode} · outbox pending: {pending}",
+    "quickTasks": "Common tasks",
+    "linkClusters": "Clusters & backend servers",
+    "linkRoutes": "URL routes",
+    "linkConfiguration": "Configuration & publish",
+    "linkNodes": "Proxy nodes",
+    "linkAnalytics": "Analytics & SLA",
+    "linkActivities": "Activity log",
+    "linkErrors": "Error log",
+    "linkClustersView": "View clusters",
+    "linkConfigurationView": "Active configuration version",
+    "openPage": "Open",
+    "readStep": "Guide",
+    "refresh": "Refresh dashboard"
+  },
+  "consoleHelp": {
+    "clusters": "A cluster groups backend servers for one service (e.g. two LMS servers). See the scenario guide.",
+    "routes": "Routes map URL paths on your domain to a cluster.",
+    "configuration": "After changes, Validate and Publish. Admins see event integration status here.",
+    "nodes": "Proxy node heartbeat and backend health appear here.",
+    "analytics": "Traffic and SLA reports without extra tools.",
+    "activities": "Who published or changed settings — useful after Admin changes.",
+    "errors": "Copy the public error id for support tickets.",
+    "clustersViewer": "Read-only — ask Admin to change backends.",
+    "routesViewer": "Read-only URL routes.",
+    "configurationViewer": "See active version; only Admin can publish.",
+    "gateway": "API keys and rate limits apply on proxy after publish.",
+    "releases": "Increase canary % gradually and watch SLA analytics.",
+    "maintenance": "Schedule a window before org maintenance to block accidental publish.",
+    "maintenanceViewer": "When maintenance is active, publish is blocked — report only.",
+    "intelligence": "Admin only — capacity suggestions and kill switch; viewers can skip this page.",
+    "health": "Management API live/ready probes via IIS — for monitoring and load balancers.",
+    "errors": "Only unexpected server errors (5xx) are stored. Copy the public id for support.",
+    "toggle": "Page help",
+    "settings": "Dashboard SLA thresholds, registration, and optional SLA webhook — admin only."
+  },
+  "fieldHelp": {
+    "tooltipAria": "Show help for this field"
+  },
+  "pagination": {
+    "first": "First page",
+    "prev": "Previous page",
+    "next": "Next page",
+    "last": "Last page",
+    "page": "Page {page}"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "maxLength": "Maximum {max} characters allowed.",
+    "resourceId": "1–64 characters: letters, digits, and . _ -",
+    "urlAbsolute": "Enter a valid absolute URL.",
+    "urlScheme": "Only http or https is allowed.",
+    "urlNoUserinfo": "URL must not include username or password.",
+    "urlNoQuery": "URL must not include query or fragment.",
+    "urlPort": "Port must be between 1 and 65535.",
+    "weightRange": "Weight must be between {min} and {max}.",
+    "integer": "Enter a whole number.",
+    "number": "Enter a valid number.",
+    "between": "Value must be between {min} and {max}.",
+    "thumbprint": "40 hex characters (SHA-1 thumbprint).",
+    "httpsOnly": "URL must start with https://",
+    "duplicateDestinationId": "Duplicate destination ID.",
+    "formInvalid": "Fix the highlighted fields."
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "environment": {
+    "none": "No environments in the database. Create one or ask an admin to seed pilot data.",
+    "create": "New environment",
+    "createTitle": "Create environment",
+    "edit": "Rename",
+    "editTitle": "Edit environment",
+    "delete": "Delete environment",
+    "deleteTitle": "Delete environment",
+    "deleteBody": "Delete environment \"{name}\"? This cannot be undone.",
+    "deleteCascade": "Delete all dependent data (clusters, routes, nodes, versions)",
+    "deleteCascadeHint": "Without this, delete is rejected when dependent data exists.",
+    "deleteLastHint": "The last remaining environment cannot be deleted — create another one first.",
+    "barHint": "Each environment has its own clusters, routes, and publish history.",
+    "name": "Environment name",
+    "isProduction": "Production environment",
+    "dep": {
+      "clusters": "Clusters",
+      "routes": "Routes",
+      "nodes": "Nodes",
+      "configurationVersions": "Config versions",
+      "releasePolicies": "Release policies"
+    },
+    "fieldHints": {
+      "name": "Display name in the environment bar — e.g. Production or Development.",
+      "isProduction": "Production environments usually require publish approval and stricter policies.",
+      "environmentSelect": "Clusters, routes, and publish apply only to the selected environment — confirm before editing.",
+      "deleteCascade": "When checked, clusters, routes, nodes, and versions in this environment are deleted too; without it the API rejects delete when dependencies exist."
+    }
+  },
+  "profile": {
+    "menu": "Profile",
+    "title": "User profile",
+    "hint": "Display name and avatar are kept across console updates.",
+    "displayName": "Display name",
+    "changeAvatar": "Change photo",
+    "save": "Save",
+    "saved": "Profile saved.",
+    "avatarSaved": "Profile photo updated.",
+    "cropTitle": "Crop profile photo",
+    "cropHint": "Drag and zoom to choose the area.",
+    "cropApply": "Apply and upload",
+    "fieldHints": {
+      "displayName": "Shown in the user menu and dashboard — 1–128 characters; Unicode allowed."
+    }
+  },
   "login": {
     "title": "Sign in to TARA Console",
     "subtitle": "Manage routing clusters and published configuration",
@@ -12,11 +163,129 @@
     "password": "Password",
     "remember": "Remember me",
     "submit": "Sign in",
-    "error": "Sign-in failed. Check your credentials."
+    "error": "Sign-in failed. Check your credentials.",
+    "or": "or",
+    "oidcButton": "Sign in with {provider}",
+    "oidcCompleting": "Completing organization sign-in…",
+    "oidcError": "Organization sign-in failed. Try again.",
+    "fieldHints": {
+      "email": "Console username — usually email (e.g. admin@tara.local) or an OIDC account.",
+      "password": "Password for that user in DevAuth or your IdP; minimum length follows server policy.",
+      "remember": "Longer session in this browser — not recommended on shared workstations."
+    }
   },
-  "routes": {
-    "title": "YARP routes",
-    "none": "No routes in export."
+  "settings": {
+    "menu": "Settings",
+    "title": "Console settings",
+    "adminOnly": "Only Admin can change these settings.",
+    "registrationEnabled": "Allow new user registration on the sign-in page",
+    "registrationHint": "When disabled, only pre-provisioned accounts can sign in.",
+    "slaTitle": "Dashboard SLA thresholds",
+    "slaHint": "Availability and P95 latency KPI card colors use these values for all roles.",
+    "slaAvailWarn": "Availability — warning (%)",
+    "slaAvailCrit": "Availability — critical (%)",
+    "slaP95Warn": "P95 latency — warning (ms)",
+    "slaP95Crit": "P95 latency — critical (ms)",
+    "slaEnvTitle": "SLA for current environment",
+    "slaEnvHint": "Use stricter thresholds for Production than the global defaults. Pick the environment from the top bar.",
+    "slaEnvOverride": "Use separate thresholds for this environment",
+    "slaEffectivePreview": "Effective home KPI thresholds: availability warning {avail}% — critical {crit}%",
+    "slaAlertTitle": "SLA alert (optional webhook)",
+    "slaAlertHint": "When home KPIs stay critical, TARA Management API dispatches once per UTC day (recommended). Disable server dispatch to use browser fallback only.",
+    "slaAlertEnabled": "Send webhook on sustained SLA breach",
+    "slaAlertServerDispatch": "Dispatch from Management API (server)",
+    "slaAlertWebhook": "Webhook URL (HTTPS)",
+    "slaAlertSecret": "Webhook signing secret (optional)",
+    "slaAlertSecretHint": "Sent as X-Tara-Signature: sha256=… on the JSON body",
+    "slaAlertMinutes": "Minutes in critical before alert",
+    "slaAlertTest": "Send test via API",
+    "slaAlertTestNeedUrl": "Enter a webhook URL first.",
+    "slaAlertTestOk": "Test delivered ({attempts} attempt(s)).",
+    "slaAlertTestSent": "Test request sent (response may be hidden due to browser CORS).",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "viewerAccessHint": "Viewer accounts are read-only and cannot publish. Enable self-registration only if you want open sign-up; otherwise ask your technical team to provision Viewer users.",
+    "fieldHints": {
+      "registrationEnabled": "When on, the sign-in page shows registration; default role is usually Viewer.",
+      "slaAvailWarn": "Home availability card turns yellow below this percent — 0–100 (e.g. 99.5).",
+      "slaAvailCrit": "Below this turns red — must be lower than warning (e.g. 99).",
+      "slaP95Warn": "P95 latency above this many ms triggers warning (e.g. 800).",
+      "slaP95Crit": "Above this is critical; must be greater than slaP95Warn.",
+      "slaEnvOverride": "When on, thresholds in this section replace global SLA for the environment selected in the top bar.",
+      "slaAlertEnabled": "Enables SLA webhook logic (server dispatch and/or browser test).",
+      "slaAlertServerDispatch": "On: Management API sends HTTP POST; off: browser test button only.",
+      "slaAlertWebhook": "HTTPS endpoint (Power Automate, n8n, etc.) — full URL required.",
+      "slaAlertSecret": "If set, HMAC signature is sent on the JSON body; configure the same secret on the receiver.",
+      "slaAlertMinutes": "Minutes home KPIs stay critical before one webhook per UTC day."
+    }
+  },
+  "goLive": {
+    "title": "Go-live checklist (after install)",
+    "subtitle": "Complete these items for your domain scenario (e.g. customer.viannacloud.ir) — status is checked automatically.",
+    "stepProduction": "Production environment selected in the top bar",
+    "stepClusters": "At least one cluster ({n} defined)",
+    "stepRoutes": "At least one URL route ({n} defined)",
+    "stepPublish": "At least one successful publish (active version)",
+    "stepNodes": "All proxy nodes online ({online}/{total})",
+    "stepSlaSettings": "Dashboard SLA thresholds in Settings (per your contract)",
+    "allDone": "Checklist complete — you can dismiss this card.",
+    "openScenario": "Step-by-step scenario",
+    "refresh": "Refresh status",
+    "dismiss": "Dismiss checklist"
+  },
+  "analyticsSetup": {
+    "title": "Traffic summary and charts are not available yet",
+    "body": "This area needs live proxy metrics. Customer Admins usually request setup; values are configured on the Management API server.",
+    "itemProxy": "Tara:Analytics:ProxyBaseUri must point at the proxy metrics URL (e.g. http://edge:5080).",
+    "itemUntil": "Until then, use Nodes and destination health for daily monitoring.",
+    "techGuide": "“What tech still does” in the user guide",
+    "copyRequest": "Copy request text for IT",
+    "techRequest": "Please set Tara:Analytics:ProxyBaseUri in the TARA.Management.API sandbox for Production so TARA dashboard and Analytics can show traffic and SLA."
+  },
+  "versions": {
+    "title": "Published versions",
+    "hint": "Each publish creates a new version. Use Activate to roll back (production requires the same approval as publish).",
+    "refresh": "Refresh",
+    "publishedAt": "Published at",
+    "active": "Active",
+    "activate": "Activate this version",
+    "empty": "No published versions yet.",
+    "activateConfirmTitle": "Activate version",
+    "activateConfirmBody": "Apply configuration version {version} on all proxy nodes?",
+    "productionApprovalHint": "Production: create and select a publish approval in the panel below before activating.",
+    "rollbackScenario": "Live traffic will use the selected version snapshot. Check Nodes after activating.",
+    "compareTitle": "Compare two versions",
+    "compareHint": "Compare an older version (left) with a newer one (right) — routes and clusters.",
+    "compareLeft": "Older",
+    "compareRight": "Newer",
+    "compareRun": "Compare",
+    "compareIdentical": "Snapshots are identical (same SHA256).",
+    "compareRoutes": "Routes",
+    "compareClusters": "Clusters",
+    "compareDestinations": "Destinations per cluster",
+    "compareNoStructuralDiff": "SHA differs but route/cluster ids match — destination details may still differ.",
+    "fieldHints": {
+      "compareLeft": "Older version number from history — typically a smaller integer.",
+      "compareRight": "Newer version to compare routes and clusters structurally."
+    }
+  },
+  "wizard": {
+    "title": "Setup wizard (Admin)",
+    "subtitle": "Connect your domain to multiple backends (e.g. customer.viannacloud.ir) in order.",
+    "openPage": "Open page",
+    "stepEnv": "Environment",
+    "stepEnvBody": "Select Production or test from the bar at the top.",
+    "stepClusters": "Clusters",
+    "stepClustersBody": "Define each service (LMS, API, …) with one or more backend destinations.",
+    "stepRoutes": "Routes",
+    "stepRoutesBody": "Map URL paths on your domain to clusters.",
+    "stepPublish": "Validate & publish",
+    "stepPublishBody": "1) Validate 2) Plan (preview next version) 3) On Production: create/select approval 4) Publish — live traffic changes only after publish.",
+    "stepNodes": "Nodes",
+    "stepNodesBody": "Confirm proxies are online and applied versions match."
+  },
+  "export": {
+    "csv": "Export CSV"
   },
   "clusters": {
     "title": "Clusters",
@@ -39,8 +308,73 @@
     "draining": "Draining",
     "sessionAffinity": "Session affinity (cookie)",
     "addDestination": "Add destination",
+    "editDestination": "Edit destination",
+    "removeDestination": "Remove destination",
+    "deleteDestinationConfirm": "Remove destination \"{id}\" from this cluster?",
     "deleteConfirmTitle": "Delete cluster",
-    "deleteConfirmBody": "Delete cluster \"{id}\"?"
+    "deleteConfirmBody": "Delete cluster \"{id}\"?",
+    "validationClusterId": "Cluster ID must be 1–64 characters (letters, digits, . _ -).",
+    "validationDestId": "Destination ID \"{id}\" is invalid.",
+    "validationWeight": "Destination \"{id}\" weight must be between 1 and 100.",
+    "validationAddress": "Destination \"{id}\" address is required.",
+    "noEnvironment": "Select or create an environment first.",
+    "pageHint": "A cluster is a logical service with one or more destinations. The policy chooses how each request picks a destination; link routes to clusters, then Validate.",
+    "policyHelp": {
+      "RoundRobin": { "title": "Round robin", "body": "Cycles through active destinations in order. Simple when backends are similar." },
+      "LeastRequests": { "title": "Least requests", "body": "Picks the destination with the fewest active requests." },
+      "Random": { "title": "Random", "body": "Random destination per request; light-weight, fairly even over time." },
+      "PowerOfTwoChoices": { "title": "Power of two choices", "body": "Samples two random destinations and picks the lighter one." },
+      "WeightedRoundRobin": { "title": "Weighted round robin", "body": "Round robin weighted by destination weight (1–100)." },
+      "IpHash": { "title": "IP hash", "body": "Same client IP tends to hit the same destination." },
+      "ConsistentHash": { "title": "Consistent hash", "body": "Stable mapping with minimal churn when destinations change." },
+      "WeightedLeastRequests": { "title": "Weighted least requests", "body": "Least requests divided by weight for heterogeneous servers." },
+      "FirstAlphabetical": { "title": "First alphabetical", "body": "Always the first active destination by id — mainly for tests." }
+    },
+    "addressPlaceholder": "https://lms-srv1.internal/",
+    "addressHint": "Base URL of your real backend (usually internal HTTPS with trailing slash). Leave empty and enter your approved URL — localhost is for local dev only, not a production default.",
+    "fieldHints": {
+      "clusterId": "Unique ID within this environment — used in routes and logs. Letters, digits, . _ - only (1–64 chars). Cannot change after create.",
+      "policy": "How each request picks one destination among several backends. RoundRobin for similar servers; LeastRequests when load differs.",
+      "sessionAffinity": "When enabled, a cookie keeps the user on the same destination — for apps with server-side session.",
+      "destId": "Logical name for this backend in the cluster (e.g. lms-primary) — shown in health reports; not visible in the public URL.",
+      "address": "Base HTTP(S) URL of the real service — usually internal with trailing slash. Must be on the org allowlist.",
+      "weight": "Relative share in load balancing (1–100). Two destinations at 50 ≈ half each; matters for weighted policies.",
+      "enabled": "When off, this destination is skipped in rotation (temporary off without deleting).",
+      "draining": "No new requests; existing connections finish — use before shutting down a server."
+    },
+    "publishWorkflow": {
+      "title": "Validate & publish guide (this page)",
+      "philosophy": "Cluster changes are saved first as draft in the control plane for this environment. Live user traffic on proxy nodes does not change until you publish a snapshot. Validate and publish are a controlled pipeline so incomplete config never reaches the data plane.",
+      "draftVsLive": "Save in the cluster dialog = draft. Buttons below (Validate / Plan / Publish) check and push a snapshot to nodes. After a successful publish, confirm the applied version on the Nodes page.",
+      "orderTitle": "Suggested operator order",
+      "bullets": [
+        "Define or edit clusters (and routes on the Routes page if needed), then Save.",
+        "Validate — fix structural errors (empty destinations, routes pointing to missing clusters, allowlist, etc.).",
+        "Publish plan (Plan) — preview next version number and SHA; do not publish if validation errors remain.",
+        "On production environments: create and select a publish approval.",
+        "Publish snapshot — activates the new version and syncs online nodes.",
+        "Check Nodes and analytics for final confirmation."
+      ],
+      "guideLink": "User guide — validate & publish",
+      "steps": {
+        "validate": {
+          "title": "Validate",
+          "body": "Checks the full environment configuration without writing to proxies. Errors mean it is not safe to publish yet — read the message and fix clusters or routes."
+        },
+        "plan": {
+          "title": "Publish plan (Plan)",
+          "body": "Builds a candidate snapshot and shows the next version and content hash. Use it to see what will go live; if validationErrors appear, go back and edit."
+        },
+        "publish": {
+          "title": "Publish snapshot",
+          "body": "Records the new version as active and distributes it to proxy nodes. Use only after Validate (and approval on production). May be blocked during maintenance windows."
+        },
+        "approval": {
+          "title": "Publish approval (production only)",
+          "body": "For environments marked production, a one-time approval ID is required: Create approval, select it, then Publish. Without it, publish returns approval-required."
+        }
+      }
+    }
   },
   "nodes": {
     "title": "Proxy nodes",
@@ -57,20 +391,114 @@
     "stale": "Stale",
     "destinationInventory": "Destination inventory",
     "destinationHint": "Runtime status from proxy heartbeats (YARP probes)",
+    "destinationUnknownHint": "Unknown means no healthy/unhealthy probe has arrived from an online node for this destination — common before the first publish, when the node is offline, or before traffic/probes run. After publish, an online node and traffic (or active health probes) update status to Healthy/Unhealthy.",
     "destinationCluster": "Cluster",
     "destinationId": "Destination",
     "destinationStatus": "Status",
     "mtls": "mTLS cert",
     "mtlsTitle": "Node client certificate thumbprint",
     "mtlsThumbprint": "Thumbprint (40 hex chars)",
-    "mtlsHint": "Register the SHA-1 thumbprint after installing the cert on the proxy node. Clear the field to remove binding."
+    "mtlsHint": "Register the SHA-1 thumbprint after installing the cert on the proxy node. Clear the field to remove binding.",
+    "pilotHint": "Each node GUID must match Tara:Node:NodeId on the proxy and Tara:DevAuth:Nodes on the API. The node ApiKey is not shown in the console — see the technical guide.",
+    "pilotGuide": "Node ApiKey guide",
+    "copyId": "Copy ID",
+    "copied": "Node ID copied",
+    "registeredTitle": "Node registered",
+    "registeredBody": "For a new node, give this NodeId to your platform admin to update proxy sandbox and DevAuth:Nodes.",
+    "nodeId": "Node ID",
+    "states": {
+      "Online": "Online",
+      "Degraded": "Degraded",
+      "Offline": "Offline"
+    },
+    "healthStatus": {
+      "Healthy": "Healthy",
+      "Degraded": "Degraded",
+      "Unhealthy": "Unhealthy",
+      "Unknown": "Unknown",
+      "CircuitOpen": "Circuit open",
+      "OutlierEjected": "Outlier ejected",
+      "Disabled": "Disabled (config)",
+      "Draining": "Draining"
+    },
+    "runtimeUnknownHint": "No active proxy node has reported yet, or no configuration was published — register a node and publish, then refresh.",
+    "fieldHints": {
+      "name": "Display name in the nodes table — 1–64 characters (e.g. edge-dmz-01).",
+      "nodeId": "Unique GUID after registration — must match Tara:Node:NodeId on the proxy and DevAuth:Nodes on the API.",
+      "mtlsThumbprint": "40 hex chars (SHA-1 thumbprint of the client cert on the proxy); empty removes mTLS binding."
+    }
+  },
+  "routes": {
+    "title": "YARP routes",
+    "none": "No routes in the database — proxy uses the development sandbox template.",
+    "add": "New route",
+    "edit": "Edit route",
+    "routeId": "Route ID",
+    "cluster": "Cluster",
+    "matchPath": "Path pattern",
+    "matchHosts": "Hosts",
+    "hostsHint": "Optional; comma-separated",
+    "order": "Order",
+    "pathRemovePrefix": "Path remove prefix",
+    "sandboxFallback": "No routes in the database — validate/publish only see your clusters. Add at least one route (e.g. app → backend) to forward traffic.",
+    "deleteTitle": "Delete route",
+    "deleteBody": "Delete route \"{id}\"?",
+    "validationRouteId": "Route ID is required (up to 64 characters).",
+    "validationCluster": "Select a cluster.",
+    "validationMatchPath": "Match path is required.",
+    "fieldHints": {
+      "routeId": "Unique ID in this environment — used in canary and logs.",
+      "cluster": "Cluster whose destinations receive traffic for this route.",
+      "matchPath": "URL path pattern after the host, e.g. /api/{**catch-all}.",
+      "matchHosts": "Optional — limit to specific Host headers; comma-separated. Empty = any host.",
+      "order": "Lower numbers match first — put broader catch-alls at higher order.",
+      "pathRemovePrefix": "When set, the matched prefix is stripped before forwarding to the backend."
+    }
   },
   "config": {
     "activeVersion": "Active version",
     "sha256": "Checksum",
     "none": "Not published yet",
     "export": "Export JSON",
-    "import": "Import JSON"
+    "import": "Import JSON",
+    "imported": "Configuration imported. Publish when ready.",
+    "importWizardTitle": "Import configuration",
+    "importWizardBody": "Import replaces or merges clusters/routes in the database. Export a backup JSON first if unsure.",
+    "importBackupFirst": "Download export backup before import",
+    "importConfirm": "Import now",
+    "gitopsExport": "GitOps export",
+    "gitopsHelpTitle": "GitOps export for CI/CD",
+    "gitopsHelpBody": "After publish with an active version, use GitOps export — the JSON is the active manifest for your infra repo (Terraform, Helm, ArgoCD, etc.). Import/validate/publish still run from the console.",
+    "pageHint": "Active version, publish, import/export, and version history for the selected environment.",
+    "fieldHints": {
+      "importBackupFirst": "When on, downloads a JSON backup before import — for recovery if the import was wrong."
+    }
+  },
+  "publish": {
+    "title": "Validate & publish",
+    "validate": "Validate",
+    "plan": "Publish plan",
+    "snapshot": "Publish snapshot",
+    "productionHint": "Production: create and select an approval before publishing.",
+    "approvalSection": "Publish approval (production)",
+    "selectApproval": "Approval ID",
+    "createApproval": "Create approval",
+    "refreshApprovals": "Refresh approvals",
+    "noPendingApproval": "No unused approval — click Create approval.",
+    "approvalRequired": "Select or create an approval for production.",
+    "validOk": "Validation passed.",
+    "planOk": "Publish plan is ready.",
+    "approvalCreated": "Approval created.",
+    "publishedOk": "Published successfully.",
+    "rollbackOk": "Selected version is now active.",
+    "nextVersion": "Next version",
+    "shaPreview": "SHA256 preview",
+    "flowHint": "Order: Validate → Publish plan (Plan) → Publish snapshot. Then confirm applied version on Nodes.",
+    "productionFlowHint": "On Production: after Validate and Plan, create and select an approval, then Publish.",
+    "planExplain": "Fix validation errors on clusters/routes before publishing.",
+    "fieldHints": {
+      "selectApproval": "One-time UUID approval for production — create approval first, then pick it from the list."
+    }
   },
   "gateway": {
     "title": "API gateway",
@@ -98,13 +526,54 @@
     "revoke": "Revoke",
     "revoked": "Revoked",
     "jwtId": "JWT ID (jti)",
-    "revokeJwt": "Revoke JWT"
+    "revokeJwt": "Revoke JWT",
+    "adminScenarioTitle": "Typical customer Admin scenario",
+    "adminScenario1": "Create API keys only when external apps call /api/ with X-Api-Key.",
+    "adminScenario2": "Set rate limits (RPM) to match your contract.",
+    "adminScenario3": "After any gateway change, Publish like clusters and routes.",
+    "adminScenarioFooter": "For browser-only LMS/portal traffic you may not need the gateway.",
+    "fieldHints": {
+      "tenantKey": "External tenant key (e.g. org-acme) — in headers or claims for metering; letters, digits, hyphen, 1–64 chars.",
+      "routeId": "YARP route ID in this environment; empty or * = all routes. Example: route-api.",
+      "requireAuth": "When on, requests without a valid API key or JWT are rejected.",
+      "allowApiKey": "Allow X-Api-Key header authentication for this route.",
+      "allowJwt": "Allow Bearer JWT authentication for this route.",
+      "rpm": "Maximum requests per minute for this route — positive integer (e.g. 600).",
+      "jwtId": "JWT jti claim value to revoke — unique string the proxy will no longer accept."
+    }
   },
   "analytics": {
     "title": "Analytics & SLA",
     "refresh": "Refresh",
     "requests": "Requests",
-    "tenant": "Tenant"
+    "serverErrors": "5xx errors",
+    "availability": "Availability %",
+    "latencyP95": "P95 latency",
+    "tenant": "Tenant",
+    "historyTitle": "History (periodic snapshots)",
+    "historyHint": "Live proxy metrics are sampled every few minutes (default 5).",
+    "historyEmpty": "No samples yet — check Tara:Analytics:ProxyBaseUri and API service.",
+    "bucket": "Time",
+    "chartRequests": "Requests & errors over time",
+    "chartSla": "Availability over time",
+    "chartLatency": "P95 latency over time",
+    "historyHours": "History window (hours)",
+    "fieldHints": {
+      "historyHours": "How many past hours appear in charts and CSV — one of 6, 12, 24, 48, 72."
+    }
+  },
+  "integrations": {
+    "title": "Event integrations",
+    "mode": "Publish mode",
+    "rabbitEnabled": "RabbitMQ enabled",
+    "rabbitReachable": "Broker reachable",
+    "outboxPending": "Outbox pending",
+    "outboxFailed": "Outbox failed (≥5 attempts)",
+    "outboxSent": "Sent (last 24h)",
+    "yes": "Yes",
+    "no": "No",
+    "unreachable": "Unreachable",
+    "loggingMode": "logging (no broker)"
   },
   "maintenance": {
     "title": "Maintenance windows",
@@ -113,28 +582,187 @@
     "reason": "Reason",
     "hours": "Duration (hours)",
     "schedule": "Schedule window",
-    "scheduled": "Maintenance window scheduled"
+    "scheduled": "Maintenance window scheduled",
+    "defaultReason": "Planned upgrade",
+    "scheduleNew": "Schedule new window",
+    "templatesHint": "Click a template to fill reason and duration, then schedule. Publish is usually blocked during the window.",
+    "templateDb": "Database maintenance",
+    "templateDbReason": "Organization database work — block intentional publish",
+    "templateServer": "Backend server change",
+    "templateServerReason": "LMS/API server work — block intentional publish",
+    "templateRelease": "Controlled release window",
+    "templateReleaseReason": "Prepare version rollout — Admin changes only",
+    "windowsTitle": "Scheduled windows",
+    "windowsEmpty": "No windows scheduled.",
+    "bannerActive": "Maintenance active — publish and rollback are usually blocked",
+    "until": "until",
+    "colState": "State",
+    "colStart": "Start",
+    "colEnd": "End",
+    "cancel": "Cancel window",
+    "state": {
+      "active": "Active",
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "fieldHints": {
+      "reason": "Short note for the team (e.g. SQL upgrade) — appears in the activity log.",
+      "hours": "Window length from Schedule — 1–48 hours; publish is usually blocked during the window."
+    }
   },
   "intelligence": {
-    "title": "Intelligence (P5)",
+    "title": "Intelligent routing",
     "refresh": "Refresh",
     "suggestions": "Capacity suggestions",
     "remedial": "Remedial actions",
     "toggleKillSwitch": "Toggle kill switch",
-    "saved": "Settings updated"
+    "saved": "Settings updated",
+    "settingsTitle": "Routing policy",
+    "adaptiveEnabled": "Adaptive routing",
+    "shadowMode": "Shadow mode (no apply)",
+    "resourceRouting": "Resource-aware routing",
+    "minWeight": "Min weight",
+    "maxWeight": "Max weight",
+    "cooldown": "Cooldown (seconds)",
+    "anomalyZ": "Anomaly Z threshold",
+    "saveSettings": "Save policy",
+    "overridesTitle": "Manual destination weights",
+    "overridesHint": "Temporary weight override per destination (applied on proxy after publish).",
+    "overrideCluster": "Cluster",
+    "overrideDestination": "Destination",
+    "overrideWeight": "Weight",
+    "overrideSave": "Save override",
+    "overrideDelete": "Delete",
+    "overrideSaved": "Override saved.",
+    "noSuggestions": "No suggestions (check proxy metrics).",
+    "remedialType": "Action type",
+    "remedialTarget": "Target",
+    "remedialTargetHint": "DRAIN: clusterId/destinationId — ROLLBACK: route ID",
+    "remedialPropose": "Propose",
+    "remedialApprove": "Approve",
+    "remedialExecute": "Execute",
+    "remedialProposed": "Action proposed.",
+    "remedialExecuted": "Action executed.",
+    "noRemedial": "No remedial actions.",
+    "killSwitch": "Kill switch",
+    "remedialActions": {
+      "DRAIN_DESTINATION": "Drain destination",
+      "ROLLBACK_CANARY": "Rollback canary",
+      "KILL_SWITCH_ON": "Enable kill switch"
+    },
+    "fieldHints": {
+      "adaptiveEnabled": "Allows automatic destination weight tuning from metrics; coordinate with platform team before production.",
+      "shadowMode": "Suggestions are computed but not applied — safe trial mode.",
+      "resourceRouting": "Uses reported CPU/memory for routing when the proxy sends metrics.",
+      "minWeight": "Floor weight during adaptation — 1–100; default is often 1.",
+      "maxWeight": "Ceiling weight — 1–100; must be ≥ minWeight.",
+      "cooldown": "Minimum seconds between automatic weight changes (e.g. 60).",
+      "anomalyZ": "Anomaly detection sensitivity — positive decimal; higher = more conservative (e.g. 2.5).",
+      "overrideCluster": "Existing cluster ID — same as on the Clusters page.",
+      "overrideDestination": "Destination ID inside that cluster (e.g. lms-primary).",
+      "overrideWeight": "Temporary weight 1–100 until override is removed or next publish.",
+      "remedialType": "Emergency action type — e.g. drain destination or rollback canary.",
+      "remedialTarget": "Depends on type: clusterId/destinationId or routeId — see hint under the field."
+    },
+    "remedialStatus": {
+      "PendingApproval": "Pending approval",
+      "Approved": "Approved",
+      "Executed": "Executed",
+      "Rejected": "Rejected"
+    }
   },
   "releases": {
     "title": "Canary & releases",
+    "subtitle": "Saved canary policies for this environment.",
+    "formTitle": "New canary policy",
+    "formHint": "Route and canary cluster IDs must exist in this environment.",
+    "policiesTitle": "Registered policies",
+    "routeIdHint": "e.g. app or a route id from the Routes page",
+    "canaryClusterHint": "Cluster that receives the canary percentage",
+    "empty": "No canary policies yet.",
+    "refresh": "Refresh",
     "routeId": "Route ID",
     "canaryCluster": "Canary cluster",
     "weight": "Canary %",
     "save": "Save policy",
     "rollback": "Rollback (0%)",
     "saved": "Release policy saved",
-    "rolledBack": "Canary weight set to zero"
+    "rolledBack": "Canary weight set to zero",
+    "stepsTitle": "Gradual canary ramp (recommended)",
+    "stepsHint": "After each step, watch Analytics for a few minutes; roll back if 5xx or SLA degrades.",
+    "step5": "Cautious start — 5% to canary cluster",
+    "step25": "Early checks OK — 25%",
+    "step50": "Half traffic — 50%",
+    "step100": "Full canary — 100% (then publish as usual)",
+    "fieldHints": {
+      "routeId": "Must match an existing route ID on the Routes page.",
+      "canaryCluster": "Cluster that receives the canary share — often the new service version.",
+      "weight": "Percent of route traffic sent to the canary cluster; remainder stays on the stable cluster until publish."
+    }
+  },
+  "viewerChecklist": {
+    "title": "Daily checklist (monitoring)",
+    "subtitle": "For NOC/Viewer — about 5–10 minutes per day.",
+    "itemHome": "Home: refresh KPIs",
+    "itemNodes": "Nodes: online and destination health",
+    "itemAnalytics": "Analytics: SLA and 24h charts",
+    "itemActivities": "Activities: Admin changes",
+    "itemErrors": "Errors: public id for tickets"
   },
   "role": {
     "admin": "Admin",
-    "viewer": "Viewer"
+    "viewer": "Viewer",
+    "tenantOperator": "Tenant operator"
+  },
+  "Health": "System health",
+  "Errors": "Error log",
+  "Activities": "Activity log",
+  "health": {
+    "title": "System health"
+  },
+  "errors": {
+    "title": "System error log",
+    "subtitle": "Internal server errors (5xx) with a public id for support tickets.",
+    "total": "{count} records",
+    "copied": "Public link copied",
+    "search": "Search",
+    "refresh": "Refresh",
+    "time": "Time",
+    "message": "Message",
+    "path": "Path",
+    "publicLink": "Link",
+    "copyLink": "Copy link",
+    "view": "View",
+    "publicTitle": "Error details",
+    "publicBreadcrumb": "ID {id}",
+    "notFound": "Error record not found.",
+    "empty": "No error records yet. Common API failures (401/403/409) are not listed — only unexpected server errors (5xx) are stored.",
+    "fieldHints": {
+      "search": "Search message, path, or public id — free text; case usually ignored."
+    }
+  },
+  "activities": {
+    "title": "User activity log",
+    "subtitle": "Configuration and publish changes with user and timestamp.",
+    "empty": "No activity records found.",
+    "search": "Search",
+    "refresh": "Refresh",
+    "time": "Time",
+    "actor": "User",
+    "action": "Action",
+    "outcome": "Outcome",
+    "changes": "Details",
+    "before": "Before",
+    "after": "After",
+    "adminHint": "Filters show Admin write requests (publish, clusters, maintenance, …).",
+    "filterAll": "All",
+    "filterPublish": "Publish",
+    "filterClusters": "Clusters",
+    "filterRoutes": "Routes",
+    "filterMaintenance": "Maintenance",
+    "filterGateway": "Gateway",
+    "fieldHints": {
+      "search": "Filter by user, action, or change details — find publish or cluster edits."
+    }
   }
 }
