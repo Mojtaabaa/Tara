@@ -4,8 +4,10 @@ import { downloadCsv } from '@/utils/downloadCsv'
 import { parseApiError } from '@/utils/parseApiError'
 import { TARA_LIMITS } from '@/composables/useTaraFieldRules'
 import { dataTableItem } from '@/utils/dataTableItem'
+import { watchDebounced } from '@vueuse/core'
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const auth = useAuthStore()
 const { mobile: tableMobile } = useTaraResponsiveTable()
 const q = ref('')
@@ -85,15 +87,38 @@ function exportCsv() {
 }
 
 watch(page, load)
+watchDebounced(q, () => {
+  page.value = 1
+  load()
+}, { debounce: 450 })
 onMounted(load)
 </script>
 
 <template>
+  <TaraEnvironmentBar />
   <TaraConsoleHelp
     guide-anchor="#scenario-viewer-daily"
     text-key="consoleHelp.activities"
   />
   <TaraPageCard :title="t('activities.title')" :subtitle="t('activities.subtitle')">
+    <template #actions>
+      <VBtn
+        :loading="loading"
+        variant="tonal"
+        prepend-icon="ri-refresh-line"
+        @click="load"
+      >
+        {{ t('activities.refresh') }}
+      </VBtn>
+      <VBtn
+        variant="tonal"
+        :disabled="!items.length"
+        prepend-icon="ri-download-2-line"
+        @click="exportCsv"
+      >
+        {{ t('export.csv') }}
+      </VBtn>
+    </template>
       <VAlert
         v-if="loadError"
         type="error"
@@ -140,16 +165,6 @@ onMounted(load)
             />
           </template>
         </VTextField>
-        <VBtn :loading="loading" @click="load">
-          {{ t('activities.refresh') }}
-        </VBtn>
-        <VBtn
-          variant="tonal"
-          :disabled="!items.length"
-          @click="exportCsv"
-        >
-          {{ t('export.csv') }}
-        </VBtn>
       </div>
       <VDataTable
         :headers="headers"
@@ -159,7 +174,7 @@ onMounted(load)
         item-value="id"
       >
         <template #item.atUtc="{ item }">
-          {{ new Date(item.atUtc).toLocaleString('fa-IR') }}
+          {{ formatDateTime(item.atUtc) }}
         </template>
         <template #item.details="{ item: row }">
           <VBtn
@@ -171,9 +186,11 @@ onMounted(load)
           </VBtn>
         </template>
         <template #no-data>
-          <p class="text-medium-emphasis pa-4 mb-0">
-            {{ t('activities.empty') }}
-          </p>
+          <TaraEmptyState
+            icon="ri-history-line"
+            :title="t('activities.empty')"
+            :description="t('activities.emptyHint')"
+          />
         </template>
         <template #bottom>
           <div class="d-flex justify-center pa-3">

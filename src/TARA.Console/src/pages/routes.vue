@@ -273,12 +273,27 @@ watchEnvironment(loadRoutes)
           </template>
         </template>
       </VDataTable>
-      <p
+      <TaraEmptyState
         v-else
-        class="text-medium-emphasis"
+        icon="ri-route-line"
+        :title="t('routes.none')"
+        :description="t('routes.emptyHint')"
       >
-        {{ t('routes.none') }}
-      </p>
+        <template
+          v-if="auth.isAdmin"
+          #action
+        >
+          <TaraBtnTonal @click="openCreate">
+            {{ t('routes.add') }}
+          </TaraBtnTonal>
+          <VBtn
+            variant="text"
+            :to="{ name: 'clusters' }"
+          >
+            {{ t('routes.goClusters') }}
+          </VBtn>
+        </template>
+      </TaraEmptyState>
     </VCardText>
   </VCard>
 

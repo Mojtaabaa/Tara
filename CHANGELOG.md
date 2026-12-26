@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.3.9.1] — 2026-12-26
+
+### Added
+
+- Console UX pass: empty states, locale dates, mobile table scroll, releases/intelligence polish, settings access guard.
+
 ## [0.3.9] — 2026-12-26
 
 ### Added

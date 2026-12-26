@@ -5,7 +5,7 @@ const defaultLinks = [
   { name: 'clusters', icon: 'ri-server-line', label: 'clusters.title' },
   { name: 'routes', icon: 'ri-route-line', label: 'routes.title' },
   { name: 'nodes', icon: 'ri-radar-line', label: 'nodes.title' },
-  { name: 'configuration', icon: 'ri-git-commit-line', label: 'Configuration' },
+  { name: 'configuration', icon: 'ri-git-commit-line', label: 'config.title' },
   { name: 'gateway', icon: 'ri-shield-keyhole-line', label: 'gateway.title' },
 ]
 

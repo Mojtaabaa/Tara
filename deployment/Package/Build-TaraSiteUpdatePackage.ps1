@@ -80,7 +80,7 @@ Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-technic
 Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-architecture.html') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'src\TARA.Console\public\guide\tara-user-guide.html') -Destination $docsDest
 Copy-Item -Path (Join-Path $RepoRoot 'docs\Development\sandbox-configuration.md') -Destination $docsDest
-foreach ($noteName in @('Site-Update-v0.3.4.md', 'Site-Update-v0.3.6.md', 'Site-Update-v0.3.7.md', 'Site-Update-v0.3.8.md', 'Site-Update-v0.3.9.md')) {
+foreach ($noteName in @('Site-Update-v0.3.4.md', 'Site-Update-v0.3.6.md', 'Site-Update-v0.3.7.md', 'Site-Update-v0.3.8.md', 'Site-Update-v0.3.9.md', 'Site-Update-v0.3.9.1.md')) {
     $releaseNotes = Join-Path $RepoRoot "docs\Development\$noteName"
     if (Test-Path -LiteralPath $releaseNotes) {
         Copy-Item -Path $releaseNotes -Destination (Join-Path $docsDest $noteName)

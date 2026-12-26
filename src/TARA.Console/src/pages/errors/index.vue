@@ -2,6 +2,7 @@
 import { downloadCsv } from '@/utils/downloadCsv'
 import { parseApiError } from '@/utils/parseApiError'
 import { TARA_LIMITS } from '@/composables/useTaraFieldRules'
+import { watchDebounced } from '@vueuse/core'
 
 definePage({
   meta: {
@@ -10,6 +11,7 @@ definePage({
 })
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const q = ref('')
 const page = ref(1)
 const items = ref<Array<{
@@ -82,22 +84,25 @@ function exportCsv() {
 }
 
 watch(page, load)
+watchDebounced(q, () => {
+  page.value = 1
+  load()
+}, { debounce: 450 })
 onMounted(load)
 </script>
 
 <template>
+  <TaraEnvironmentBar />
   <TaraConsoleHelp
     guide-anchor="#scenario-viewer-triage"
     text-key="consoleHelp.errors"
   />
-  <VCard>
-    <VCardTitle class="d-flex flex-wrap align-center justify-space-between gap-2">
-      <div>
-        <div>{{ t('errors.title') }}</div>
-        <p class="text-body-2 text-medium-emphasis font-weight-regular mb-0 mt-1">
-          {{ t('errors.subtitle') }}
-        </p>
-      </div>
+  <TaraPageCard
+    :title="t('errors.title')"
+    :subtitle="t('errors.subtitle')"
+    :loading="loading"
+  >
+    <template #actions>
       <VChip
         v-if="total > 0"
         size="small"
@@ -105,8 +110,23 @@ onMounted(load)
       >
         {{ t('errors.total', { count: total }) }}
       </VChip>
-    </VCardTitle>
-    <VCardText>
+      <VBtn
+        :loading="loading"
+        variant="tonal"
+        prepend-icon="ri-refresh-line"
+        @click="load"
+      >
+        {{ t('errors.refresh') }}
+      </VBtn>
+      <VBtn
+        variant="tonal"
+        :disabled="!items.length"
+        prepend-icon="ri-download-2-line"
+        @click="exportCsv"
+      >
+        {{ t('export.csv') }}
+      </VBtn>
+    </template>
       <VAlert
         v-if="loadError"
         type="error"
@@ -136,22 +156,12 @@ onMounted(load)
             />
           </template>
         </VTextField>
-        <VBtn
-          :loading="loading"
-          @click="load"
-        >
-          {{ t('errors.refresh') }}
-        </VBtn>
-        <VBtn
-          variant="tonal"
-          :disabled="!items.length"
-          @click="exportCsv"
-        >
-          {{ t('export.csv') }}
-        </VBtn>
       </div>
-      <VTable
+      <div
         v-if="items.length || loading"
+        class="tara-table-responsive"
+      >
+      <VTable
         density="comfortable"
         class="errors-table"
       >
@@ -180,7 +190,7 @@ onMounted(load)
             :key="row.id"
           >
             <td class="text-no-wrap">
-              {{ new Date(row.atUtc).toLocaleString('fa-IR') }}
+              {{ formatDateTime(row.atUtc) }}
             </td>
             <td>
               <span class="errors-message">{{ row.message }}</span>
@@ -209,13 +219,13 @@ onMounted(load)
           </tr>
         </tbody>
       </VTable>
-      <VAlert
+      </div>
+      <TaraEmptyState
         v-else-if="!loading"
-        type="info"
-        variant="tonal"
-      >
-        {{ t('errors.empty') }}
-      </VAlert>
+        icon="ri-error-warning-line"
+        :title="t('errors.empty')"
+        :description="t('errors.emptyHint')"
+      />
       <div
         v-if="total > 25"
         class="d-flex justify-center pa-3"
@@ -225,8 +235,7 @@ onMounted(load)
           :length="Math.max(1, Math.ceil(total / 25))"
         />
       </div>
-    </VCardText>
-  </VCard>
+  </TaraPageCard>
 
   <VSnackbar
     v-model="copySnackbar"

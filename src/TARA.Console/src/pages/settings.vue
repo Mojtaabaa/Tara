@@ -23,6 +23,7 @@ const settingsFormRef = ref<VForm | null>(null)
 const slaPercentRules = decimalBetween(TARA_LIMITS.slaPercentMin, TARA_LIMITS.slaPercentMax)
 const slaLatencyRules = integerBetween(1, 600_000)
 const auth = useAuthStore()
+const router = useRouter()
 const siteSettings = useConsoleSiteSettings()
 const { envStore, environmentId } = useTaraEnvironmentScope()
 
@@ -157,7 +158,13 @@ async function testWebhook() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  if (!auth.isAdmin) {
+    void router.replace({ name: 'root' })
+    return
+  }
+  void load()
+})
 </script>
 
 <template>

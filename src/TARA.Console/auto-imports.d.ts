@@ -322,6 +322,7 @@ declare global {
   const useTaraDashboard: typeof import('./src/composables/useTaraDashboard')['useTaraDashboard']
   const useTaraEnvironmentScope: typeof import('./src/composables/useTaraEnvironmentScope')['useTaraEnvironmentScope']
   const useTaraFieldRules: typeof import('./src/composables/useTaraFieldRules')['useTaraFieldRules']
+  const useTaraLocaleFormat: typeof import('./src/composables/useTaraLocaleFormat')['useTaraLocaleFormat']
   const useTaraNavItems: typeof import('./src/composables/useTaraNavItems')['useTaraNavItems']
   const useTaraPublish: typeof import('./src/composables/useTaraPublish')['useTaraPublish']
   const useTaraPublishContext: typeof import('./src/composables/taraPublishContext')['useTaraPublishContext']
@@ -702,6 +703,7 @@ declare module 'vue' {
     readonly useTaraDashboard: UnwrapRef<typeof import('./src/composables/useTaraDashboard')['useTaraDashboard']>
     readonly useTaraEnvironmentScope: UnwrapRef<typeof import('./src/composables/useTaraEnvironmentScope')['useTaraEnvironmentScope']>
     readonly useTaraFieldRules: UnwrapRef<typeof import('./src/composables/useTaraFieldRules')['useTaraFieldRules']>
+    readonly useTaraLocaleFormat: UnwrapRef<typeof import('./src/composables/useTaraLocaleFormat')['useTaraLocaleFormat']>
     readonly useTaraNavItems: UnwrapRef<typeof import('./src/composables/useTaraNavItems')['useTaraNavItems']>
     readonly useTaraPublish: UnwrapRef<typeof import('./src/composables/useTaraPublish')['useTaraPublish']>
     readonly useTaraPublishContext: UnwrapRef<typeof import('./src/composables/taraPublishContext')['useTaraPublishContext']>

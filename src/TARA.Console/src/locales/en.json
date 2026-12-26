@@ -52,6 +52,7 @@
     "linkAnalytics": "Analytics & SLA",
     "linkActivities": "Activity log",
     "linkErrors": "Error log",
+    "linkHealth": "Console & API health",
     "linkClustersView": "View clusters",
     "linkConfigurationView": "Active configuration version",
     "openPage": "Open",
@@ -430,7 +431,9 @@
   },
   "routes": {
     "title": "YARP routes",
-    "none": "No routes in the database — proxy uses the development sandbox template.",
+    "none": "No routes defined yet",
+    "emptyHint": "Routes connect domain traffic to clusters. Create clusters and destinations first, then add routes and run Validate/Publish.",
+    "goClusters": "Clusters",
     "add": "New route",
     "edit": "Edit route",
     "routeId": "Route ID",
@@ -456,6 +459,7 @@
     }
   },
   "config": {
+    "title": "Configuration",
     "activeVersion": "Active version",
     "sha256": "Checksum",
     "none": "Not published yet",
@@ -594,6 +598,7 @@
     "templateReleaseReason": "Prepare version rollout — Admin changes only",
     "windowsTitle": "Scheduled windows",
     "windowsEmpty": "No windows scheduled.",
+    "windowsEmptyHint": "Schedule a maintenance window before infrastructure work so intentional publish is blocked.",
     "bannerActive": "Maintenance active — publish and rollback are usually blocked",
     "until": "until",
     "colState": "State",
@@ -634,7 +639,10 @@
     "overrideSave": "Save override",
     "overrideDelete": "Delete",
     "overrideSaved": "Override saved.",
-    "noSuggestions": "No suggestions (check proxy metrics).",
+    "noSuggestions": "No suggestions available",
+    "noSuggestionsHint": "Usually needs live proxy metrics — verify Tara:Analytics:ProxyBaseUri on the Management API.",
+    "overridesEmpty": "No manual overrides",
+    "overridesEmptyHint": "Fill the form above to set a temporary destination weight, then publish.",
     "remedialType": "Action type",
     "remedialTarget": "Target",
     "remedialTargetHint": "DRAIN: clusterId/destinationId — ROLLBACK: route ID",
@@ -643,7 +651,8 @@
     "remedialExecute": "Execute",
     "remedialProposed": "Action proposed.",
     "remedialExecuted": "Action executed.",
-    "noRemedial": "No remedial actions.",
+    "noRemedial": "No remedial actions",
+    "noRemedialHint": "Admins can propose drain, canary rollback, or kill switch — approve then execute.",
     "killSwitch": "Kill switch",
     "remedialActions": {
       "DRAIN_DESTINATION": "Drain destination",
@@ -680,6 +689,8 @@
     "routeIdHint": "e.g. app or a route id from the Routes page",
     "canaryClusterHint": "Cluster that receives the canary percentage",
     "empty": "No canary policies yet.",
+    "emptyHint": "To split traffic between stable and canary versions, create routes and clusters, publish, then set the percentage here.",
+    "goRoutes": "Routes",
     "refresh": "Refresh",
     "routeId": "Route ID",
     "canaryCluster": "Canary cluster",
@@ -718,7 +729,21 @@
   "Errors": "Error log",
   "Activities": "Activity log",
   "health": {
-    "title": "System health"
+    "menu": "Health check",
+    "title": "System health",
+    "subtitle": "live: process alive · ready: dependencies including database",
+    "refresh": "Check again",
+    "checkedAt": "Last checked",
+    "backLogin": "Back to sign-in",
+    "relatedTitle": "Related",
+    "goErrors": "Error log",
+    "goNodes": "Nodes & destinations",
+    "goDashboard": "Dashboard",
+    "status": {
+      "healthy": "Healthy",
+      "unhealthy": "Unhealthy",
+      "unknown": "Unknown"
+    }
   },
   "errors": {
     "title": "System error log",
@@ -737,6 +762,7 @@
     "publicBreadcrumb": "ID {id}",
     "notFound": "Error record not found.",
     "empty": "No error records yet. Common API failures (401/403/409) are not listed — only unexpected server errors (5xx) are stored.",
+    "emptyHint": "When a 5xx occurs, a public id appears here — use Copy link for support tickets.",
     "fieldHints": {
       "search": "Search message, path, or public id — free text; case usually ignored."
     }
@@ -745,6 +771,7 @@
     "title": "User activity log",
     "subtitle": "Configuration and publish changes with user and timestamp.",
     "empty": "No activity records found.",
+    "emptyHint": "Use search or the filters above to narrow Admin changes such as publish or cluster edits.",
     "search": "Search",
     "refresh": "Refresh",
     "time": "Time",

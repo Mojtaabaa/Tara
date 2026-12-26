@@ -59,6 +59,7 @@
     "linkAnalytics": "تحلیل و SLA",
     "linkActivities": "گزارش فعالیت‌ها",
     "linkErrors": "گزارش خطاها",
+    "linkHealth": "سلامت کنسول و API",
     "linkClustersView": "مشاهدهٔ کلاسترها",
     "linkConfigurationView": "نسخهٔ پیکربندی فعال",
     "openPage": "باز کردن",
@@ -254,7 +255,9 @@
   },
   "routes": {
     "title": "مسیرهای YARP",
-    "none": "مسیر در پایگاه ثبت نشده — پراکسی از قالب sandbox توسعه استفاده می‌کند.",
+    "none": "هنوز مسیری ثبت نشده",
+    "emptyHint": "مسیرها ترافیک دامنه را به کلاستر وصل می‌کنند. ابتدا کلاستر و مقصد بسازید، سپس مسیر اضافه کنید و Validate/Publish کنید.",
+    "goClusters": "کلاسترها",
     "add": "مسیر جدید",
     "edit": "ویرایش مسیر",
     "routeId": "شناسهٔ مسیر",
@@ -493,6 +496,7 @@
     "csv": "خروجی CSV"
   },
   "config": {
+    "title": "پیکربندی",
     "activeVersion": "نسخهٔ فعال",
     "sha256": "Checksum",
     "none": "هنوز منتشر نشده",
@@ -631,6 +635,7 @@
     "templateReleaseReason": "آماده‌سازی انتشار نسخه — فقط Admin تغییر می‌دهد",
     "windowsTitle": "پنجره‌های ثبت‌شده",
     "windowsEmpty": "پنجره‌ای ثبت نشده.",
+    "windowsEmptyHint": "برای کار روی سرویس‌های زیرساخت، پنجرهٔ نگهداری تعریف کنید تا Publish عمدی مسدود شود.",
     "bannerActive": "نگهداری فعال — انتشار و بازگشت نسخه معمولاً مسدود است",
     "until": "تا",
     "colState": "وضعیت",
@@ -671,7 +676,10 @@
     "overrideSave": "ثبت override",
     "overrideDelete": "حذف",
     "overrideSaved": "Override ذخیره شد.",
-    "noSuggestions": "پیشنهادی در دسترس نیست (متریک پراکسی را بررسی کنید).",
+    "noSuggestions": "پیشنهادی در دسترس نیست",
+    "noSuggestionsHint": "معمولاً به متریک پراکسی و چند دقیقه ترافیک زنده نیاز است؛ تنظیمات Tara:Analytics:ProxyBaseUri را بررسی کنید.",
+    "overridesEmpty": "override دستی ثبت نشده",
+    "overridesEmptyHint": "برای وزن موقت یک مقصد، فرم بالا را پر کنید و «ثبت override» بزنید؛ سپس Publish کنید.",
     "remedialType": "نوع اقدام",
     "remedialTarget": "هدف",
     "remedialTargetHint": "DRAIN: clusterId/destinationId — ROLLBACK: شناسهٔ route",
@@ -680,7 +688,8 @@
     "remedialExecute": "اجرا",
     "remedialProposed": "اقدام ثبت شد.",
     "remedialExecuted": "اقدام اجرا شد.",
-    "noRemedial": "اقدام اصلاحی ثبت نشده.",
+    "noRemedial": "اقدام اصلاحی ثبت نشده",
+    "noRemedialHint": "Admin می‌تواند Drain، Rollback کاناری یا Kill Switch را پیشنهاد دهد؛ پس از تأیید اجرا می‌شود.",
     "killSwitch": "قطع اضطراری",
     "remedialActions": {
       "DRAIN_DESTINATION": "تخلیهٔ مقصد",
@@ -717,6 +726,8 @@
     "routeIdHint": "مثلاً app یا شناسهٔ مسیر در صفحهٔ مسیرها",
     "canaryClusterHint": "کلاستر مقصد برای درصد کاناری",
     "empty": "سیاست کاناری ثبت نشده.",
+    "emptyHint": "برای تقسیم تدریجی ترافیک بین نسخهٔ پایدار و کاناری، ابتدا مسیر و کلاستر را بسازید و Publish کنید؛ سپس درصد را اینجا تنظیم کنید.",
+    "goRoutes": "مسیرها",
     "refresh": "بازخوانی",
     "routeId": "شناسه مسیر",
     "canaryCluster": "کلاستر کاناری",
@@ -761,6 +772,10 @@
     "refresh": "بررسی مجدد",
     "checkedAt": "آخرین بررسی",
     "backLogin": "بازگشت به ورود",
+    "relatedTitle": "مرتبط",
+    "goErrors": "لاگ خطاها",
+    "goNodes": "نودها و مقصدها",
+    "goDashboard": "داشبورد",
     "status": {
       "healthy": "سالم",
       "unhealthy": "ناسالم",
@@ -784,6 +799,7 @@
     "publicBreadcrumb": "شناسه {id}",
     "notFound": "رکورد خطا یافت نشد.",
     "empty": "رکورد خطایی ثبت نشده. خطاهای رایج API (۴۰۱/۴۰۳/۴۰۹) اینجا نیستند؛ فقط استثناءهای سرور (۵۰۰) ذخیره می‌شوند.",
+    "emptyHint": "اگر خطای ۵۰۰ رخ دهد شناسهٔ عمومی اینجا ظاهر می‌شود — برای تیکت از «کپی لینک» استفاده کنید.",
     "fieldHints": {
       "search": "جستجو در پیام، مسیر یا شناسهٔ عمومی — متن آزاد؛ حروف کوچک/بزرگ معمولاً تفاوتی ندارد."
     }
@@ -792,6 +808,7 @@
     "title": "لاگ فعالیت کاربران",
     "subtitle": "تغییرات پیکربندی و انتشار با نام کاربر و زمان.",
     "empty": "رکورد فعالیتی یافت نشد.",
+    "emptyHint": "با جستجو یا فیلترهای بالا می‌توانید Publish و تغییرات Admin را محدود کنید.",
     "search": "جستجو",
     "refresh": "بازخوانی",
     "time": "زمان",

@@ -16,3 +16,30 @@
     font-size: 0.85rem;
   }
 }
+
+/* Horizontal scroll for wide VTable on phones (VDataTable uses :mobile separately). */
+.tara-table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+@media (max-width: 599.98px) {
+  .tara-table-responsive .v-table {
+    min-width: 34rem;
+  }
+
+  .tara-table-responsive .v-table th,
+  .tara-table-responsive .v-table td {
+    white-space: nowrap;
+  }
+
+  .tara-gateway-tables .v-card-text {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tara-gateway-tables .v-table {
+    min-width: 32rem;
+  }
+}

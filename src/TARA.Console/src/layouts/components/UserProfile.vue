@@ -91,6 +91,7 @@ onMounted(loadAvatar)
             </VListItem>
 
             <VListItem
+              v-if="auth.isAdmin"
               class="px-4"
               :to="{ name: 'settings' }"
             >

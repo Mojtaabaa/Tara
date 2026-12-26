@@ -8,6 +8,7 @@ import { useTaraFieldRules } from '@/composables/useTaraFieldRules'
 import type { VForm } from 'vuetify/components/VForm'
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const { required, maxLength, thumbprintOptional, validateForm, TARA_LIMITS } = useTaraFieldRules()
 const registerFormRef = ref<VForm | null>(null)
 const certFormRef = ref<VForm | null>(null)
@@ -350,7 +351,7 @@ watchEnvironment(load)
         </VChip>
       </template>
       <template #item.lastSeenUtc="{ item: row }">
-        <span v-if="dataTableItem(row).lastSeenUtc">{{ new Date(dataTableItem(row).lastSeenUtc!).toLocaleString() }}</span>
+        <span v-if="dataTableItem(row).lastSeenUtc">{{ formatDateTime(dataTableItem(row).lastSeenUtc!) }}</span>
         <span v-else class="text-medium-emphasis">—</span>
       </template>
       <template #item.clientCertificateThumbprint="{ item: row }">

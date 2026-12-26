@@ -67,6 +67,7 @@ declare module 'vue' {
     TaraConsoleHelp: typeof import('./src/components/TaraConsoleHelp.vue')['default']
     TaraDialog: typeof import('./src/components/tara/TaraDialog.vue')['default']
     TaraDialogActions: typeof import('./src/components/tara/TaraDialogActions.vue')['default']
+    TaraEmptyState: typeof import('./src/components/tara/TaraEmptyState.vue')['default']
     TaraEnvironmentBar: typeof import('./src/components/TaraEnvironmentBar.vue')['default']
     TaraFieldHelp: typeof import('./src/components/tara/TaraFieldHelp.vue')['default']
     TaraFieldLabel: typeof import('./src/components/tara/TaraFieldLabel.vue')['default']

@@ -9,7 +9,10 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <VCard :loading="loading">
+  <VCard
+    :loading="loading"
+    class="mb-4"
+  >
     <VCardTitle
       v-if="title || subtitle || $slots.title || $slots.actions"
       class="d-flex flex-wrap align-center justify-space-between gap-3"

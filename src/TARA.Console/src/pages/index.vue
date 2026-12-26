@@ -55,6 +55,7 @@ const quickLinks = computed(() => {
       { title: t('dashboard.linkAnalytics'), to: { name: 'analytics' }, icon: 'ri-bar-chart-line', guide: '#scenario-step-reports' },
       { title: t('dashboard.linkActivities'), to: { name: 'activities' }, icon: 'ri-history-line', guide: '#scenario-viewer-daily' },
       { title: t('dashboard.linkErrors'), to: { name: 'errors' }, icon: 'ri-error-warning-line', guide: '#scenario-viewer-triage' },
+      { title: t('dashboard.linkHealth'), to: { name: 'health' }, icon: 'ri-heart-pulse-line', guide: '#scenario-viewer-triage' },
     ]
   }
   if (auth.isAdmin) {
@@ -65,6 +66,7 @@ const quickLinks = computed(() => {
       { title: t('dashboard.linkNodes'), to: { name: 'nodes' }, icon: 'ri-radar-line', guide: '#scenario-step-nodes' },
       { title: t('dashboard.linkAnalytics'), to: { name: 'analytics' }, icon: 'ri-bar-chart-line', guide: '#scenario-step-reports' },
       { title: t('dashboard.linkActivities'), to: { name: 'activities' }, icon: 'ri-history-line', guide: '#scenario-step-reports' },
+      { title: t('dashboard.linkHealth'), to: { name: 'health' }, icon: 'ri-heart-pulse-line', guide: '#scenario-viewer-triage' },
     ]
   }
   return [
@@ -72,6 +74,7 @@ const quickLinks = computed(() => {
     { title: t('dashboard.linkAnalytics'), to: { name: 'analytics' }, icon: 'ri-bar-chart-line', guide: '#scenario-step-reports' },
     { title: t('dashboard.linkActivities'), to: { name: 'activities' }, icon: 'ri-history-line', guide: '#scenario-viewer-daily' },
     { title: t('dashboard.linkErrors'), to: { name: 'errors' }, icon: 'ri-error-warning-line', guide: '#scenario-viewer-triage' },
+    { title: t('dashboard.linkHealth'), to: { name: 'health' }, icon: 'ri-heart-pulse-line', guide: '#scenario-viewer-triage' },
     { title: t('dashboard.linkClustersView'), to: { name: 'clusters' }, icon: 'ri-server-line', guide: '#scenario-viewer-menu' },
     { title: t('dashboard.linkConfigurationView'), to: { name: 'configuration' }, icon: 'ri-git-commit-line', guide: '#scenario-viewer-menu' },
   ]

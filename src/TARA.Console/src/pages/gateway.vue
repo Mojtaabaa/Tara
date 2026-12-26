@@ -175,7 +175,7 @@ watchEnvironment(loadAll)
     text-key="consoleHelp.gateway"
   />
   <TaraGatewayAdminHint v-if="auth.isAdmin && auth.canManageGateway" />
-  <VCard>
+  <VCard class="tara-gateway-tables">
     <VCardTitle class="d-flex align-center justify-space-between flex-wrap gap-3">
       <div>
         <div>{{ t('gateway.title') }}</div>

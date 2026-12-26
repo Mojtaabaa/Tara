@@ -7,7 +7,7 @@ const routeTitleKeys: Record<string, string> = {
   root: 'breadcrumb.home',
   clusters: 'clusters.title',
   routes: 'routes.title',
-  configuration: 'Configuration',
+  configuration: 'config.title',
   nodes: 'nodes.title',
   gateway: 'gateway.title',
   releases: 'releases.title',

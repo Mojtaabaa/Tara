@@ -5,6 +5,7 @@ import { parseApiError } from '@/utils/parseApiError'
 import { useTaraFieldRules } from '@/composables/useTaraFieldRules'
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const { required, maxLength, TARA_LIMITS } = useTaraFieldRules()
 const reasonRules = [required, maxLength(TARA_LIMITS.maintenanceReason)]
 const auth = useAuthStore()
@@ -154,7 +155,7 @@ watchEnvironment(refresh)
       {{ t('maintenance.bannerActive') }}
       <template v-if="status.activeWindow">
         — {{ status.activeWindow.reason }}
-        ({{ t('maintenance.until') }} {{ new Date(status.activeWindow.endsUtc).toLocaleString() }})
+        ({{ t('maintenance.until') }} {{ formatDateTime(status.activeWindow.endsUtc) }})
       </template>
     </VAlert>
 
@@ -235,8 +236,11 @@ watchEnvironment(refresh)
     <VCard :loading="loading">
       <VCardTitle>{{ t('maintenance.windowsTitle') }}</VCardTitle>
       <VCardText>
-        <VTable
+        <div
           v-if="windows.length"
+          class="tara-table-responsive"
+        >
+        <VTable
           density="compact"
         >
           <thead>
@@ -263,8 +267,8 @@ watchEnvironment(refresh)
                 </VChip>
               </td>
               <td>{{ w.reason }}</td>
-              <td>{{ new Date(w.startsUtc).toLocaleString() }}</td>
-              <td>{{ new Date(w.endsUtc).toLocaleString() }}</td>
+              <td>{{ formatDateTime(w.startsUtc) }}</td>
+              <td>{{ formatDateTime(w.endsUtc) }}</td>
               <td>{{ w.createdBy }}</td>
               <td v-if="auth.isAdmin">
                 <VBtn
@@ -280,12 +284,13 @@ watchEnvironment(refresh)
             </tr>
           </tbody>
         </VTable>
-        <p
+        </div>
+        <TaraEmptyState
           v-else
-          class="text-medium-emphasis mb-0"
-        >
-          {{ t('maintenance.windowsEmpty') }}
-        </p>
+          icon="ri-calendar-schedule-line"
+          :title="t('maintenance.windowsEmpty')"
+          :description="t('maintenance.windowsEmptyHint')"
+        />
       </VCardText>
     </VCard>
   </div>

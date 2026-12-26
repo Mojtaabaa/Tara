@@ -234,13 +234,16 @@ watchEnvironment(load)
     >
       {{ error }}
     </VAlert>
-    <VBtn
-      class="mb-4"
-      :loading="loading"
-      @click="load"
-    >
-      {{ t('intelligence.refresh') }}
-    </VBtn>
+    <div class="d-flex flex-wrap justify-end mb-4">
+      <VBtn
+        variant="tonal"
+        prepend-icon="ri-refresh-line"
+        :loading="loading"
+        @click="load"
+      >
+        {{ t('intelligence.refresh') }}
+      </VBtn>
+    </div>
 
     <VCard
       v-if="settings"
@@ -479,8 +482,11 @@ watchEnvironment(load)
           </VBtn>
         </VCol>
       </VRow>
-      <VTable
+      <div
         v-if="overrides.length"
+        class="tara-table-responsive"
+      >
+      <VTable
         density="compact"
       >
         <thead>
@@ -512,6 +518,13 @@ watchEnvironment(load)
           </tr>
         </tbody>
       </VTable>
+      </div>
+      <TaraEmptyState
+        v-else
+        icon="ri-scales-3-line"
+        :title="t('intelligence.overridesEmpty')"
+        :description="t('intelligence.overridesEmptyHint')"
+      />
     </VCard>
 
     <h3 class="text-h6">
@@ -526,12 +539,12 @@ watchEnvironment(load)
         <VListItemSubtitle>{{ s.rationale }} ({{ s.confidencePercent }}%)</VListItemSubtitle>
       </VListItem>
     </VList>
-    <p
+    <TaraEmptyState
       v-else
-      class="text-medium-emphasis"
-    >
-      {{ t('intelligence.noSuggestions') }}
-    </p>
+      icon="ri-lightbulb-line"
+      :title="t('intelligence.noSuggestions')"
+      :description="t('intelligence.noSuggestionsHint')"
+    />
 
     <h3 class="text-h6 mt-4">
       {{ t('intelligence.remedial') }}
@@ -588,8 +601,11 @@ watchEnvironment(load)
         </VCol>
       </VRow>
     </VCard>
-    <VTable
+    <div
       v-if="remedial.length"
+      class="tara-table-responsive"
+    >
+    <VTable
       density="compact"
     >
       <thead>
@@ -633,11 +649,12 @@ watchEnvironment(load)
         </tr>
       </tbody>
     </VTable>
-    <p
+    </div>
+    <TaraEmptyState
       v-else
-      class="text-medium-emphasis"
-    >
-      {{ t('intelligence.noRemedial') }}
-    </p>
+      icon="ri-first-aid-kit-line"
+      :title="t('intelligence.noRemedial')"
+      :description="t('intelligence.noRemedialHint')"
+    />
   </div>
 </template>

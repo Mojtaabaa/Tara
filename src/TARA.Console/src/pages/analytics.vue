@@ -4,6 +4,7 @@ import { downloadCsv } from '@/utils/downloadCsv'
 import { parseApiError } from '@/utils/parseApiError'
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 const summary = ref<{
   requestCount: number
@@ -31,7 +32,7 @@ const historyChronological = computed(() =>
 )
 
 const chartCategories = computed(() =>
-  historyChronological.value.map(row => new Date(row.bucketStartUtc).toLocaleString()),
+  historyChronological.value.map(row => formatDateTime(row.bucketStartUtc)),
 )
 
 const requestsChart = computed(() => ({
@@ -141,11 +142,8 @@ watch(historyHours, () => load())
     text-key="consoleHelp.analytics"
   />
   <div>
-    <div class="d-flex flex-wrap gap-3 align-center justify-space-between mb-4">
-      <h1 class="text-h5 mb-0">
-        {{ t('analytics.title') }}
-      </h1>
-      <div class="d-flex flex-wrap gap-2 align-center">
+    <div class="d-flex flex-wrap gap-3 align-center justify-end mb-4">
+      <div class="d-flex flex-wrap gap-2 align-center ms-auto">
         <VSelect
           v-model="historyHours"
           :items="historyHourChoices"
@@ -249,7 +247,11 @@ watch(historyHours, () => load())
         </VCard>
       </VCol>
     </VRow>
-    <VTable v-if="history.length" density="compact" class="mb-6">
+    <div
+      v-if="history.length"
+      class="tara-table-responsive mb-6"
+    >
+    <VTable density="compact">
       <thead>
         <tr>
           <th>{{ t('analytics.bucket') }}</th>
@@ -261,7 +263,7 @@ watch(historyHours, () => load())
       </thead>
       <tbody>
         <tr v-for="(row, i) in history" :key="i">
-          <td>{{ new Date(row.bucketStartUtc).toLocaleString() }}</td>
+          <td>{{ formatDateTime(row.bucketStartUtc) }}</td>
           <td>{{ row.requestCount }}</td>
           <td>{{ row.serverErrorCount }}</td>
           <td>{{ row.availabilityPercent }}</td>
@@ -269,11 +271,16 @@ watch(historyHours, () => load())
         </tr>
       </tbody>
     </VTable>
+    </div>
     <p v-else class="text-medium-emphasis mb-6">
       {{ t('analytics.historyEmpty') }}
     </p>
 
-    <VTable v-if="tenants.length" class="mt-4">
+    <div
+      v-if="tenants.length"
+      class="tara-table-responsive mt-4"
+    >
+    <VTable>
       <thead>
         <tr><th>{{ t('analytics.tenant') }}</th><th>{{ t('analytics.requests') }}</th></tr>
       </thead>
@@ -284,5 +291,6 @@ watch(historyHours, () => load())
         </tr>
       </tbody>
     </VTable>
+    </div>
   </div>
 </template>

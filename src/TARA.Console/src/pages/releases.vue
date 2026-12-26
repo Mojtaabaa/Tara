@@ -203,6 +203,7 @@ watchEnvironment(load)
     <template #actions>
       <TaraBtnTonal
         :loading="loading"
+        prepend-icon="ri-refresh-line"
         @click="load"
       >
         {{ t('releases.refresh') }}
@@ -235,11 +236,23 @@ watchEnvironment(load)
         </template>
       </VListItem>
     </VList>
-    <p
+    <TaraEmptyState
       v-else-if="!loading"
-      class="text-medium-emphasis mb-0"
+      icon="ri-percent-line"
+      :title="t('releases.empty')"
+      :description="t('releases.emptyHint')"
     >
-      {{ t('releases.empty') }}
-    </p>
+      <template
+        v-if="auth.isAdmin"
+        #action
+      >
+        <VBtn
+          variant="tonal"
+          :to="{ name: 'routes' }"
+        >
+          {{ t('releases.goRoutes') }}
+        </VBtn>
+      </template>
+    </TaraEmptyState>
   </TaraPageCard>
 </template>
