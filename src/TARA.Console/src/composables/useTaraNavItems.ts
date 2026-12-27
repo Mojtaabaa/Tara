@@ -61,6 +61,20 @@ function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
       },
     )
   }
+  if (can('links.update')) {
+    items.push({
+      title: 'links.menu.secure',
+      to: { name: 'links-secure' },
+      icon: { icon: 'ri-shield-keyhole-line' },
+    })
+  }
+  if (can('links.qrcode.generate')) {
+    items.push({
+      title: 'links.menu.qr',
+      to: { name: 'links-qr' },
+      icon: { icon: 'ri-qr-code-line' },
+    })
+  }
   if (can('links.analytics.view')) {
     items.push({
       title: 'links.menu.analytics',
@@ -68,12 +82,33 @@ function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
       icon: { icon: 'ri-bar-chart-box-line' },
     })
   }
+  if (can('links.bulk.manage')) {
+    items.push(
+      {
+        title: 'links.menu.import',
+        to: { name: 'links-import' },
+        icon: { icon: 'ri-upload-2-line' },
+      },
+      {
+        title: 'links.menu.jobs',
+        to: { name: 'links-jobs' },
+        icon: { icon: 'ri-history-line' },
+      },
+    )
+  }
   if (can('links.settings.manage')) {
-    items.push({
-      title: 'links.menu.settings',
-      to: { name: 'links-settings' },
-      icon: { icon: 'ri-settings-4-line' },
-    })
+    items.push(
+      {
+        title: 'links.menu.policies',
+        to: { name: 'links-policies' },
+        icon: { icon: 'ri-shield-check-line' },
+      },
+      {
+        title: 'links.menu.settings',
+        to: { name: 'links-settings' },
+        icon: { icon: 'ri-settings-4-line' },
+      },
+    )
   }
   return items
 }

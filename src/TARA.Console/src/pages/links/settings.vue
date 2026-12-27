@@ -16,6 +16,7 @@ interface SettingsDto {
   expiredStatusCode: number
   analyticsRawRetentionDays: number
   rateLimitPerMinute: number
+  analyticsAggregateRetentionMonths: number
   etag?: string | null
 }
 
@@ -31,7 +32,8 @@ const form = reactive({
   slugMaxLength: 16,
   defaultRedirectStatus: 302,
   expiredStatusCode: 410,
-  analyticsRawRetentionDays: 30,
+  analyticsRawRetentionDays: 90,
+  analyticsAggregateRetentionMonths: 24,
   rateLimitPerMinute: 600,
   reservedText: '',
 })
@@ -54,6 +56,7 @@ async function load() {
     form.defaultRedirectStatus = dto.defaultRedirectStatus
     form.expiredStatusCode = dto.expiredStatusCode
     form.analyticsRawRetentionDays = dto.analyticsRawRetentionDays
+    form.analyticsAggregateRetentionMonths = dto.analyticsAggregateRetentionMonths ?? 24
     form.rateLimitPerMinute = dto.rateLimitPerMinute
     form.reservedText = (dto.reservedSlugs ?? []).join(', ')
   }
@@ -82,6 +85,7 @@ async function save() {
         defaultRedirectStatus: Number(form.defaultRedirectStatus),
         expiredStatusCode: Number(form.expiredStatusCode),
         analyticsRawRetentionDays: Number(form.analyticsRawRetentionDays),
+        analyticsAggregateRetentionMonths: Number(form.analyticsAggregateRetentionMonths),
         rateLimitPerMinute: Number(form.rateLimitPerMinute),
       },
     })
@@ -121,6 +125,7 @@ whenReady(load)
           <VSelect v-model="form.expiredStatusCode" :items="[404, 410]" :label="t('links.settings.expiredCode')" />
         </VCol>
         <VCol cols="12" md="4"><VTextField v-model.number="form.analyticsRawRetentionDays" type="number" :label="t('links.settings.retention')" /></VCol>
+        <VCol cols="12" md="4"><VTextField v-model.number="form.analyticsAggregateRetentionMonths" type="number" :label="t('links.l2.settingsExtra.aggregateRetention')" /></VCol>
         <VCol cols="12" md="4"><VTextField v-model.number="form.rateLimitPerMinute" type="number" :label="t('links.settings.rateLimit')" /></VCol>
         <VCol cols="12" md="8"><VTextField v-model="form.reservedText" :label="t('links.settings.reserved')" dir="ltr" /></VCol>
       </VRow>

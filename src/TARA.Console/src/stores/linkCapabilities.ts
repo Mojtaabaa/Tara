@@ -7,6 +7,7 @@ export const useLinkCapabilitiesStore = defineStore('tara-link-capabilities', ()
   const auth = useAuthStore()
   const enabled = ref(false)
   const permissions = ref<string[]>([])
+  const features = ref<Record<string, boolean>>({})
   const loaded = ref(false)
   const loading = ref(false)
   let lastToken: string | null = null
@@ -17,6 +18,7 @@ export const useLinkCapabilitiesStore = defineStore('tara-link-capabilities', ()
     if (!token) {
       enabled.value = false
       permissions.value = []
+      features.value = {}
       loaded.value = false
       lastToken = null
       return
@@ -29,15 +31,17 @@ export const useLinkCapabilitiesStore = defineStore('tara-link-capabilities', ()
     inflight = (async () => {
       loading.value = true
       try {
-        const response = await $api<{ enabled: boolean; permissions: string[] }>('/link-capabilities')
+        const response = await $api<{ enabled: boolean; permissions: string[]; features?: Record<string, boolean> }>('/link-capabilities')
         enabled.value = !!response.enabled
         permissions.value = response.permissions ?? []
+        features.value = response.features ?? {}
         loaded.value = true
         lastToken = token
       }
       catch {
         enabled.value = false
         permissions.value = []
+        features.value = {}
         loaded.value = true
         lastToken = token
       }
@@ -58,7 +62,11 @@ export const useLinkCapabilitiesStore = defineStore('tara-link-capabilities', ()
     return enabled.value && permissions.value.includes(permission)
   }
 
+  function feature(name: string) {
+    return enabled.value && features.value[name] === true
+  }
+
   const hasAny = computed(() => enabled.value && permissions.value.length > 0)
 
-  return { enabled, permissions, loaded, loading, hasAny, ensureLoaded, can }
+  return { enabled, permissions, features, loaded, loading, hasAny, ensureLoaded, can, feature }
 })
