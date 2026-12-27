@@ -8,7 +8,8 @@ namespace TARA.Persistence.Links;
 public sealed class LinkAnalyticsService(
     TaraDbContext db,
     LinkTenantStore tenants,
-    LinkSettingsService settings)
+    LinkSettingsService settings,
+    LinkCacheService? cache = null)
 {
     public async Task<int> IngestAsync(LinkAnalyticsIngestRequest request, CancellationToken cancellationToken)
     {
@@ -46,9 +47,18 @@ public sealed class LinkAnalyticsService(
                 Outcome = outcome,
                 RedirectStatus = ev.RedirectStatus,
                 ResolutionMs = Math.Max(0, ev.ResolutionMs),
-                VisitorKey = string.IsNullOrWhiteSpace(ev.VisitorKey) ? null : ev.VisitorKey[..Math.Min(64, ev.VisitorKey.Length)],
-                ReferrerHost = string.IsNullOrWhiteSpace(ev.ReferrerHost) ? null : ev.ReferrerHost[..Math.Min(256, ev.ReferrerHost.Length)],
+                VisitorKey = Clip(ev.VisitorKey, 64),
+                ReferrerHost = Clip(ev.ReferrerHost, 256),
                 IsBot = ev.IsBot,
+                DeviceType = Clip(ev.DeviceType, 32),
+                Browser = Clip(ev.Browser, 64),
+                OperatingSystem = Clip(ev.OperatingSystem, 64),
+                CountryCode = Clip(ev.CountryCode, 8),
+                UtmSource = Clip(ev.UtmSource, 128),
+                UtmMedium = Clip(ev.UtmMedium, 128),
+                UtmCampaign = Clip(ev.UtmCampaign, 128),
+                UtmTerm = Clip(ev.UtmTerm, 128),
+                UtmContent = Clip(ev.UtmContent, 128),
             });
             accepted++;
             if (string.Equals(outcome, "Redirected", StringComparison.OrdinalIgnoreCase) && ev.LinkId.HasValue)
@@ -70,6 +80,11 @@ public sealed class LinkAnalyticsService(
             }
 
             await db.SaveChangesAsync(cancellationToken);
+            if (cache is { Enabled: true })
+            {
+                foreach (var envId in request.Events.Select(e => e.EnvironmentId).Where(id => id != Guid.Empty).Distinct())
+                    await cache.InvalidateEnvironmentAsync(envId, cancellationToken);
+            }
         }
 
         return accepted;
@@ -230,6 +245,277 @@ public sealed class LinkAnalyticsService(
             Percentile(resolution, 0.99));
     }
 
+    /// <summary>
+    /// Advanced reporting. Closed hourly buckets are served from rollups (allowing raw event retention purge),
+    /// while hours without a rollup (recent/in-flight) are computed from raw events. Unique visitors are approximate.
+    /// </summary>
+    public async Task<LinkAdvancedAnalyticsDto> GetAdvancedAsync(
+        LinkAccessContext access,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        Guid? domainId,
+        Guid? categoryId,
+        Guid? tagId,
+        Guid? tenantId,
+        Guid? linkId,
+        CancellationToken cancellationToken)
+    {
+        await tenants.EnsureEnvironmentAsync(access.EnvironmentId, cancellationToken);
+        var now = DateTime.UtcNow;
+        var from = (fromUtc ?? now.AddDays(-7)).ToUniversalTime();
+        var to = (toUtc ?? now).ToUniversalTime();
+        if (to <= from) throw new LinkValidationException(["toUtc must be greater than fromUtc."]);
+        if ((to - from).TotalDays > 800)
+            throw new LinkValidationException(["The analytics date range cannot exceed 800 days."]);
+
+        var scopedLinks = await tenants.ScopeLinks(db.Links.AsNoTracking(), access)
+            .Select(l => new LinkMeta(
+                l.Id,
+                l.TenantId,
+                l.DomainId,
+                l.CategoryId,
+                l.Category != null ? l.Category.Name : null,
+                l.Domain.Host))
+            .ToListAsync(cancellationToken);
+        var linkMeta = scopedLinks.ToDictionary(l => l.Id);
+
+        if (linkId.HasValue && !linkMeta.ContainsKey(linkId.Value))
+            throw new LinkNotFoundException("Link was not found.");
+
+        IEnumerable<LinkMeta> filteredMeta = scopedLinks;
+        if (tenantId.HasValue && !access.IsTenantScoped)
+            filteredMeta = filteredMeta.Where(l => l.TenantId == tenantId.Value);
+        if (domainId.HasValue)
+            filteredMeta = filteredMeta.Where(l => l.DomainId == domainId.Value);
+        if (categoryId.HasValue)
+            filteredMeta = filteredMeta.Where(l => l.CategoryId == categoryId.Value);
+        if (linkId.HasValue)
+            filteredMeta = filteredMeta.Where(l => l.Id == linkId.Value);
+        if (tagId.HasValue)
+        {
+            var taggedIds = await db.LinkTagMappings.AsNoTracking()
+                .Where(m => m.TagId == tagId.Value)
+                .Select(m => m.LinkId)
+                .ToListAsync(cancellationToken);
+            filteredMeta = filteredMeta.Where(l => taggedIds.Contains(l.Id));
+        }
+
+        var allowedLinks = filteredMeta.ToList();
+        var allowedIds = allowedLinks.Select(l => l.Id).ToHashSet();
+        var linkFilterActive = domainId.HasValue || categoryId.HasValue || tagId.HasValue || linkId.HasValue;
+
+        var environmentName = await db.Environments.AsNoTracking()
+            .Where(e => e.Id == access.EnvironmentId)
+            .Select(e => e.Name)
+            .FirstOrDefaultAsync(cancellationToken) ?? access.EnvironmentId.ToString("D");
+        var tenantNames = await db.Tenants.AsNoTracking()
+            .Where(t => t.EnvironmentId == access.EnvironmentId)
+            .Select(t => new { t.Id, t.ExternalKey })
+            .ToListAsync(cancellationToken);
+        var tenantLookup = tenantNames.ToDictionary(t => t.Id, t => t.ExternalKey);
+        var domainNames = await db.LinkDomains.AsNoTracking()
+            .Where(d => d.EnvironmentId == access.EnvironmentId)
+            .Select(d => new { d.Id, d.Host })
+            .ToListAsync(cancellationToken);
+        var domainLookup = domainNames.ToDictionary(d => d.Id, d => d.Host);
+
+        var rawEvents = await db.LinkClickEvents.AsNoTracking()
+            .Where(e => e.EnvironmentId == access.EnvironmentId && e.OccurredUtc >= from && e.OccurredUtc <= to)
+            .ToListAsync(cancellationToken);
+        if (access.IsTenantScoped)
+        {
+            var tenant = access.TenantId ?? Guid.Empty;
+            rawEvents = rawEvents.Where(e => e.TenantId == tenant).ToList();
+        }
+        else if (tenantId.HasValue)
+        {
+            rawEvents = rawEvents.Where(e => e.TenantId == tenantId.Value).ToList();
+        }
+        rawEvents = rawEvents.Where(e => MatchesLinkFilter(e.LinkId, e.DomainId, allowedIds, domainId, linkFilterActive)).ToList();
+
+        var hourFrom = new DateTime(from.Year, from.Month, from.Day, from.Hour, 0, 0, DateTimeKind.Utc);
+        var hourTo = new DateTime(to.Year, to.Month, to.Day, to.Hour, 0, 0, DateTimeKind.Utc);
+        var hourlyStats = await db.LinkHourlyStatistics.AsNoTracking()
+            .Where(s => s.EnvironmentId == access.EnvironmentId && s.HourUtc >= hourFrom && s.HourUtc <= hourTo)
+            .ToListAsync(cancellationToken);
+        hourlyStats = hourlyStats
+            .Where(s => MatchesLinkFilter(s.LinkId == Guid.Empty ? null : s.LinkId, s.DomainId, allowedIds, domainId, linkFilterActive))
+            .Where(s => !access.IsTenantScoped || s.TenantId == (access.TenantId ?? Guid.Empty))
+            .Where(s => !tenantId.HasValue || access.IsTenantScoped || s.TenantId == tenantId.Value)
+            .Where(s => !linkId.HasValue || s.LinkId == linkId.Value)
+            .ToList();
+        if (categoryId.HasValue || tagId.HasValue)
+        {
+            hourlyStats = hourlyStats.Where(s => allowedIds.Contains(s.LinkId)).ToList();
+        }
+
+        var rolledHours = hourlyStats.Select(s => s.HourUtc).Distinct().ToHashSet();
+        var rawByHour = rawEvents
+            .GroupBy(e => new DateTime(e.OccurredUtc.Year, e.OccurredUtc.Month, e.OccurredUtc.Day, e.OccurredUtc.Hour, 0, 0, DateTimeKind.Utc))
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var allHours = rolledHours.Concat(rawByHour.Keys).Distinct().OrderBy(h => h).ToList();
+
+        List<LinkDimensionStatisticRecord> hourlyDimensions = [];
+        if (rolledHours.Count > 0)
+        {
+            hourlyDimensions = await db.LinkDimensionStatistics.AsNoTracking()
+                .Where(s => s.EnvironmentId == access.EnvironmentId &&
+                            s.Granularity == "hourly" &&
+                            rolledHours.Contains(s.BucketStartUtc))
+                .ToListAsync(cancellationToken);
+        }
+        hourlyDimensions = hourlyDimensions
+            .Where(s => MatchesLinkFilter(s.LinkId == Guid.Empty ? null : s.LinkId, s.DomainId, allowedIds, domainId, linkFilterActive))
+            .Where(s => !access.IsTenantScoped || s.TenantId == (access.TenantId ?? Guid.Empty))
+            .Where(s => !tenantId.HasValue || access.IsTenantScoped || s.TenantId == tenantId.Value)
+            .Where(s => !linkId.HasValue || s.LinkId == linkId.Value)
+            .Where(s => !categoryId.HasValue && !tagId.HasValue || allowedIds.Contains(s.LinkId))
+            .ToList();
+
+        long totalClicks = 0, totalErrors = 0, totalUnique = 0;
+        long resolutionCount = 0;
+        double weightedP95 = 0, weightedP99 = 0;
+        var byDay = new Dictionary<DateTime, (long Clicks, long Errors)>();
+        var byHour = new Dictionary<DateTime, (long Clicks, long Errors)>();
+        var clicksByLink = new Dictionary<Guid, long>();
+        var dimClicks = new Dictionary<string, Dictionary<string, long>>();
+        var dimUnique = new Dictionary<string, Dictionary<string, long>>();
+
+        void AddDimension(string type, string value, long clicks, long unique)
+        {
+            var c = dimClicks.TryGetValue(type, out var map) ? map : dimClicks[type] = new Dictionary<string, long>(StringComparer.Ordinal);
+            c[value] = c.GetValueOrDefault(value) + clicks;
+            var u = dimUnique.TryGetValue(type, out var umap) ? umap : dimUnique[type] = new Dictionary<string, long>(StringComparer.Ordinal);
+            u[value] = u.GetValueOrDefault(value) + unique;
+        }
+
+        foreach (var hour in allHours)
+        {
+            long hourClicks = 0, hourErrors = 0, hourUnique = 0, hourResCount = 0;
+            var hourP95 = 0.0;
+            var hourP99 = 0.0;
+            if (rolledHours.Contains(hour))
+            {
+                var rows = hourlyStats.Where(s => s.HourUtc == hour).ToList();
+                foreach (var row in rows)
+                {
+                    hourClicks += row.Clicks;
+                    hourErrors += row.Errors;
+                    hourUnique += row.UniqueVisitorsApprox;
+                    hourResCount += row.ResolutionCount;
+                    hourP95 += row.P95ResolutionMs * row.ResolutionCount;
+                    hourP99 += row.P99ResolutionMs * row.ResolutionCount;
+                    if (row.LinkId != Guid.Empty)
+                        clicksByLink[row.LinkId] = clicksByLink.GetValueOrDefault(row.LinkId) + row.Clicks;
+                }
+
+                foreach (var dim in hourlyDimensions.Where(d => d.BucketStartUtc == hour))
+                    AddDimension(dim.DimensionType, dim.DimensionValue, dim.Clicks, dim.UniqueVisitorsApprox);
+            }
+            else if (rawByHour.TryGetValue(hour, out var events))
+            {
+                var resolution = events.Select(e => (double)Math.Max(0, e.ResolutionMs)).OrderBy(x => x).ToArray();
+                hourClicks = events.Count(e => IsSuccess(e.Outcome));
+                hourErrors = events.Count - hourClicks;
+                hourUnique = events.Where(e => !string.IsNullOrEmpty(e.VisitorKey)).Select(e => e.VisitorKey!).Distinct(StringComparer.Ordinal).LongCount();
+                hourResCount = resolution.Length;
+                hourP95 = Percentile(resolution, 0.95) * resolution.Length;
+                hourP99 = Percentile(resolution, 0.99) * resolution.Length;
+                foreach (var g in events.Where(e => e.LinkId.HasValue).GroupBy(e => e.LinkId!.Value))
+                    clicksByLink[g.Key] = clicksByLink.GetValueOrDefault(g.Key) + g.LongCount(e => IsSuccess(e.Outcome));
+                foreach (var type in new[]
+                         {
+                             "browser", "os", "device", "bot", "referrer", "utm_source", "utm_medium",
+                             "utm_campaign", "country", "outcome",
+                         })
+                {
+                    foreach (var g in events.GroupBy(e => DimensionValue(type, e)))
+                    {
+                        AddDimension(
+                            type,
+                            g.Key,
+                            g.LongCount(e => IsSuccess(e.Outcome)),
+                            g.Where(e => !string.IsNullOrEmpty(e.VisitorKey)).Select(e => e.VisitorKey!).Distinct(StringComparer.Ordinal).LongCount());
+                    }
+                }
+            }
+
+            totalClicks += hourClicks;
+            totalErrors += hourErrors;
+            totalUnique += hourUnique;
+            resolutionCount += hourResCount;
+            weightedP95 += hourP95;
+            weightedP99 += hourP99;
+            byHour[hour] = (hourClicks, hourErrors);
+            var day = hour.Date;
+            byDay[day] = (byDay.GetValueOrDefault(day).Clicks + hourClicks, byDay.GetValueOrDefault(day).Errors + hourErrors);
+        }
+
+        var totalEvents = totalClicks + totalErrors;
+        var errorRate = totalEvents == 0 ? 0 : Math.Round(totalErrors * 100.0 / totalEvents, 2);
+
+        var tagNames = new Dictionary<Guid, string>();
+        var clicksByTag = new Dictionary<string, long>(StringComparer.Ordinal);
+        if (clicksByLink.Count > 0)
+        {
+            var ids = clicksByLink.Keys.ToList();
+            var tagRows = await db.LinkTagMappings.AsNoTracking()
+                .Where(m => ids.Contains(m.LinkId))
+                .Select(m => new { m.LinkId, m.Tag.Id, m.Tag.Name })
+                .ToListAsync(cancellationToken);
+            foreach (var row in tagRows)
+            {
+                tagNames[row.Id] = row.Name;
+                clicksByTag[row.Name] = clicksByTag.GetValueOrDefault(row.Name) + clicksByLink.GetValueOrDefault(row.LinkId);
+            }
+        }
+
+        var linksById = linkMeta;
+        var byDomain = new Dictionary<string, long>(StringComparer.Ordinal);
+        var byTenant = new Dictionary<string, long>(StringComparer.Ordinal);
+        var byCategory = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var (id, clicks) in clicksByLink)
+        {
+            if (!linksById.TryGetValue(id, out var meta))
+                continue;
+            var domainName = domainLookup.GetValueOrDefault(meta.DomainId, meta.DomainHost);
+            byDomain[domainName] = byDomain.GetValueOrDefault(domainName) + clicks;
+            var tenantName = tenantLookup.GetValueOrDefault(meta.TenantId, meta.TenantId.ToString("D"));
+            byTenant[tenantName] = byTenant.GetValueOrDefault(tenantName) + clicks;
+            var categoryName = meta.CategoryName ?? "Uncategorized";
+            byCategory[categoryName] = byCategory.GetValueOrDefault(categoryName) + clicks;
+        }
+
+        return new LinkAdvancedAnalyticsDto(
+            access.EnvironmentId,
+            from,
+            to,
+            totalClicks,
+            totalUnique,
+            totalErrors,
+            errorRate,
+            resolutionCount == 0 ? 0 : Math.Round(weightedP95 / resolutionCount, 2),
+            resolutionCount == 0 ? 0 : Math.Round(weightedP99 / resolutionCount, 2),
+            IncludesRawEvents: allHours.Any(h => !rolledHours.Contains(h)),
+            byDay.OrderBy(p => p.Key).Select(p => new LinkAnalyticsPointDto(DateTime.SpecifyKind(p.Key, DateTimeKind.Utc), p.Value.Clicks, p.Value.Errors)).ToList(),
+            byHour.OrderBy(p => p.Key).Select(p => new LinkAnalyticsPointDto(p.Key, p.Value.Clicks, p.Value.Errors)).ToList(),
+            ToBreakdown(byDomain),
+            ToBreakdown(byTenant),
+            ToBreakdown(byCategory),
+            ToBreakdown(clicksByTag),
+            ToBreakdown(dimClicks.GetValueOrDefault("browser")),
+            ToBreakdown(dimClicks.GetValueOrDefault("os")),
+            ToBreakdown(dimClicks.GetValueOrDefault("device")),
+            ToBreakdown(dimClicks.GetValueOrDefault("bot")),
+            ToBreakdown(dimClicks.GetValueOrDefault("referrer")),
+            ToBreakdown(dimClicks.GetValueOrDefault("utm_source")),
+            ToBreakdown(dimClicks.GetValueOrDefault("utm_medium")),
+            ToBreakdown(dimClicks.GetValueOrDefault("utm_campaign")),
+            ToBreakdown(dimClicks.GetValueOrDefault("country")),
+            ToBreakdown(dimClicks.GetValueOrDefault("outcome")?.Where(p => !string.Equals(p.Key, "Redirected", StringComparison.OrdinalIgnoreCase)).ToDictionary(p => p.Key, p => p.Value)),
+            [new LinkAnalyticsBreakdownDto(environmentName, totalClicks)]);
+    }
+
     public async Task<int> DeleteExpiredEventsAsync(CancellationToken cancellationToken)
     {
         var envIds = await db.Environments.AsNoTracking().Select(e => e.Id).ToListAsync(cancellationToken);
@@ -250,8 +536,48 @@ public sealed class LinkAnalyticsService(
         return total;
     }
 
+    private static bool MatchesLinkFilter(Guid? linkId, Guid? domainId, HashSet<Guid> allowedIds, Guid? requestedDomainId, bool linkFilterActive)
+    {
+        if (!linkFilterActive)
+            return true;
+        if (linkId.HasValue && allowedIds.Contains(linkId.Value))
+            return true;
+        if (!linkId.HasValue && requestedDomainId.HasValue && domainId == requestedDomainId)
+            return true;
+        return false;
+    }
+
+    private static string DimensionValue(string type, LinkClickEventRecord ev) => type switch
+    {
+        "browser" => Clip(ev.Browser, 64) ?? "Unknown",
+        "os" => Clip(ev.OperatingSystem, 64) ?? "Unknown",
+        "device" => Clip(ev.DeviceType, 32) ?? "Unknown",
+        "bot" => ev.IsBot ? "true" : "false",
+        "referrer" => Clip(ev.ReferrerHost, 256) ?? "direct",
+        "utm_source" => Clip(ev.UtmSource, 128) ?? "none",
+        "utm_medium" => Clip(ev.UtmMedium, 128) ?? "none",
+        "utm_campaign" => Clip(ev.UtmCampaign, 128) ?? "none",
+        "country" => Clip(ev.CountryCode, 8) ?? "unknown",
+        "outcome" => Clip(ev.Outcome, 32) ?? "Error",
+        _ => "unknown",
+    };
+
+    private static IReadOnlyList<LinkAnalyticsBreakdownDto> ToBreakdown(Dictionary<string, long>? map) =>
+        map is null
+            ? []
+            : map.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal)
+                .Select(p => new LinkAnalyticsBreakdownDto(p.Key, p.Value)).ToList();
+
+    private static string? Clip(string? value, int max)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        return trimmed.Length > max ? trimmed[..max] : trimmed;
+    }
+
     private static bool IsSuccess(string outcome) =>
-        string.Equals(outcome, "Redirected", StringComparison.OrdinalIgnoreCase);
+        string.Equals(outcome, "Redirected", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(outcome, "UsageConsumed", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsWithinValidity(LinkRecord link, DateTime now) =>
         (link.ValidFromUtc == null || link.ValidFromUtc <= now) &&
@@ -263,4 +589,12 @@ public sealed class LinkAnalyticsService(
         var index = (int)Math.Ceiling(sorted.Length * p) - 1;
         return Math.Round(sorted[Math.Clamp(index, 0, sorted.Length - 1)], 2);
     }
+
+    private sealed record LinkMeta(
+        Guid Id,
+        Guid TenantId,
+        Guid DomainId,
+        Guid? CategoryId,
+        string? CategoryName,
+        string DomainHost);
 }

@@ -17,6 +17,11 @@ public sealed class LinkMetrics : IDisposable
     public Counter<long> SecurityBlockedTotal { get; }
     public UpDownCounter<long> AnalyticsQueueDepth { get; }
     public Counter<long> AnalyticsEventsDroppedTotal { get; }
+    public Counter<long> UsageConsumedTotal { get; }
+    public Counter<long> UsageRejectedTotal { get; }
+    public Counter<long> PasswordChallengesTotal { get; }
+    public Counter<long> PasswordVerifyFailuresTotal { get; }
+    public Counter<long> RateLimitBackendFailuresTotal { get; }
 
     public LinkMetrics()
     {
@@ -31,6 +36,11 @@ public sealed class LinkMetrics : IDisposable
         SecurityBlockedTotal = _meter.CreateCounter<long>("tara_link_security_blocked_total");
         AnalyticsQueueDepth = _meter.CreateUpDownCounter<long>("tara_link_analytics_queue_depth");
         AnalyticsEventsDroppedTotal = _meter.CreateCounter<long>("tara_link_analytics_events_dropped_total");
+        UsageConsumedTotal = _meter.CreateCounter<long>("tara_link_usage_consumed_total");
+        UsageRejectedTotal = _meter.CreateCounter<long>("tara_link_usage_rejected_total");
+        PasswordChallengesTotal = _meter.CreateCounter<long>("tara_link_password_challenges_total");
+        PasswordVerifyFailuresTotal = _meter.CreateCounter<long>("tara_link_password_verify_failures_total");
+        RateLimitBackendFailuresTotal = _meter.CreateCounter<long>("tara_link_rate_limit_backend_failures_total");
     }
 
     public void Dispose() => _meter.Dispose();

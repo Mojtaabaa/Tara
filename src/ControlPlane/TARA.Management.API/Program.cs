@@ -6,7 +6,9 @@ using TARA.Common;
 using TARA.Common.Sandbox;
 using TARA.Contracts;
 using TARA.Management.API.Security;
+using TARA.Management.API.Links;
 using TARA.Persistence;
+using TARA.Runtime.Configuration;
 using TARA.Telemetry;
 using TARA.Contracts.Security;
 
@@ -58,6 +60,19 @@ builder.Services.AddScoped<TARA.Management.API.Links.LinkFeatureGate>();
 builder.Services.AddScoped<TARA.Management.API.Links.LinkApiRateLimitFilter>();
 builder.Services.AddSingleton<TARA.Management.API.Links.LinkApiRateLimiter>();
 builder.Services.AddHostedService<TARA.Management.API.Links.LinkAnalyticsRetentionHostedService>();
+builder.Services.Configure<LinkAnalyticsRabbitMqOptions>(
+    builder.Configuration.GetSection(LinkAnalyticsRabbitMqOptions.SectionName));
+builder.Services.AddSingleton<LinkAnalyticsPipelineMetrics>();
+builder.Services.AddSingleton<ILinkAnalyticsBroker, RabbitMqLinkAnalyticsBroker>();
+builder.Services.AddSingleton<LinkAnalyticsPipeline>();
+builder.Services.AddHostedService<LinkAnalyticsPublishHostedService>();
+builder.Services.AddHostedService<LinkAnalyticsConsumerHostedService>();
+builder.Services.AddHostedService<LinkAnalyticsRollupHostedService>();
+builder.Services.AddHostedService<LinkJobHostedService>();
+builder.Services.AddSingleton(sp => new TaraForwardedHeadersPolicy(
+    sp.GetRequiredService<IConfiguration>(),
+    sp.GetRequiredService<ILogger<TaraForwardedHeadersPolicy>>(),
+    TaraManagementForwardedHeadersExtensions.SectionName));
 
 var app = builder.Build();
 await app.ApplyMigrationsAndSeedDevelopmentAsync();
@@ -70,6 +85,7 @@ if (app.Environment.IsDevelopment())
 app.UseTaraExceptionLogging();
 app.UseCors();
 app.UseTaraCorrelationId();
+app.UseTaraManagementForwardedHeaders();
 app.UseAuthentication();
 app.UseTaraNodeClientCertificateAuthentication();
 app.UseTaraAuditLogging();

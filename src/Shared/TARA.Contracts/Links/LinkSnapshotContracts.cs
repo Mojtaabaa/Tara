@@ -33,7 +33,28 @@ public sealed record LinkResolverLink(
     DateTime? ValidFromUtc,
     DateTime? ValidUntilUtc,
     LinkResolverQueryPolicy QueryPolicy,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPassword = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long PasswordUpdatedTicks = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int UsageLimit = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int UsedCount = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] LinkResolverAccessPolicy? AccessPolicy = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int RateLimitPerMinute = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RateLimitDistributed = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RateLimitFailOpen = false);
+
+public sealed record LinkResolverAccessPolicy(
+    IReadOnlyList<string>? AllowedCidrs = null,
+    IReadOnlyList<string>? DeniedCidrs = null,
+    IReadOnlyList<string>? AllowedCountries = null,
+    IReadOnlyList<string>? DeniedCountries = null,
+    IReadOnlyList<string>? AllowedDevices = null,
+    IReadOnlyList<string>? DeniedDevices = null,
+    IReadOnlyList<string>? AllowedBrowsers = null,
+    IReadOnlyList<string>? DeniedBrowsers = null,
+    IReadOnlyList<string>? AllowedOperatingSystems = null,
+    IReadOnlyList<string>? DeniedOperatingSystems = null,
+    bool BlockBots = false);
 
 public sealed record LinkResolverQueryPolicy(
     string Mode,

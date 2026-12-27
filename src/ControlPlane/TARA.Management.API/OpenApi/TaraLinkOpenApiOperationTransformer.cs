@@ -16,11 +16,23 @@ public sealed class TaraLinkOpenApiOperationTransformer : IOpenApiOperationTrans
     {
         var method = context.Description.HttpMethod?.ToUpperInvariant();
         var path = context.Description.RelativePath ?? string.Empty;
-        if (method is null || !ExposesEtag(path, method))
+        if (method is null)
             return Task.CompletedTask;
 
         var responses = operation.Responses;
         if (responses is null)
+            return Task.CompletedTask;
+
+        if (path.Contains("/link", StringComparison.OrdinalIgnoreCase) &&
+            method is "GET" or "POST" or "PUT" or "DELETE")
+        {
+            if (!responses.ContainsKey("401"))
+                responses["401"] = new OpenApiResponse { Description = "Unauthorized" };
+            if (!responses.ContainsKey("403"))
+                responses["403"] = new OpenApiResponse { Description = "Forbidden" };
+        }
+
+        if (!ExposesEtag(path, method))
             return Task.CompletedTask;
 
         foreach (var code in new[] { "200", "201" })
@@ -44,6 +56,12 @@ public sealed class TaraLinkOpenApiOperationTransformer : IOpenApiOperationTrans
     {
         if (path.Contains("/link-settings", StringComparison.OrdinalIgnoreCase))
             return method is "GET" or "PUT";
+
+        if (path.Contains("/security", StringComparison.OrdinalIgnoreCase))
+            return method is "GET" or "PUT" or "DELETE" or "POST";
+
+        if (path.Contains("/link-qr-templates", StringComparison.OrdinalIgnoreCase))
+            return method is "POST" or "PUT";
 
         if (path.Contains("/link-domains", StringComparison.OrdinalIgnoreCase))
         {

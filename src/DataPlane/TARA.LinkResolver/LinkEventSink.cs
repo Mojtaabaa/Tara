@@ -26,7 +26,7 @@ public sealed class LinkEventSink : ILinkEventSink
         var capacity = Math.Clamp(options.Value.Analytics.QueueCapacity, 1, 1_000_000);
         _channel = Channel.CreateBounded<LinkClickEventDto>(new BoundedChannelOptions(capacity)
         {
-            FullMode = BoundedChannelFullMode.DropWrite,
+            FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
             SingleWriter = false,
         });
@@ -129,33 +129,55 @@ public sealed class LinkEventDispatchService(
             return;
         }
 
-        try
+        var attempts = Math.Clamp(settings.MaxRetries, 1, 5);
+        for (var attempt = 1; attempt <= attempts; attempt++)
         {
-            var client = httpClientFactory.CreateClient("TaraLinkAnalytics");
-            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            try
             {
-                Content = JsonContent.Create(new LinkAnalyticsIngestRequest(settings.NodeId, batch), options: JsonOptions),
-            };
-            if (!string.IsNullOrWhiteSpace(settings.IngestApiKey))
-                request.Headers.TryAddWithoutValidation("X-Tara-Link-Ingest-Key", settings.IngestApiKey);
-            request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString("N"));
+                var client = httpClientFactory.CreateClient("TaraLinkAnalytics");
+                using var request = new HttpRequestMessage(HttpMethod.Post, url)
+                {
+                    Content = JsonContent.Create(new LinkAnalyticsIngestRequest(settings.NodeId, batch), options: JsonOptions),
+                };
+                if (!string.IsNullOrWhiteSpace(settings.IngestApiKey))
+                    request.Headers.TryAddWithoutValidation("X-Tara-Link-Ingest-Key", settings.IngestApiKey);
+                request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString("N"));
 
-            using var response = await client.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Link analytics ingestion returned HTTP {StatusCode}; dropping {Count} events.",
-                    (int)response.StatusCode, batch.Count);
-                sink.MarkDropped(batch.Count);
+                using var response = await client.SendAsync(request, cancellationToken);
+                if (response.IsSuccessStatusCode)
+                    return;
+                if (attempt == attempts)
+                {
+                    logger.LogWarning("Link analytics ingestion returned HTTP {StatusCode}; dropping {Count} events.",
+                        (int)response.StatusCode, batch.Count);
+                    sink.MarkDropped(batch.Count);
+                    return;
+                }
             }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            sink.MarkDropped(batch.Count);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Link analytics ingestion failed; dropping {Count} events.", batch.Count);
-            sink.MarkDropped(batch.Count);
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                sink.MarkDropped(batch.Count);
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (attempt == attempts)
+                {
+                    logger.LogWarning(ex, "Link analytics ingestion failed; dropping {Count} events.", batch.Count);
+                    sink.MarkDropped(batch.Count);
+                    return;
+                }
+            }
+
+            try
+            {
+                await Task.Delay(Math.Max(10, settings.RetryDelayMs) * attempt, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                sink.MarkDropped(batch.Count);
+                return;
+            }
         }
     }
 }

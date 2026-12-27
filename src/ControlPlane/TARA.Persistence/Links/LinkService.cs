@@ -30,8 +30,11 @@ public sealed class LinkService(
     LinkTenantStore tenants,
     LinkSettingsService settings,
     IOutboxWriter outbox,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    LinkCacheService? cache = null)
 {
+    private Task InvalidateCacheAsync(Guid environmentId, CancellationToken cancellationToken) =>
+        cache is { Enabled: true } ? cache.InvalidateEnvironmentAsync(environmentId, cancellationToken) : Task.CompletedTask;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> SlugLocks = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> IdempotencyLocks = new();
@@ -175,6 +178,7 @@ public sealed class LinkService(
                 {
                     db.LinkIdempotencyKeys.Remove(stale);
                     await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
                 }
             }
 
@@ -198,6 +202,7 @@ public sealed class LinkService(
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
             }
             catch (DbUpdateException)
             {
@@ -280,6 +285,69 @@ public sealed class LinkService(
             link.QueryPolicyJson = JsonSerializer.Serialize(request.QueryPolicy, JsonOptions);
         }
 
+        if (request.ClearPassword)
+        {
+            link.PasswordHash = null;
+            link.PasswordUpdatedUtc = now;
+        }
+        else if (request.Password is not null)
+        {
+            var passwordErrors = LinkPasswordHasher.ValidatePassword(request.Password);
+            if (passwordErrors.Count > 0) throw new LinkValidationException(passwordErrors);
+            link.PasswordHash = LinkPasswordHasher.Hash(request.Password);
+            link.PasswordUpdatedUtc = now;
+        }
+
+        if (request.ClearUsageLimit)
+        {
+            link.UsageLimit = null;
+        }
+        else if (request.UsageLimit is not null)
+        {
+            if (request.UsageLimit is < 1 or > 1_000_000)
+                throw new LinkValidationException(["UsageLimit must be between 1 and 1000000."]);
+            link.UsageLimit = request.UsageLimit;
+        }
+        if (request.ResetUsage) link.UsedCount = 0;
+
+        if (request.ClearAccessPolicy)
+        {
+            link.AccessPolicyJson = "{}";
+        }
+        else if (request.AccessPolicy is not null)
+        {
+            var normalized = LinkSecurityService.NormalizeAccessPolicy(request.AccessPolicy);
+            if (normalized.Errors.Count > 0) throw new LinkValidationException(normalized.Errors);
+            if (normalized.Policy is not null &&
+                ((normalized.Policy.AllowedCountries is { Count: > 0 } || normalized.Policy.DeniedCountries is { Count: > 0 }) &&
+                 !configuration.GetValue("Tara:Link:GeoIp:Enabled", false)))
+                throw new LinkPolicyException(["GeoIP access rules require an approved GeoIP source (Tara:Link:GeoIp:Enabled=true)."]);
+            if (normalized.Policy?.BlockBots == true && !configuration.GetValue("Tara:Link:BotDetection:Enabled", false))
+                throw new LinkPolicyException(["Bot blocking requires Tara:Link:BotDetection:Enabled=true."]);
+            link.AccessPolicyJson = JsonSerializer.Serialize(normalized.Policy, JsonOptions);
+        }
+
+        if (request.ClearRateLimit)
+        {
+            link.RateLimitPerMinute = null;
+            link.RateLimitDistributed = false;
+            link.RateLimitFailOpen = false;
+        }
+        else if (request.RateLimitPerMinute is not null || request.RateLimitDistributed || request.RateLimitFailOpen)
+        {
+            if (request.RateLimitPerMinute is < 1 or > 100_000)
+                throw new LinkValidationException(["RateLimitPerMinute must be between 1 and 100000."]);
+            if (request.RateLimitFailOpen && !configuration.GetValue("Tara:Link:RateLimit:AllowFailOpen", false))
+            {
+                throw new LinkPolicyException(
+                    ["Fail-open rate limiting is disabled; only explicit low-risk policies approved by configuration may use it."]);
+            }
+            if (request.RateLimitPerMinute is not null)
+                link.RateLimitPerMinute = request.RateLimitPerMinute;
+            link.RateLimitDistributed = request.RateLimitDistributed;
+            link.RateLimitFailOpen = request.RateLimitFailOpen;
+        }
+
         var primary = await db.LinkDestinations.FirstOrDefaultAsync(
             d => d.LinkId == link.Id && d.IsPrimary,
             cancellationToken);
@@ -288,6 +356,7 @@ public sealed class LinkService(
         if (destinationUrl is not null)
         {
             ValidateDestination(destinationUrl, domain.Host, link.Slug, out var uri);
+            await EnsureDestinationNotBlockedAsync(link.EnvironmentId, link.TenantId, uri!, cancellationToken);
             if (primary is null)
             {
                 primary = new LinkDestinationRecord
@@ -329,6 +398,7 @@ public sealed class LinkService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -359,6 +429,7 @@ public sealed class LinkService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -390,6 +461,7 @@ public sealed class LinkService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -417,6 +489,7 @@ public sealed class LinkService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -425,6 +498,112 @@ public sealed class LinkService(
         }
         await EnqueueLinkEventAsync(LinkEventTypes.Restored, link, access, cancellationToken);
         return await MapSingleAsync(link, cancellationToken);
+    }
+
+    public async Task<LinkDto> QuarantineAsync(
+        LinkAccessContext access,
+        Guid linkId,
+        string reason,
+        string? ifMatch,
+        CancellationToken cancellationToken)
+    {
+        var normalizedReason = reason?.Trim() ?? string.Empty;
+        if (normalizedReason.Length is 0 or > 512 || normalizedReason.Any(char.IsControl))
+            throw new LinkValidationException(["Quarantine reason must be between 1 and 512 characters."]);
+        var link = await FindLinkAsync(access, linkId, cancellationToken, asNoTracking: false)
+                   ?? throw new LinkNotFoundException("Link was not found.");
+        if (link.DeletedUtc is not null)
+            throw new LinkConflictException("Deleted links cannot be quarantined.", "link_deleted");
+        if (!string.IsNullOrWhiteSpace(ifMatch))
+            LinkEtag.EnsureIfMatch(ifMatch, LinkEtag.Compute(link.RowVersion, link.UpdatedUtc, link.Id));
+        var now = DateTime.UtcNow;
+        link.IsQuarantined = true;
+        link.QuarantinedReason = normalizedReason;
+        link.QuarantinedUtc = now;
+        link.QuarantinedBy = access.Actor;
+        link.UpdatedUtc = now;
+        link.UpdatedBy = access.Actor;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            throw new LinkPreconditionFailedException("The link was modified by another request.");
+        }
+        await EnqueueModerationEventAsync("tara.link.security.quarantined", link, access, cancellationToken);
+        return await MapSingleAsync(link, cancellationToken);
+    }
+
+    public async Task<LinkDto> ReleaseQuarantineAsync(
+        LinkAccessContext access,
+        Guid linkId,
+        string? ifMatch,
+        CancellationToken cancellationToken)
+    {
+        var link = await FindLinkAsync(access, linkId, cancellationToken, asNoTracking: false)
+                   ?? throw new LinkNotFoundException("Link was not found.");
+        if (link.DeletedUtc is not null)
+            throw new LinkConflictException("Deleted links cannot be released.", "link_deleted");
+        if (!string.IsNullOrWhiteSpace(ifMatch))
+            LinkEtag.EnsureIfMatch(ifMatch, LinkEtag.Compute(link.RowVersion, link.UpdatedUtc, link.Id));
+        var now = DateTime.UtcNow;
+        link.IsQuarantined = false;
+        link.QuarantinedReason = null;
+        link.QuarantinedUtc = null;
+        link.QuarantinedBy = null;
+        link.UpdatedUtc = now;
+        link.UpdatedBy = access.Actor;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            throw new LinkPreconditionFailedException("The link was modified by another request.");
+        }
+        await EnqueueModerationEventAsync("tara.link.security.quarantine_released", link, access, cancellationToken);
+        return await MapSingleAsync(link, cancellationToken);
+    }
+
+    private async Task EnqueueModerationEventAsync(string eventType, LinkRecord link, LinkAccessContext access, CancellationToken cancellationToken)
+    {
+        var envelope = new LinkEventEnvelope(
+            Guid.NewGuid(), eventType, 1, link.TenantId, link.EnvironmentId, link.Id, DateTime.UtcNow,
+            access.TraceId, link.Id.ToString("D"),
+            new { slug = link.Slug, domainId = link.DomainId, isQuarantined = link.IsQuarantined, reason = link.QuarantinedReason });
+        await outbox.EnqueueAsync(eventType, JsonSerializer.Serialize(envelope, JsonOptions), cancellationToken);
+    }
+
+    private async Task EnsureDestinationNotBlockedAsync(
+        Guid environmentId,
+        Guid tenantId,
+        Uri destination,
+        CancellationToken cancellationToken)
+    {
+        var entries = await db.LinkBlocklistEntries.AsNoTracking()
+            .Where(b => b.EnvironmentId == environmentId && b.Enabled &&
+                        (b.TenantId == null || b.TenantId == tenantId))
+            .Select(b => new { b.Kind, b.PatternNormalized })
+            .ToListAsync(cancellationToken);
+        var host = destination.Host.TrimEnd('.').ToLowerInvariant();
+        foreach (var entry in entries)
+        {
+            if (string.Equals(entry.Kind, "Domain", StringComparison.OrdinalIgnoreCase))
+            {
+                if (host == entry.PatternNormalized || host.EndsWith("." + entry.PatternNormalized, StringComparison.Ordinal))
+                    throw new LinkPolicyException(["Destination is blocked by environment blocklist policy."]);
+            }
+            else if (string.Equals(entry.Kind, "UrlPrefix", StringComparison.OrdinalIgnoreCase))
+            {
+                if (destination.AbsoluteUri.StartsWith(entry.PatternNormalized, StringComparison.OrdinalIgnoreCase))
+                    throw new LinkPolicyException(["Destination is blocked by environment blocklist policy."]);
+            }
+        }
     }
 
     public async Task<int> PurgeAsync(LinkAccessContext access, Guid linkId, CancellationToken cancellationToken)
@@ -448,6 +627,7 @@ public sealed class LinkService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -494,7 +674,12 @@ public sealed class LinkService(
             source.TagMappings.Select(m => m.TagId).ToList(),
             MapPolicyDto(ParsePolicy(source.QueryPolicyJson)),
             true,
-            source.TenantId);
+            source.TenantId,
+            UsageLimit: source.UsageLimit,
+            AccessPolicy: LinkSecurityService.ParseAccessPolicy(source.AccessPolicyJson),
+            RateLimitPerMinute: source.RateLimitPerMinute,
+            RateLimitDistributed: source.RateLimitDistributed,
+            RateLimitFailOpen: source.RateLimitFailOpen);
         var created = await CreateCoreAsync(access, create, effective, cancellationToken);
         return await MapSingleAsync(created, cancellationToken);
     }
@@ -543,6 +728,7 @@ public sealed class LinkService(
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -550,6 +736,181 @@ public sealed class LinkService(
                 throw new LinkPreconditionFailedException("One or more links were modified by another request.");
             }
         }
+        return new BulkOperationResult(succeeded, failed);
+    }
+
+    public async Task<LinkBulkCreateResult> BulkCreateAsync(
+        LinkAccessContext access,
+        LinkBulkCreateRequest request,
+        CancellationToken cancellationToken)
+    {
+        var items = request.Links ?? [];
+        if (items.Count == 0)
+            throw new LinkValidationException(["At least one link is required."]);
+        if (items.Count > 100)
+            throw new LinkValidationException(["At most 100 links can be created in one request."]);
+
+        var created = new List<LinkDto>();
+        var failed = new List<BulkOperationFailure>();
+        for (var index = 0; index < items.Count; index++)
+        {
+            try
+            {
+                var outcome = await CreateAsync(access, items[index], null, cancellationToken);
+                created.Add(outcome.Link);
+            }
+            catch (LinkConflictException ex)
+            {
+                failed.Add(new BulkOperationFailure(Guid.Empty, ex.Code, $"Row {index + 1}: {ex.Message}"));
+            }
+            catch (LinkValidationException ex)
+            {
+                failed.Add(new BulkOperationFailure(Guid.Empty, "validation", $"Row {index + 1}: {ex.Message}"));
+            }
+            catch (LinkPolicyException ex)
+            {
+                failed.Add(new BulkOperationFailure(Guid.Empty, "policy", $"Row {index + 1}: {ex.Message}"));
+            }
+            catch (LinkNotFoundException ex)
+            {
+                failed.Add(new BulkOperationFailure(Guid.Empty, "not_found", $"Row {index + 1}: {ex.Message}"));
+            }
+            catch (LinkForbiddenException ex)
+            {
+                failed.Add(new BulkOperationFailure(Guid.Empty, "forbidden", $"Row {index + 1}: {ex.Message}"));
+            }
+        }
+
+        return new LinkBulkCreateResult(created, failed);
+    }
+
+    public async Task<BulkOperationResult> BulkUpdateAsync(
+        LinkAccessContext access,
+        LinkBulkUpdateRequest request,
+        CancellationToken cancellationToken)
+    {
+        var ids = request.LinkIds?.Distinct().ToList() ?? [];
+        if (ids.Count == 0)
+            throw new LinkValidationException(["At least one linkId is required."]);
+        if (ids.Count > 100)
+            throw new LinkValidationException(["At most 100 links can be processed in one bulk request."]);
+
+        var succeeded = new List<Guid>();
+        var failed = new List<BulkOperationFailure>();
+        var now = DateTime.UtcNow;
+        foreach (var id in ids)
+        {
+            db.ChangeTracker.Clear();
+            var link = await tenants.ScopeLinks(db.Links, access)
+                .Include(l => l.TagMappings)
+                .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+            if (link is null)
+            {
+                failed.Add(new BulkOperationFailure(id, "not_found", "Link was not found."));
+                continue;
+            }
+            if (link.DeletedUtc is not null)
+            {
+                failed.Add(new BulkOperationFailure(id, "link_deleted", "Deleted links cannot be updated."));
+                continue;
+            }
+
+            if (request.ClearCategory)
+            {
+                link.CategoryId = null;
+            }
+            else if (request.CategoryId.HasValue)
+            {
+                var exists = await db.LinkCategories.AsNoTracking().AnyAsync(c =>
+                    c.Id == request.CategoryId.Value && c.EnvironmentId == access.EnvironmentId &&
+                    c.TenantId == link.TenantId && c.DeletedUtc == null, cancellationToken);
+                if (!exists)
+                {
+                    failed.Add(new BulkOperationFailure(id, "invalid_category", "Category does not exist for this tenant."));
+                    continue;
+                }
+                link.CategoryId = request.CategoryId.Value;
+            }
+
+            if (request.AddTagIds is not null || request.RemoveTagIds is not null)
+            {
+                var addIds = request.AddTagIds?.Distinct().ToList() ?? [];
+                var removeIds = request.RemoveTagIds?.Distinct().ToList() ?? [];
+                if (addIds.Count > 20 || removeIds.Count > 20)
+                {
+                    failed.Add(new BulkOperationFailure(id, "validation", "At most 20 tags may be changed per link."));
+                    continue;
+                }
+                if (addIds.Count > 0)
+                {
+                    var valid = await db.LinkTags.AsNoTracking().CountAsync(t =>
+                        t.EnvironmentId == access.EnvironmentId && t.TenantId == link.TenantId && addIds.Contains(t.Id),
+                        cancellationToken);
+                    if (valid != addIds.Count)
+                    {
+                        failed.Add(new BulkOperationFailure(id, "invalid_tag", "One or more tags do not exist for this tenant."));
+                        continue;
+                    }
+                }
+                var existingTagIds = link.TagMappings.Select(m => m.TagId).ToHashSet();
+                foreach (var tagId in removeIds.Where(existingTagIds.Contains))
+                {
+                    var mapping = link.TagMappings.First(m => m.TagId == tagId);
+                    db.LinkTagMappings.Remove(mapping);
+                }
+                foreach (var tagId in addIds.Where(t => !existingTagIds.Contains(t)))
+                    db.LinkTagMappings.Add(new LinkTagMappingRecord { LinkId = link.Id, TagId = tagId });
+                if (existingTagIds.Concat(addIds).Distinct().Count() > 20)
+                {
+                    failed.Add(new BulkOperationFailure(id, "validation", "At most 20 tags are allowed per link."));
+                    db.ChangeTracker.Clear();
+                    continue;
+                }
+            }
+
+            if (request.IsEnabled.HasValue)
+                link.IsEnabled = request.IsEnabled.Value;
+            link.UpdatedUtc = now;
+            link.UpdatedBy = access.Actor;
+            await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
+            await EnqueueLinkEventAsync(LinkEventTypes.Updated, link, access, cancellationToken);
+            succeeded.Add(id);
+        }
+
+        return new BulkOperationResult(succeeded, failed);
+    }
+
+    public async Task<BulkOperationResult> BulkRestoreAsync(
+        LinkAccessContext access,
+        BulkLinkIdsRequest request,
+        CancellationToken cancellationToken)
+    {
+        var ids = request.LinkIds?.Distinct().ToList() ?? [];
+        if (ids.Count == 0)
+            throw new LinkValidationException(["At least one linkId is required."]);
+        if (ids.Count > 100)
+            throw new LinkValidationException(["At most 100 links can be processed in one bulk request."]);
+
+        var succeeded = new List<Guid>();
+        var failed = new List<BulkOperationFailure>();
+        foreach (var id in ids)
+        {
+            try
+            {
+                await RestoreAsync(access, id, cancellationToken);
+                succeeded.Add(id);
+            }
+            catch (LinkNotFoundException ex)
+            {
+                failed.Add(new BulkOperationFailure(id, "not_found", ex.Message));
+            }
+            catch (LinkConflictException ex)
+            {
+                failed.Add(new BulkOperationFailure(id, ex.Code, ex.Message));
+            }
+        }
+
         return new BulkOperationResult(succeeded, failed);
     }
 
@@ -611,6 +972,29 @@ public sealed class LinkService(
         var policyErrors = LinkQueryStringBuilder.ValidatePolicy(policySpec);
         if (policyErrors.Count > 0) throw new LinkValidationException(policyErrors);
 
+        if (request.Password is not null)
+        {
+            var passwordErrors = LinkPasswordHasher.ValidatePassword(request.Password);
+            if (passwordErrors.Count > 0) throw new LinkValidationException(passwordErrors);
+        }
+        if (request.UsageLimit is < 1 or > 1_000_000)
+            throw new LinkValidationException(["UsageLimit must be between 1 and 1000000."]);
+        if (request.RateLimitPerMinute is < 1 or > 100_000)
+            throw new LinkValidationException(["RateLimitPerMinute must be between 1 and 100000."]);
+        if (request.RateLimitFailOpen && !configuration.GetValue("Tara:Link:RateLimit:AllowFailOpen", false))
+        {
+            throw new LinkPolicyException(
+                ["Fail-open rate limiting is disabled; only explicit low-risk policies approved by configuration may use it."]);
+        }
+        var accessPolicy = LinkSecurityService.NormalizeAccessPolicy(request.AccessPolicy);
+        if (accessPolicy.Errors.Count > 0) throw new LinkValidationException(accessPolicy.Errors);
+        if (accessPolicy.Policy is not null &&
+            ((accessPolicy.Policy.AllowedCountries is { Count: > 0 } || accessPolicy.Policy.DeniedCountries is { Count: > 0 }) &&
+             !configuration.GetValue("Tara:Link:GeoIp:Enabled", false)))
+            throw new LinkPolicyException(["GeoIP access rules require an approved GeoIP source (Tara:Link:GeoIp:Enabled=true)."]);
+        if (accessPolicy.Policy?.BlockBots == true && !configuration.GetValue("Tara:Link:BotDetection:Enabled", false))
+            throw new LinkPolicyException(["Bot blocking requires Tara:Link:BotDetection:Enabled=true."]);
+
         var slugRequested = request.Slug?.Trim();
         string slug;
         var custom = !string.IsNullOrEmpty(slugRequested);
@@ -645,6 +1029,8 @@ public sealed class LinkService(
             slug = LinkSlugRules.Generate(effective.SlugDefaultLength);
             ValidateDestination(request.DestinationUrl, domain.Host, slug, out destination);
         }
+
+        await EnsureDestinationNotBlockedAsync(access.EnvironmentId, domain.TenantId, destination!, cancellationToken);
 
         var requestedTags = request.TagIds?.Distinct().ToList() ?? [];
         if (requestedTags.Count > 20) throw new LinkValidationException(["At most 20 tags are allowed."]);
@@ -690,6 +1076,13 @@ public sealed class LinkService(
                     ValidFromUtc = from,
                     ValidUntilUtc = until,
                     QueryPolicyJson = JsonSerializer.Serialize(policyDto, JsonOptions),
+                    PasswordHash = request.Password is null ? null : LinkPasswordHasher.Hash(request.Password),
+                    PasswordUpdatedUtc = request.Password is null ? null : now,
+                    UsageLimit = request.UsageLimit,
+                    AccessPolicyJson = JsonSerializer.Serialize(accessPolicy.Policy ?? new LinkAccessPolicyDto(), JsonOptions),
+                    RateLimitPerMinute = request.RateLimitPerMinute,
+                    RateLimitDistributed = request.RateLimitDistributed,
+                    RateLimitFailOpen = request.RateLimitFailOpen,
                     CreatedUtc = now,
                     CreatedBy = access.Actor,
                     UpdatedUtc = now,
@@ -716,6 +1109,7 @@ public sealed class LinkService(
                 try
                 {
                     await db.SaveChangesAsync(cancellationToken);
+        await InvalidateCacheAsync(access.EnvironmentId, cancellationToken);
                     await EnqueueLinkEventAsync(LinkEventTypes.Created, link, access, cancellationToken);
                     return await ReloadAsync(link.Id, cancellationToken);
                 }
@@ -851,7 +1245,17 @@ public sealed class LinkService(
             link.UpdatedUtc,
             link.UpdatedBy,
             link.DeletedUtc,
-            LinkEtag.Format(LinkEtag.Compute(link.RowVersion, link.UpdatedUtc, link.Id)));
+            LinkEtag.Format(LinkEtag.Compute(link.RowVersion, link.UpdatedUtc, link.Id)),
+            link.PasswordHash is not null,
+            link.PasswordUpdatedUtc,
+            link.UsageLimit,
+            link.UsedCount,
+            LinkSecurityService.ParseAccessPolicy(link.AccessPolicyJson),
+            link.RateLimitPerMinute,
+            link.RateLimitDistributed,
+            link.RateLimitFailOpen,
+            link.IsQuarantined,
+            link.QuarantinedReason);
     }
 
     private string BuildShortUrl(string host, string slug)
@@ -863,6 +1267,7 @@ public sealed class LinkService(
     private static string ResolveStatus(LinkRecord link, DateTime now)
     {
         if (link.DeletedUtc is not null) return "Deleted";
+        if (link.IsQuarantined) return "Quarantined";
         if (!link.IsEnabled) return "Disabled";
         if (link.ValidUntilUtc is not null && link.ValidUntilUtc <= now) return "Expired";
         if (link.ValidFromUtc is not null && link.ValidFromUtc > now) return "Scheduled";
@@ -911,7 +1316,10 @@ public sealed class LinkService(
 
     private static string ComputeRequestHash<T>(T request)
     {
-        var json = JsonSerializer.Serialize(request, JsonOptions);
+        object normalized = request;
+        if (request is CreateLinkRequest create && create.Password is not null)
+            normalized = create with { Password = "[set]" };
+        var json = JsonSerializer.Serialize(normalized, JsonOptions);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
     }
 

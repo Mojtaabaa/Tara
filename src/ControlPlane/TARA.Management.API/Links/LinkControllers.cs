@@ -647,7 +647,21 @@ public sealed class LinkCapabilitiesController(IConfiguration configuration) : C
     {
         var enabled = configuration.GetValue("Tara:Link:Enabled", false);
         var permissions = LinkControllerScope.PermissionsFor(User);
-        return Ok(new LinkCapabilitiesDto(enabled, permissions));
+        var features = new Dictionary<string, bool>
+        {
+            ["qr"] = configuration.GetValue("Tara:Link:Qr:Enabled", false),
+            ["password"] = configuration.GetValue("Tara:Link:Password:Enabled", false),
+            ["usage"] = configuration.GetValue("Tara:Link:Usage:Enabled", false),
+            ["accessPolicy"] = configuration.GetValue("Tara:Link:AccessPolicy:Enabled", false),
+            ["botDetection"] = configuration.GetValue("Tara:Link:BotDetection:Enabled", false),
+            ["geoIp"] = configuration.GetValue("Tara:Link:GeoIp:Enabled", false),
+            ["bulk"] = configuration.GetValue("Tara:Link:Bulk:Enabled", false),
+            ["analyticsRabbitMq"] = configuration.GetValue("Tara:Link:Analytics:RabbitMq:Enabled", false),
+            ["retention"] = configuration.GetValue("Tara:Link:Retention:Enabled", true),
+            ["cache"] = configuration.GetValue("Tara:Link:Cache:Enabled", false),
+            ["distributedRateLimit"] = configuration.GetValue("Tara:Link:RateLimit:Distributed:Enabled", false),
+        };
+        return Ok(new LinkCapabilitiesDto(enabled, permissions, features));
     }
 }
 
@@ -655,7 +669,8 @@ public sealed class LinkCapabilitiesController(IConfiguration configuration) : C
 [Route($"{ApiRoutes.ManagementApiBase}/link-analytics/ingest")]
 public sealed class LinkAnalyticsIngestController(
     IConfiguration configuration,
-    LinkAnalyticsService analytics) : ControllerBase
+    LinkAnalyticsService analytics,
+    LinkAnalyticsPipeline pipeline) : ControllerBase
 {
     [HttpPost]
     [AllowAnonymous]
@@ -695,6 +710,20 @@ public sealed class LinkAnalyticsIngestController(
 
         try
         {
+            if (configuration.GetValue("Tara:Link:Analytics:RabbitMq:Enabled", false))
+            {
+                if (!pipeline.TryEnqueue(request, out var enqueued))
+                {
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+                    {
+                        Status = StatusCodes.Status503ServiceUnavailable,
+                        Title = "Analytics ingestion buffer is full.",
+                    });
+                }
+
+                return Accepted(new LinkAnalyticsIngestAcceptedDto(enqueued));
+            }
+
             var accepted = await analytics.IngestAsync(request, cancellationToken);
             return Accepted(new LinkAnalyticsIngestAcceptedDto(accepted));
         }

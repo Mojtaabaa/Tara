@@ -18,7 +18,18 @@ public static class TaraLinkResolverExtensions
         services.AddSingleton<LinkEventSink>();
         services.AddSingleton<ILinkEventSink>(sp => sp.GetRequiredService<LinkEventSink>());
         services.AddSingleton<ILinkRateLimiter, InMemoryLinkRateLimiter>();
+        services.AddSingleton<ILinkDistributedRateLimiter, RedisLinkDistributedRateLimiter>();
+        services.AddSingleton<ILinkGeoIpResolver, LinkGeoIpResolver>();
+        services.AddSingleton<ILinkProtectionClient, LinkProtectionClient>();
         services.AddHttpClient("TaraLinkAnalytics", client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddHttpClient(LinkProtectionClient.ClientName, (sp, client) =>
+        {
+            var security = sp.GetRequiredService<IOptions<LinkResolverOptions>>().Value.Security;
+            var timeout = Math.Clamp(security.RequestTimeoutMs, 200, 10_000);
+            client.Timeout = TimeSpan.FromMilliseconds(timeout);
+            if (!string.IsNullOrWhiteSpace(security.ManagementApiBaseUri))
+                client.BaseAddress = new Uri(security.ManagementApiBaseUri.TrimEnd('/') + "/");
+        });
         services.AddHostedService<LinkEventDispatchService>();
         services.AddSingleton<LinkResolverReadinessHealthCheck>();
         services.AddHealthChecks().AddCheck<LinkResolverReadinessHealthCheck>("link-resolver-readiness", tags: ["ready"]);

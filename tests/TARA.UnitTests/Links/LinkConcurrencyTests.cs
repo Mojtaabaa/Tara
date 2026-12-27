@@ -38,6 +38,16 @@ public sealed class LinkSqlConcurrencyFixture : IDisposable
                     ["Tara:Link:ApiRateLimit:Enabled"] = "false",
                     ["Tara:Link:Analytics:Enabled"] = "true",
                     ["Tara:Link:Analytics:IngestApiKey"] = "test-only-link-ingest-key",
+                    ["Tara:Link:Resolver:ApiKey"] = "test-only-link-ingest-key",
+                    ["Tara:Link:Qr:Enabled"] = "true",
+                    ["Tara:Link:Password:Enabled"] = "true",
+                    ["Tara:Link:Usage:Enabled"] = "true",
+                    ["Tara:Link:AccessPolicy:Enabled"] = "true",
+                    ["Tara:Link:BotDetection:Enabled"] = "true",
+                    ["Tara:Link:Bulk:Enabled"] = "true",
+                    ["Tara:Link:Retention:Enabled"] = "true",
+                    ["Tara:Link:Jobs:WorkerEnabled"] = "false",
+                    ["Tara:Link:Analytics:RollupsEnabled"] = "false",
                     ["Tara:Jwt:Issuer"] = "TARA",
                     ["Tara:Jwt:Audience"] = "TARA.Console",
                     ["Tara:Jwt:SigningKey"] = "dev-only-signing-key-change-in-production-min-32-chars!!",
@@ -318,6 +328,90 @@ public sealed class LinkConcurrencyTests : IClassFixture<LinkSqlConcurrencyFixtu
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    [Fact]
+    public async Task Concurrent_sql_single_use_consumption_allows_exact_limit_on_real_sql()
+    {
+        var (envId, domain, token) = await CreateEnvironmentAndDomainAsync();
+        using var admin = _fixture.Factory.CreateClient();
+        var link = await CreateLinkAsync(admin, envId, domain.Id, token, $"once-{Guid.NewGuid():N}"[..16], "https://dest.example.test/once");
+
+        using (var secGet = await SendAsync(admin, HttpMethod.Get, $"/api/v1/environments/{envId}/links/{link.Id}/security", token))
+        {
+            var sec = (await secGet.Content.ReadFromJsonAsync<LinkSecuritySettingsDto>(JsonOptions))!;
+            using var set = CreateRequest(HttpMethod.Put, $"/api/v1/environments/{envId}/links/{link.Id}/security/usage", token,
+                new { usageLimit = 5 });
+            set.Headers.TryAddWithoutValidation("If-Match", sec.ETag);
+            using var setResponse = await admin.SendAsync(set);
+            setResponse.EnsureSuccessStatusCode();
+        }
+
+        var tasks = Enumerable.Range(0, 20).Select(async i =>
+        {
+            using var client = _fixture.Factory.CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/link-resolver/usage/consume")
+            {
+                Content = JsonContent.Create(new
+                {
+                    linkId = link.Id,
+                    environmentId = envId,
+                    consumptionKey = $"sql-race-{Guid.NewGuid():N}",
+                }),
+            };
+            request.Headers.TryAddWithoutValidation("X-Tara-Link-Node-Key", "test-only-link-ingest-key");
+            using var response = await client.SendAsync(request);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.IsSuccessStatusCode, body);
+            return JsonSerializer.Deserialize<LinkUsageConsumeResponse>(body, JsonOptions)!;
+        });
+        var results = await Task.WhenAll(tasks);
+        Assert.Equal(5, results.Count(r => r.Consumed));
+        Assert.Equal(15, results.Count(r => !r.Consumed && r.Code == "limit_reached"));
+
+        using var scope = _fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
+        var row = await db.Links.AsNoTracking().FirstAsync(l => l.Id == link.Id);
+        Assert.Equal(5, row.UsedCount);
+        Assert.Equal(5, await db.LinkUsageConsumptions.CountAsync(c => c.LinkId == link.Id));
+    }
+
+    [Fact]
+    public async Task Concurrent_sql_same_consumption_key_is_idempotent_and_never_double_spends()
+    {
+        var (envId, domain, token) = await CreateEnvironmentAndDomainAsync();
+        using var admin = _fixture.Factory.CreateClient();
+        var link = await CreateLinkAsync(admin, envId, domain.Id, token, $"idemuse-{Guid.NewGuid():N}"[..16], "https://dest.example.test/idem-use");
+        using (var secGet = await SendAsync(admin, HttpMethod.Get, $"/api/v1/environments/{envId}/links/{link.Id}/security", token))
+        {
+            var sec = (await secGet.Content.ReadFromJsonAsync<LinkSecuritySettingsDto>(JsonOptions))!;
+            using var set = CreateRequest(HttpMethod.Put, $"/api/v1/environments/{envId}/links/{link.Id}/security/usage", token,
+                new { usageLimit = 1 });
+            set.Headers.TryAddWithoutValidation("If-Match", sec.ETag);
+            using var setResponse = await admin.SendAsync(set);
+            setResponse.EnsureSuccessStatusCode();
+        }
+
+        var key = $"same-key-{Guid.NewGuid():N}";
+        var tasks = Enumerable.Range(0, 20).Select(async _ =>
+        {
+            using var client = _fixture.Factory.CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/link-resolver/usage/consume")
+            {
+                Content = JsonContent.Create(new { linkId = link.Id, environmentId = envId, consumptionKey = key }),
+            };
+            request.Headers.TryAddWithoutValidation("X-Tara-Link-Node-Key", "test-only-link-ingest-key");
+            using var response = await client.SendAsync(request);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.IsSuccessStatusCode, body);
+            return JsonSerializer.Deserialize<LinkUsageConsumeResponse>(body, JsonOptions)!;
+        });
+        var results = await Task.WhenAll(tasks);
+        Assert.All(results, r => Assert.True(r.Consumed));
+        using var scope = _fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
+        Assert.Equal(1, (await db.Links.AsNoTracking().FirstAsync(l => l.Id == link.Id)).UsedCount);
+        Assert.Equal(1, await db.LinkUsageConsumptions.CountAsync(c => c.LinkId == link.Id && c.ConsumptionKey == key));
+    }
 
     private async Task<(Guid EnvId, LinkDomainDto Domain, string Token)> CreateEnvironmentAndDomainAsync()
     {

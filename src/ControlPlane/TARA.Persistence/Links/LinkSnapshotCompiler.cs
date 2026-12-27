@@ -22,7 +22,7 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
         var domainIds = domains.Select(d => d.Id).ToHashSet();
 
         var links = await db.Links.AsNoTracking()
-            .Where(l => l.EnvironmentId == environmentId && l.DeletedUtc == null)
+            .Where(l => l.EnvironmentId == environmentId && l.DeletedUtc == null && !l.IsQuarantined)
             .Include(l => l.Destinations)
             .OrderBy(l => l.DomainId).ThenBy(l => l.Slug)
             .ToListAsync(cancellationToken);
@@ -47,6 +47,7 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
                 continue;
 
             var policy = LinkService.ParsePolicy(link.QueryPolicyJson);
+            var accessPolicy = LinkSecurityService.ParseAccessPolicy(link.AccessPolicyJson);
             resolverLinks.Add(new LinkResolverLink(
                 link.Id,
                 link.DomainId,
@@ -65,7 +66,15 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
                     policy.Utm is null
                         ? null
                         : new LinkUtmDto(policy.Utm.Source, policy.Utm.Medium, policy.Utm.Campaign, policy.Utm.Term, policy.Utm.Content, policy.Utm.Override)),
-                link.CategoryId));
+                link.CategoryId,
+                HasPassword: link.PasswordHash is not null,
+                PasswordUpdatedTicks: link.PasswordUpdatedUtc?.Ticks ?? 0,
+                UsageLimit: link.UsageLimit ?? 0,
+                UsedCount: link.UsedCount,
+                AccessPolicy: MapAccessPolicy(accessPolicy),
+                RateLimitPerMinute: link.RateLimitPerMinute ?? 0,
+                RateLimitDistributed: link.RateLimitDistributed,
+                RateLimitFailOpen: link.RateLimitFailOpen));
         }
 
         var reserved = effective.ReservedSlugs
@@ -77,6 +86,36 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
             .ToList();
         var resolverSettings = new LinkResolverSettings(reserved);
         return new LinkResolverDocument(environmentId, resolverDomains, resolverLinks, resolverSettings);
+    }
+
+    private static LinkResolverAccessPolicy? MapAccessPolicy(LinkAccessPolicyDto policy)
+    {
+        var hasRules =
+            policy.AllowedCidrs is { Count: > 0 } ||
+            policy.DeniedCidrs is { Count: > 0 } ||
+            policy.AllowedCountries is { Count: > 0 } ||
+            policy.DeniedCountries is { Count: > 0 } ||
+            policy.AllowedDevices is { Count: > 0 } ||
+            policy.DeniedDevices is { Count: > 0 } ||
+            policy.AllowedBrowsers is { Count: > 0 } ||
+            policy.DeniedBrowsers is { Count: > 0 } ||
+            policy.AllowedOperatingSystems is { Count: > 0 } ||
+            policy.DeniedOperatingSystems is { Count: > 0 } ||
+            policy.BlockBots;
+        if (!hasRules)
+            return null;
+        return new LinkResolverAccessPolicy(
+            policy.AllowedCidrs,
+            policy.DeniedCidrs,
+            policy.AllowedCountries,
+            policy.DeniedCountries,
+            policy.AllowedDevices,
+            policy.DeniedDevices,
+            policy.AllowedBrowsers,
+            policy.DeniedBrowsers,
+            policy.AllowedOperatingSystems,
+            policy.DeniedOperatingSystems,
+            policy.BlockBots);
     }
 
     public static LinkResolverDocument EmptyDocument(Guid environmentId) =>

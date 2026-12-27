@@ -467,6 +467,166 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("IntelligenceSettings", "intelligence");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkAbuseReportRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("LinkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReportedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ReportedUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("ReviewedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "Status", "CreatedUtc");
+
+                    b.ToTable("AbuseReports", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkAnalyticsDeadLetterRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ProcessedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessedUtc", "CreatedUtc");
+
+                    b.ToTable("AnalyticsDeadLetters", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkAnalyticsRollupStateRecord", b =>
+                {
+                    b.Property<Guid>("EnvironmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("LastRollupHourUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("EnvironmentId");
+
+                    b.ToTable("AnalyticsRollupStates", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkBlocklistRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Pattern")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("PatternNormalized")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "PatternNormalized", "Kind");
+
+                    b.HasIndex("EnvironmentId", "TenantId", "Enabled");
+
+                    b.ToTable("BlocklistEntries", "links");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.LinkCategoryRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -534,6 +694,18 @@ namespace TARA.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Browser")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("DeviceType")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<Guid?>("DomainId")
                         .HasColumnType("uniqueidentifier");
 
@@ -548,6 +720,10 @@ namespace TARA.Persistence.Migrations
 
                     b.Property<DateTime>("OccurredUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("OperatingSystem")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("Outcome")
                         .IsRequired()
@@ -570,6 +746,26 @@ namespace TARA.Persistence.Migrations
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("UtmCampaign")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("UtmContent")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("UtmMedium")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("UtmSource")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("UtmTerm")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("VisitorKey")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -578,11 +774,68 @@ namespace TARA.Persistence.Migrations
 
                     b.HasIndex("EnvironmentId", "OccurredUtc");
 
+                    b.HasIndex("EnvironmentId", "ReceivedUtc");
+
                     b.HasIndex("LinkId", "OccurredUtc");
 
                     b.HasIndex("TenantId", "OccurredUtc");
 
                     b.ToTable("ClickEvents", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkDailyStatisticRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Clicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("DayUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DomainId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Errors")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("P95ResolutionMs")
+                        .HasColumnType("float");
+
+                    b.Property<double>("P99ResolutionMs")
+                        .HasColumnType("float");
+
+                    b.Property<double>("ResolutionAvgMs")
+                        .HasColumnType("float");
+
+                    b.Property<long>("ResolutionCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("UniqueVisitorsApprox")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "DayUtc");
+
+                    b.HasIndex("EnvironmentId", "LinkId", "DayUtc")
+                        .IsUnique();
+
+                    b.ToTable("DailyStatistics", "links");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.LinkDestinationRecord", b =>
@@ -651,6 +904,61 @@ namespace TARA.Persistence.Migrations
                     b.HasIndex("LinkId", "IsEnabled", "Priority");
 
                     b.ToTable("Destinations", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkDimensionStatisticRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("BucketStartUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Clicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DimensionType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("DimensionValue")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("DomainId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Granularity")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("UniqueVisitorsApprox")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "BucketStartUtc", "Granularity");
+
+                    b.HasIndex("EnvironmentId", "LinkId", "BucketStartUtc", "DimensionType", "DimensionValue")
+                        .HasDatabaseName("IX_LinkDimensionStatistics_BucketLookup");
+
+                    b.ToTable("DimensionStatistics", "links");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.LinkDomainRecord", b =>
@@ -819,6 +1127,9 @@ namespace TARA.Persistence.Migrations
                     b.Property<Guid>("EnvironmentId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AnalyticsAggregateRetentionMonths")
+                        .HasColumnType("int");
+
                     b.Property<int>("AnalyticsRawRetentionDays")
                         .HasColumnType("int");
 
@@ -857,6 +1168,61 @@ namespace TARA.Persistence.Migrations
                     b.HasKey("EnvironmentId");
 
                     b.ToTable("EnvironmentSettings", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkHourlyStatisticRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Clicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("DomainId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Errors")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("HourUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("P95ResolutionMs")
+                        .HasColumnType("float");
+
+                    b.Property<double>("P99ResolutionMs")
+                        .HasColumnType("float");
+
+                    b.Property<double>("ResolutionAvgMs")
+                        .HasColumnType("float");
+
+                    b.Property<long>("ResolutionCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("UniqueVisitorsApprox")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "HourUtc");
+
+                    b.HasIndex("EnvironmentId", "LinkId", "HourUtc")
+                        .IsUnique();
+
+                    b.ToTable("HourlyStatistics", "links");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.LinkIdempotencyKeyRecord", b =>
@@ -906,11 +1272,167 @@ namespace TARA.Persistence.Migrations
                     b.ToTable("IdempotencyKeys", "links");
                 });
 
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkJobRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CancelRequested")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("CompletedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DuplicatePolicy")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ErrorReportJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ExpiresUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Format")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("JobType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("Payload")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<int>("Processed")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("ResultContent")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ResultContentType")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ResultFileName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("StartedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<int>("Succeeded")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresUtc");
+
+                    b.HasIndex("EnvironmentId", "Status", "CreatedUtc");
+
+                    b.ToTable("Jobs", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkQrTemplateRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "TenantId", "NameNormalized")
+                        .IsUnique()
+                        .HasFilter("[TenantId] IS NOT NULL");
+
+                    b.ToTable("QrTemplates", "links");
+                });
+
             modelBuilder.Entity("TARA.Persistence.Entities.LinkRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccessPolicyJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("CampaignId")
                         .HasColumnType("uniqueidentifier");
@@ -949,13 +1471,43 @@ namespace TARA.Persistence.Migrations
                     b.Property<bool>("IsPermanent")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsQuarantined")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("LastAccessedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime?>("PasswordUpdatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("QuarantinedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("QuarantinedReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime?>("QuarantinedUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("QueryPolicyJson")
                         .IsRequired()
                         .HasMaxLength(8000)
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("RateLimitDistributed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RateLimitFailOpen")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("RateLimitPerMinute")
+                        .HasColumnType("int");
 
                     b.Property<int>("RedirectType")
                         .HasColumnType("int");
@@ -988,6 +1540,12 @@ namespace TARA.Persistence.Migrations
 
                     b.Property<DateTime>("UpdatedUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("UsageLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("ValidFromUtc")
                         .HasColumnType("datetime2");
@@ -1136,6 +1694,40 @@ namespace TARA.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("TenantPolicies", "links");
+                });
+
+            modelBuilder.Entity("TARA.Persistence.Entities.LinkUsageConsumptionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClientKeyHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("ConsumedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConsumptionKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("EnvironmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvironmentId", "ConsumptionKey")
+                        .IsUnique();
+
+                    b.HasIndex("LinkId", "ConsumedUtc");
+
+                    b.ToTable("UsageConsumptions", "links");
                 });
 
             modelBuilder.Entity("TARA.Persistence.Entities.MaintenanceWindowRecord", b =>

@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -12,17 +11,22 @@ using TARA.Contracts.Links;
 
 namespace TARA.LinkResolver;
 
-public sealed partial class LinkResolverMiddleware(
+public sealed class LinkResolverMiddleware(
     RequestDelegate next,
     IOptions<LinkResolverOptions> options,
     LinkResolverPolicyProvider policies,
     ILinkRateLimiter rateLimiter,
+    ILinkDistributedRateLimiter distributedRateLimiter,
     ILinkEventSink eventSink,
+    ILinkProtectionClient protectionClient,
+    ILinkGeoIpResolver geoIpResolver,
     LinkMetrics metrics,
     ILogger<LinkResolverMiddleware> logger)
 {
     private readonly byte[] _visitorSalt = ResolveSalt(options.Value.VisitorSalt);
-    private static readonly string[] AllowedMethods = [HttpMethods.Get, HttpMethods.Head];
+    private readonly byte[] _grantKey = ResolveGrantKey(options.Value);
+    private static readonly string[] AllowedMethods = [HttpMethods.Get, HttpMethods.Head, HttpMethods.Post];
+    private const string GrantCookieName = "tara_link_grant";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -58,11 +62,13 @@ public sealed partial class LinkResolverMiddleware(
 
         var sw = Stopwatch.StartNew();
         metrics.RequestsTotal.Add(1);
-
-        var methodAllowed = AllowedMethods.Contains(context.Request.Method, StringComparer.OrdinalIgnoreCase);
-        if (!methodAllowed)
+        var method = context.Request.Method;
+        var isGet = HttpMethods.IsGet(method);
+        var isHead = HttpMethods.IsHead(method);
+        var isPost = HttpMethods.IsPost(method);
+        if (!AllowedMethods.Contains(method, StringComparer.OrdinalIgnoreCase))
         {
-            context.Response.Headers.Allow = "GET, HEAD";
+            context.Response.Headers.Allow = "GET, HEAD, POST";
             await CompleteErrorAsync(context, sw, StatusCodes.Status405MethodNotAllowed, "method_not_allowed",
                 state, domain, null, "MethodNotAllowed", "rate");
             return;
@@ -91,10 +97,14 @@ public sealed partial class LinkResolverMiddleware(
             return;
         }
 
+        var clientIp = context.Connection.RemoteIpAddress;
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        var agent = LinkUserAgentClassifier.Classify(userAgent);
+
         if (settings.RateLimit.Enabled && domain.RateLimitPerMinute > 0)
         {
-            var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-            var decision = rateLimiter.TryAcquire($"{domain.Host}|{clientIp}", domain.RateLimitPerMinute);
+            var clientKey = ClientKey(clientIp);
+            var decision = rateLimiter.TryAcquire($"{domain.Host}|{clientKey}", domain.RateLimitPerMinute);
             if (!decision.Allowed)
             {
                 context.Response.Headers.RetryAfter = decision.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
@@ -110,6 +120,14 @@ public sealed partial class LinkResolverMiddleware(
         {
             await CompleteErrorAsync(context, sw, StatusCodes.Status404NotFound, "not_found",
                 state, domain, null, "NotFound", "security");
+            return;
+        }
+
+        if (isPost && (!IsFormContent(context) || (!link.HasPassword && link.UsageLimit <= 0)))
+        {
+            context.Response.Headers.Allow = "GET, HEAD";
+            await CompleteErrorAsync(context, sw, StatusCodes.Status405MethodNotAllowed, "method_not_allowed",
+                state, domain, link, "MethodNotAllowed", "rate");
             return;
         }
 
@@ -130,16 +148,329 @@ public sealed partial class LinkResolverMiddleware(
             return;
         }
 
-        Uri destination;
+        if (!EvaluateAccessPolicy(link.AccessPolicy, clientIp, agent, geoIpResolver, out var policyStatus, out var policyCode))
+        {
+            metrics.SecurityBlockedTotal.Add(1);
+            await CompleteErrorAsync(context, sw, policyStatus, policyCode, state, domain, link,
+                policyCode == "geo_unavailable" ? "Error" : "Blocked",
+                policyCode == "geo_unavailable" ? "error" : "security");
+            return;
+        }
+
+        if (link.RateLimitPerMinute > 0)
+        {
+            var limitDecision = await CheckLinkRateLimitAsync(context, state, domain, link, clientIp, settings);
+            if (!limitDecision.Allowed)
+            {
+                if (limitDecision.RetryAfterSeconds > 0)
+                    context.Response.Headers.RetryAfter = limitDecision.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+                metrics.RateLimitedTotal.Add(1);
+                if (limitDecision.Unavailable)
+                {
+                    metrics.RateLimitBackendFailuresTotal.Add(1);
+                    await CompleteErrorAsync(context, sw, StatusCodes.Status503ServiceUnavailable, "rate_limit_unavailable",
+                        state, domain, link, "Error", "error");
+                }
+                else
+                {
+                    await CompleteErrorAsync(context, sw, StatusCodes.Status429TooManyRequests, "rate_limited",
+                        state, domain, link, "RateLimited", "rate");
+                }
+                return;
+            }
+        }
+
+        if (link.HasPassword)
+        {
+            if (HasPasswordInQuery(context))
+            {
+                metrics.SecurityBlockedTotal.Add(1);
+                await CompleteErrorAsync(context, sw, StatusCodes.Status400BadRequest, "password_in_query",
+                    state, domain, link, "Blocked", "security");
+                return;
+            }
+
+            if (!HasValidPasswordGrant(context, state, link, settings))
+            {
+                if (isPost)
+                {
+                    await HandlePasswordPostAsync(context, sw, state, domain, link, settings, clientIp, agent);
+                    return;
+                }
+
+                metrics.PasswordChallengesTotal.Add(1);
+                await WritePasswordFormAsync(context, StatusCodes.Status200OK, link, settings, errorCode: null, isHead);
+                return;
+            }
+        }
+
+        if (link.UsageLimit > 0)
+        {
+            if (link.UsedCount >= link.UsageLimit)
+            {
+                metrics.UsageRejectedTotal.Add(1);
+                await CompleteErrorAsync(context, sw, StatusCodes.Status410Gone, "limit_reached",
+                    state, domain, link, "LimitReached", "usage");
+                return;
+            }
+
+            if (isPost)
+            {
+                await HandleUsageConfirmPostAsync(context, sw, state, domain, link, settings, clientIp, agent);
+                return;
+            }
+
+            await WriteUsageConfirmFormAsync(context, StatusCodes.Status200OK, link, settings, isHead);
+            return;
+        }
+
+        if (isPost)
+        {
+            context.Response.Headers.Allow = "GET, HEAD";
+            await CompleteErrorAsync(context, sw, StatusCodes.Status405MethodNotAllowed, "method_not_allowed",
+                state, domain, link, "MethodNotAllowed", "rate");
+            return;
+        }
+
+        if (!TryBuildDestination(context, state, domain, link, out var destination, out var failureStatus, out var failureCode))
+        {
+            await CompleteErrorAsync(context, sw, failureStatus, failureCode, state, domain, link,
+                failureCode == "invalid_redirect_loop" ? "Blocked" : "Error",
+                failureCode == "invalid_redirect_loop" ? "security" : "error");
+            return;
+        }
+
+        var resolutionMs = (int)Math.Max(0, sw.Elapsed.TotalMilliseconds);
+        metrics.RedirectsTotal.Add(1, new KeyValuePair<string, object?>("redirect_type", link.RedirectType));
+        metrics.ResolutionDuration.Record(sw.Elapsed.TotalMilliseconds);
+
+        context.Response.StatusCode = link.RedirectType is 301 or 302 or 303 or 307 or 308 ? link.RedirectType : StatusCodes.Status302Found;
+        context.Response.Headers.Location = destination!.AbsoluteUri;
+        ApplySecurityHeaders(context.Response);
+        context.Response.Headers.CacheControl = "no-store";
+
+        EnqueueEvent(context, state, domain, link, "Redirected", context.Response.StatusCode, resolutionMs, settings,
+            clientIp, agent);
+        if (isHead)
+            return;
+        await context.Response.CompleteAsync();
+    }
+
+    private async Task<LinkRateLimitedOutcome> CheckLinkRateLimitAsync(
+        HttpContext context,
+        LinkResolverState state,
+        LinkResolverDomain domain,
+        LinkResolverLink link,
+        IPAddress? clientIp,
+        LinkResolverOptions settings)
+    {
+        var clientKey = ClientKey(clientIp);
+        if (link.RateLimitDistributed && distributedRateLimiter.IsEnabled)
+        {
+            var key = $"{state.EnvironmentId:N}:{link.Id:N}:{clientKey}";
+            var allowFailOpen = settings.RateLimit.AllowFailOpen && link.RateLimitFailOpen;
+            var decision = await distributedRateLimiter.TryAcquireAsync(
+                key, link.RateLimitPerMinute, allowFailOpen, context.RequestAborted);
+            return new LinkRateLimitedOutcome(decision.Allowed, decision.RetryAfterSeconds, decision.Unavailable);
+        }
+
+        var local = rateLimiter.TryAcquire($"link|{state.EnvironmentId:N}|{link.Id:N}|{clientKey}", link.RateLimitPerMinute);
+        return new LinkRateLimitedOutcome(local.Allowed, local.RetryAfterSeconds, false);
+    }
+
+    private async Task HandlePasswordPostAsync(
+        HttpContext context,
+        Stopwatch sw,
+        LinkResolverState state,
+        LinkResolverDomain domain,
+        LinkResolverLink link,
+        LinkResolverOptions settings,
+        IPAddress? clientIp,
+        LinkUserAgentInfo agent)
+    {
+        if (!IsFormContent(context) || !(await TryReadFormSafeAsync(context)))
+        {
+            await CompleteErrorAsync(context, sw, StatusCodes.Status400BadRequest, "invalid_request",
+                state, domain, link, "Blocked", "security");
+            return;
+        }
+
+        var form = context.Request.Form;
+        var csrf = form["__csrf"].ToString();
+        if (!TryValidateToken(csrf, "pwcsrf", state, link, out _) ||
+            !string.Equals(form["action"].ToString(), "password", StringComparison.Ordinal))
+        {
+            metrics.SecurityBlockedTotal.Add(1);
+            await CompleteErrorAsync(context, sw, StatusCodes.Status400BadRequest, "invalid_request",
+                state, domain, link, "Blocked", "security");
+            return;
+        }
+
+        var attemptsKey = $"pw|{state.EnvironmentId:N}|{link.Id:N}|{ClientKey(clientIp)}";
+        var limitDecision = rateLimiter.TryAcquire(attemptsKey, settings.Security.PasswordVerifyPerMinute);
+        if (!limitDecision.Allowed)
+        {
+            context.Response.Headers.RetryAfter = limitDecision.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+            metrics.RateLimitedTotal.Add(1);
+            await WritePasswordFormAsync(context, StatusCodes.Status429TooManyRequests, link, settings, "rate_limited", false,
+                limitDecision.RetryAfterSeconds);
+            return;
+        }
+
+        var password = form["password"].ToString();
+        if (string.IsNullOrEmpty(password) || password.Length > Math.Clamp(settings.Security.MaxPasswordLength, 16, 1024))
+        {
+            metrics.PasswordVerifyFailuresTotal.Add(1);
+            await WritePasswordFormAsync(context, StatusCodes.Status401Unauthorized, link, settings, "invalid_password", false);
+            return;
+        }
+
+        var verification = await protectionClient.VerifyPasswordAsync(
+            state.EnvironmentId, link.Id, password, ClientKey(clientIp), context.RequestAborted);
+        if (verification is null)
+        {
+            await CompleteErrorAsync(context, sw, StatusCodes.Status503ServiceUnavailable, "service_unavailable",
+                state, domain, link, "Error", "error");
+            return;
+        }
+
+        if (!verification.Valid)
+        {
+            if (string.Equals(verification.Code, "rate_limited", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.Headers.RetryAfter = (verification.RetryAfterSeconds ?? 60).ToString(CultureInfo.InvariantCulture);
+                metrics.RateLimitedTotal.Add(1);
+                await WritePasswordFormAsync(context, StatusCodes.Status429TooManyRequests, link, settings, "rate_limited", false,
+                    verification.RetryAfterSeconds ?? 60);
+                return;
+            }
+
+            metrics.PasswordVerifyFailuresTotal.Add(1);
+            await WritePasswordFormAsync(context, StatusCodes.Status401Unauthorized, link, settings, "invalid_password", false);
+            return;
+        }
+
+        var expires = DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(settings.Security.PasswordGrantMinutes, 1, 1440));
+        var grant = CreateToken("grant", state, link, expires,
+            link.PasswordUpdatedTicks.ToString(CultureInfo.InvariantCulture));
+        context.Response.Cookies.Append(GrantCookieName, grant, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = context.Request.IsHttps || string.Equals(context.Request.Scheme, "https", StringComparison.OrdinalIgnoreCase),
+            SameSite = SameSiteMode.Lax,
+            Path = $"/{link.Slug}",
+            MaxAge = expires - DateTimeOffset.UtcNow,
+            IsEssential = true,
+        });
+        context.Response.StatusCode = StatusCodes.Status303SeeOther;
+        context.Response.Headers.Location = BuildSamePathLocation(context, link);
+        ApplySecurityHeaders(context.Response);
+        context.Response.Headers.CacheControl = "no-store";
+        EnqueueEvent(context, state, domain, link, "PasswordVerified", StatusCodes.Status303SeeOther,
+            (int)Math.Max(0, sw.Elapsed.TotalMilliseconds), settings, clientIp, agent);
+        await context.Response.CompleteAsync();
+    }
+
+    private async Task HandleUsageConfirmPostAsync(
+        HttpContext context,
+        Stopwatch sw,
+        LinkResolverState state,
+        LinkResolverDomain domain,
+        LinkResolverLink link,
+        LinkResolverOptions settings,
+        IPAddress? clientIp,
+        LinkUserAgentInfo agent)
+    {
+        if (IsPreviewRequest(context) || agent.IsBot)
+        {
+            metrics.SecurityBlockedTotal.Add(1);
+            await CompleteErrorAsync(context, sw, StatusCodes.Status403Forbidden, "bot_blocked",
+                state, domain, link, "Blocked", "security");
+            return;
+        }
+
+        if (!IsFormContent(context) || !(await TryReadFormSafeAsync(context)))
+        {
+            await CompleteErrorAsync(context, sw, StatusCodes.Status400BadRequest, "invalid_request",
+                state, domain, link, "Blocked", "security");
+            return;
+        }
+
+        var form = context.Request.Form;
+        var csrf = form["__csrf"].ToString();
+        if (!TryValidateToken(csrf, "usecsrf", state, link, out _) ||
+            !string.Equals(form["action"].ToString(), "confirm", StringComparison.Ordinal))
+        {
+            metrics.SecurityBlockedTotal.Add(1);
+            await CompleteErrorAsync(context, sw, StatusCodes.Status400BadRequest, "invalid_request",
+                state, domain, link, "Blocked", "security");
+            return;
+        }
+
+        // The signed confirmation token hash is the idempotency key for SQL consumption.
+        var consumptionKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(csrf))).ToLowerInvariant();
+        var consumption = await protectionClient.ConsumeUsageAsync(
+            state.EnvironmentId, link.Id, consumptionKey, context.RequestAborted);
+        if (consumption is null)
+        {
+            await CompleteErrorAsync(context, sw, StatusCodes.Status503ServiceUnavailable, "service_unavailable",
+                state, domain, link, "Error", "error");
+            return;
+        }
+
+        if (!consumption.Consumed)
+        {
+            metrics.UsageRejectedTotal.Add(1);
+            var (status, code, outcome) = consumption.Code switch
+            {
+                "limit_reached" => (StatusCodes.Status410Gone, "limit_reached", "LimitReached"),
+                "disabled" => (StatusCodes.Status410Gone, "disabled", "Disabled"),
+                "expired" => (StatusCodes.Status410Gone, "expired", "Expired"),
+                "not_found" => (StatusCodes.Status404NotFound, "not_found", "NotFound"),
+                _ => (StatusCodes.Status503ServiceUnavailable, "service_unavailable", "Error"),
+            };
+            await CompleteErrorAsync(context, sw, status, code, state, domain, link, outcome, "usage");
+            return;
+        }
+
+        if (!TryBuildDestination(context, state, domain, link, out var destination, out var failureStatus, out var failureCode))
+        {
+            await CompleteErrorAsync(context, sw, failureStatus, failureCode, state, domain, link,
+                failureCode == "invalid_redirect_loop" ? "Blocked" : "Error",
+                failureCode == "invalid_redirect_loop" ? "security" : "error");
+            return;
+        }
+
+        var resolutionMs = (int)Math.Max(0, sw.Elapsed.TotalMilliseconds);
+        metrics.UsageConsumedTotal.Add(1);
+        metrics.RedirectsTotal.Add(1, new KeyValuePair<string, object?>("redirect_type", StatusCodes.Status303SeeOther));
+        metrics.ResolutionDuration.Record(sw.Elapsed.TotalMilliseconds);
+        context.Response.StatusCode = StatusCodes.Status303SeeOther;
+        context.Response.Headers.Location = destination!.AbsoluteUri;
+        ApplySecurityHeaders(context.Response);
+        context.Response.Headers.CacheControl = "no-store";
+        EnqueueEvent(context, state, domain, link, "Redirected", StatusCodes.Status303SeeOther, resolutionMs, settings,
+            clientIp, agent);
+        await context.Response.CompleteAsync();
+    }
+
+    private bool TryBuildDestination(
+        HttpContext context,
+        LinkResolverState state,
+        LinkResolverDomain domain,
+        LinkResolverLink link,
+        out Uri? destination,
+        out int failureStatus,
+        out string failureCode)
+    {
+        destination = null;
+        failureStatus = StatusCodes.Status503ServiceUnavailable;
+        failureCode = "service_unavailable";
         try
         {
             if (!LinkUrlRules.TryValidateDestinationUrl(link.DestinationUrl, out var parsed, out _, allowPrivateNetwork: true) ||
                 parsed is null)
-            {
-                await CompleteErrorAsync(context, sw, StatusCodes.Status503ServiceUnavailable, "service_unavailable",
-                    state, domain, link, "Error", "error");
-                return;
-            }
+                return false;
 
             var incoming = context.Request.Query
                 .SelectMany(pair => pair.Value.Select(v => new KeyValuePair<string, string>(pair.Key, v ?? string.Empty)))
@@ -162,34 +493,19 @@ public sealed partial class LinkResolverMiddleware(
             destination = LinkQueryStringBuilder.Apply(parsed, spec, incoming);
             if (LinkUrlRules.IsRedirectToSelf(destination, domain.Host, link.Slug))
             {
-                metrics.SecurityBlockedTotal.Add(1);
-                await CompleteErrorAsync(context, sw, StatusCodes.Status400BadRequest, "invalid_redirect_loop",
-                    state, domain, link, "Blocked", "security");
-                return;
+                failureStatus = StatusCodes.Status400BadRequest;
+                failureCode = "invalid_redirect_loop";
+                destination = null;
+                return false;
             }
+
+            return true;
         }
         catch (Exception ex) when (ex is UriFormatException or ArgumentException)
         {
             logger.LogWarning("Link {LinkId} destination or query policy is invalid.", link.Id);
-            await CompleteErrorAsync(context, sw, StatusCodes.Status503ServiceUnavailable, "service_unavailable",
-                state, domain, link, "Error", "error");
-            return;
+            return false;
         }
-
-        var resolutionMs = (int)Math.Max(0, sw.Elapsed.TotalMilliseconds);
-        metrics.RedirectsTotal.Add(1, new KeyValuePair<string, object?>("redirect_type", link.RedirectType));
-        metrics.ResolutionDuration.Record(sw.Elapsed.TotalMilliseconds);
-
-        context.Response.StatusCode = link.RedirectType is 301 or 302 or 303 or 307 or 308 ? link.RedirectType : StatusCodes.Status302Found;
-        context.Response.Headers.Location = destination.AbsoluteUri;
-        ApplySecurityHeaders(context.Response);
-        context.Response.Headers.CacheControl = "no-store";
-
-        EnqueueEvent(context, state, domain, link, "Redirected", context.Response.StatusCode, resolutionMs, settings);
-        if (HttpMethods.IsHead(context.Request.Method))
-            return;
-        // Redirect responses intentionally have no body.
-        await context.Response.CompleteAsync();
     }
 
     private async Task CompleteErrorAsync(
@@ -206,7 +522,9 @@ public sealed partial class LinkResolverMiddleware(
         var resolutionMs = (int)Math.Max(0, sw.Elapsed.TotalMilliseconds);
         metrics.ErrorsTotal.Add(1, new KeyValuePair<string, object?>("result", resultLabel));
         metrics.ResolutionDuration.Record(sw.Elapsed.TotalMilliseconds);
-        EnqueueEvent(context, state, domain, link, outcome, null, resolutionMs, options.Value);
+        var agent = LinkUserAgentClassifier.Classify(context.Request.Headers.UserAgent.ToString());
+        EnqueueEvent(context, state, domain, link, outcome, null, resolutionMs, options.Value,
+            context.Connection.RemoteIpAddress, agent);
         await WriteErrorAsync(context, statusCode, code, options.Value);
     }
 
@@ -218,15 +536,17 @@ public sealed partial class LinkResolverMiddleware(
         string outcome,
         int? redirectStatus,
         int resolutionMs,
-        LinkResolverOptions settings)
+        LinkResolverOptions settings,
+        IPAddress? clientIp,
+        LinkUserAgentInfo agent)
     {
         if (!settings.Analytics.Enabled)
             return;
 
         try
         {
-            var userAgent = context.Request.Headers.UserAgent.ToString();
             var eventId = Guid.NewGuid();
+            var country = settings.GeoIp.Enabled ? geoIpResolver.ResolveCountry(clientIp) : null;
             eventSink.TryEnqueue(new LinkClickEventDto(
                 eventId,
                 state.EnvironmentId,
@@ -237,9 +557,19 @@ public sealed partial class LinkResolverMiddleware(
                 outcome,
                 redirectStatus,
                 resolutionMs,
-                ComputeVisitorKey(context, userAgent),
+                ComputeVisitorKey(clientIp, agent, context.Request.Headers.UserAgent.ToString()),
                 ExtractReferrerHost(context.Request.Headers.Referer.ToString()),
-                IsBot(userAgent)));
+                agent.IsBot,
+                null,
+                agent.DeviceType,
+                agent.Browser,
+                agent.OperatingSystem,
+                country,
+                ClipQuery(context, "utm_source"),
+                ClipQuery(context, "utm_medium"),
+                ClipQuery(context, "utm_campaign"),
+                ClipQuery(context, "utm_term"),
+                ClipQuery(context, "utm_content")));
         }
         catch (Exception ex)
         {
@@ -247,14 +577,23 @@ public sealed partial class LinkResolverMiddleware(
         }
     }
 
-    private string? ComputeVisitorKey(HttpContext context, string userAgent)
+    private static string? ClipQuery(HttpContext context, string key)
     {
-        if (string.IsNullOrEmpty(userAgent) && context.Connection.RemoteIpAddress is null)
+        if (!context.Request.Query.TryGetValue(key, out var values)) return null;
+        var value = values.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        return trimmed.Length > 128 ? trimmed[..128] : trimmed;
+    }
+
+    private string? ComputeVisitorKey(IPAddress? address, LinkUserAgentInfo agent, string userAgent)
+    {
+        if (address is null && string.IsNullOrEmpty(userAgent))
             return null;
         try
         {
             var day = DateTime.UtcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-            var input = $"{day}|{context.Connection.RemoteIpAddress}|{userAgent}";
+            var input = $"{day}|{address}|{agent.DeviceType}|{agent.Browser}|{agent.OperatingSystem}";
             using var hmac = new HMACSHA256(_visitorSalt);
             var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(input));
             return Convert.ToHexString(hash).ToLowerInvariant();
@@ -265,18 +604,308 @@ public sealed partial class LinkResolverMiddleware(
         }
     }
 
-    private static string? ExtractReferrerHost(string? referer)
+    private static bool EvaluateAccessPolicy(
+        LinkResolverAccessPolicy? policy,
+        IPAddress? ip,
+        LinkUserAgentInfo agent,
+        ILinkGeoIpResolver geoIp,
+        out int status,
+        out string code)
     {
-        if (string.IsNullOrWhiteSpace(referer)) return null;
-        if (!Uri.TryCreate(referer, UriKind.Absolute, out var uri)) return null;
-        var host = uri.Host.TrimEnd('.').ToLowerInvariant();
-        return host.Length > 256 ? host[..256] : host;
+        status = StatusCodes.Status403Forbidden;
+        code = "access_denied";
+        if (policy is null)
+            return true;
+
+        if (policy.DeniedCidrs is { Count: > 0 } && LinkCidrMatcher.MatchesAny(ip, policy.DeniedCidrs))
+            return false;
+        if (policy.AllowedCidrs is { Count: > 0 } && !LinkCidrMatcher.MatchesAny(ip, policy.AllowedCidrs))
+            return false;
+
+        var hasCountryRules = policy.AllowedCountries is { Count: > 0 } || policy.DeniedCountries is { Count: > 0 };
+        if (hasCountryRules)
+        {
+            if (!geoIp.Enabled || !geoIp.Available)
+            {
+                status = StatusCodes.Status503ServiceUnavailable;
+                code = "geo_unavailable";
+                return false;
+            }
+
+            var country = geoIp.ResolveCountry(ip)?.ToUpperInvariant();
+            if (policy.DeniedCountries is { Count: > 0 } &&
+                country is not null && policy.DeniedCountries.Any(c => string.Equals(c, country, StringComparison.OrdinalIgnoreCase)))
+                return false;
+            if (policy.AllowedCountries is { Count: > 0 } &&
+                (country is null || !policy.AllowedCountries.Any(c => string.Equals(c, country, StringComparison.OrdinalIgnoreCase))))
+                return false;
+        }
+
+        if (!MatchesList(agent.DeviceType, policy.AllowedDevices, policy.DeniedDevices)) return false;
+        if (!MatchesList(agent.Browser, policy.AllowedBrowsers, policy.DeniedBrowsers)) return false;
+        if (!MatchesList(agent.OperatingSystem, policy.AllowedOperatingSystems, policy.DeniedOperatingSystems)) return false;
+        if (policy.BlockBots && agent.IsBot) return false;
+        return true;
     }
 
-    private static bool IsBot(string? userAgent)
+    private static bool MatchesList(string value, IReadOnlyList<string>? allowed, IReadOnlyList<string>? denied)
     {
-        if (string.IsNullOrWhiteSpace(userAgent)) return false;
-        return BotRegex().IsMatch(userAgent);
+        if (denied is { Count: > 0 } && denied.Any(d => string.Equals(d, value, StringComparison.OrdinalIgnoreCase)))
+            return false;
+        if (allowed is { Count: > 0 } && !allowed.Any(a => string.Equals(a, value, StringComparison.OrdinalIgnoreCase)))
+            return false;
+        return true;
+    }
+
+    private static bool HasPasswordInQuery(HttpContext context) =>
+        context.Request.Query.Keys.Any(k =>
+            string.Equals(k, "password", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(k, "pwd", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsFormContent(HttpContext context) =>
+        context.Request.ContentType?.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static async Task<bool> TryReadFormSafeAsync(HttpContext context)
+    {
+        try
+        {
+            if (!context.Request.HasFormContentType) return false;
+            _ = await context.Request.ReadFormAsync(context.RequestAborted);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsPreviewRequest(HttpContext context)
+    {
+        var purpose = context.Request.Headers["Purpose"].ToString();
+        var secPurpose = context.Request.Headers["Sec-Purpose"].ToString();
+        var xPurpose = context.Request.Headers["X-Purpose"].ToString();
+        var xMoz = context.Request.Headers["X-Moz"].ToString();
+        return purpose.Contains("prefetch", StringComparison.OrdinalIgnoreCase) ||
+               purpose.Contains("preview", StringComparison.OrdinalIgnoreCase) ||
+               secPurpose.Contains("prefetch", StringComparison.OrdinalIgnoreCase) ||
+               xPurpose.Contains("prefetch", StringComparison.OrdinalIgnoreCase) ||
+               xPurpose.Contains("preview", StringComparison.OrdinalIgnoreCase) ||
+               xMoz.Contains("prefetch", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool HasValidPasswordGrant(HttpContext context, LinkResolverState state, LinkResolverLink link, LinkResolverOptions settings)
+    {
+        var cookie = context.Request.Cookies[GrantCookieName];
+        if (string.IsNullOrWhiteSpace(cookie)) return false;
+        if (!TryValidateToken(cookie, "grant", state, link, out var extra)) return false;
+        return string.Equals(extra, link.PasswordUpdatedTicks.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    private string CreateToken(string purpose, LinkResolverState state, LinkResolverLink link, DateTimeOffset expires, string extra)
+    {
+        var payload = $"{purpose}|{state.EnvironmentId:N}|{link.Id:N}|{expires.ToUnixTimeSeconds()}|{extra}";
+        var payloadBytes = Encoding.UTF8.GetBytes(payload);
+        var signature = HMACSHA256.HashData(_grantKey, payloadBytes);
+        return $"{Base64UrlEncode(payloadBytes)}.{Base64UrlEncode(signature)}";
+    }
+
+    private bool TryValidateToken(string? token, string purpose, LinkResolverState state, LinkResolverLink link, out string extra)
+    {
+        extra = string.Empty;
+        if (string.IsNullOrWhiteSpace(token)) return false;
+        var parts = token.Split('.');
+        if (parts.Length != 2) return false;
+        try
+        {
+            var payloadBytes = Base64UrlDecode(parts[0]);
+            var signature = Base64UrlDecode(parts[1]);
+            var expected = HMACSHA256.HashData(_grantKey, payloadBytes);
+            if (!CryptographicOperations.FixedTimeEquals(signature, expected))
+                return false;
+            var fields = Encoding.UTF8.GetString(payloadBytes).Split('|');
+            if (fields.Length != 5) return false;
+            if (!string.Equals(fields[0], purpose, StringComparison.Ordinal)) return false;
+            if (!string.Equals(fields[1], state.EnvironmentId.ToString("N"), StringComparison.OrdinalIgnoreCase)) return false;
+            if (!string.Equals(fields[2], link.Id.ToString("N"), StringComparison.OrdinalIgnoreCase)) return false;
+            if (!long.TryParse(fields[3], out var unix) || DateTimeOffset.FromUnixTimeSeconds(unix) <= DateTimeOffset.UtcNow)
+                return false;
+            extra = fields[4];
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static string Base64UrlEncode(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static byte[] Base64UrlDecode(string value)
+    {
+        var padded = value.Replace('-', '+').Replace('_', '/');
+        padded = (padded.Length % 4) switch
+        {
+            2 => padded + "==",
+            3 => padded + "=",
+            _ => padded,
+        };
+        return Convert.FromBase64String(padded);
+    }
+
+    private static string BuildSamePathLocation(HttpContext context, LinkResolverLink link)
+    {
+        var query = context.Request.QueryString;
+        if (query.HasValue && HasPasswordInQuery(context)) query = QueryString.Empty;
+        return $"/{link.Slug}{query.ToUriComponent()}";
+    }
+
+    private async Task WritePasswordFormAsync(
+        HttpContext context,
+        int statusCode,
+        LinkResolverLink link,
+        LinkResolverOptions settings,
+        string? errorCode,
+        bool isHead,
+        int? retryAfterSeconds = null)
+    {
+        var fa = PrefersPersian(context.Request.Headers.AcceptLanguage.ToString());
+        var state = policies.Current;
+        var csrf = CreateToken("pwcsrf", state, link,
+            DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(settings.Security.ConfirmationTokenMinutes, 1, 60)),
+            Guid.NewGuid().ToString("N"));
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "text/html; charset=utf-8";
+        ApplySecurityHeaders(context.Response, allowForm: true);
+        context.Response.Headers.CacheControl = "no-store";
+        if (retryAfterSeconds.HasValue)
+            context.Response.Headers.RetryAfter = retryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture);
+        if (isHead) return;
+
+        var title = fa ? "این لینک محافظت‌شده است" : "This link is password protected";
+        var subtitle = fa ? "برای ادامه رمز عبور را وارد کنید." : "Enter the password to continue.";
+        var error = errorCode switch
+        {
+            "rate_limited" => fa ? "تلاش‌های بیش از حد؛ لطفاً کمی بعد دوباره تلاش کنید." : "Too many attempts. Please try again shortly.",
+            "invalid_password" => fa ? "رمز عبور نادرست است." : "Incorrect password.",
+            _ => null,
+        };
+        var dir = fa ? "rtl" : "ltr";
+        var lang = fa ? "fa" : "en";
+        var brand = fa ? "تارا" : "TARA";
+        var label = fa ? "رمز عبور" : "Password";
+        var submit = fa ? "ادامه" : "Continue";
+        var action = WebUtility.HtmlEncode(context.Request.Path.Value ?? "/");
+        var errorHtml = error is null ? string.Empty : $"<div class=\"error\" role=\"alert\">{WebUtility.HtmlEncode(error)}</div>";
+        var html = $$"""
+        <!DOCTYPE html>
+        <html lang="{{lang}}" dir="{{dir}}">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>{{WebUtility.HtmlEncode(title)}} | {{brand}}</title>
+          <style>
+            html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0f172a;color:#e2e8f0}
+            main{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+            .card{max-width:440px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:32px;text-align:center}
+            .brand{font-weight:700;letter-spacing:.08em;color:#60a5fa;margin-bottom:16px}
+            h1{font-size:1.3rem;margin:0 0 10px}
+            p{margin:0 0 18px;color:#cbd5e1;line-height:1.8}
+            label{display:block;text-align:start;font-size:.9rem;margin-bottom:6px}
+            input[type=password]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:1rem}
+            button{margin-top:16px;width:100%;padding:11px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+            .error{margin-bottom:14px;padding:10px;border-radius:10px;background:#7f1d1d;color:#fecaca;font-size:.9rem}
+          </style>
+        </head>
+        <body>
+          <main>
+            <section class="card">
+              <div class="brand">{{brand}}</div>
+              <h1>{{WebUtility.HtmlEncode(title)}}</h1>
+              <p>{{WebUtility.HtmlEncode(subtitle)}}</p>
+              {{errorHtml}}
+              <form method="post" action="{{action}}" autocomplete="off">
+                <input type="hidden" name="__csrf" value="{{csrf}}">
+                <input type="hidden" name="action" value="password">
+                <label for="tara-link-password">{{label}}</label>
+                <input id="tara-link-password" type="password" name="password" required maxlength="{{Math.Clamp(settings.Security.MaxPasswordLength, 16, 1024)}}" autocomplete="current-password">
+                <button type="submit">{{submit}}</button>
+              </form>
+            </section>
+          </main>
+        </body>
+        </html>
+        """;
+        await context.Response.WriteAsync(html, context.RequestAborted);
+    }
+
+    private async Task WriteUsageConfirmFormAsync(
+        HttpContext context,
+        int statusCode,
+        LinkResolverLink link,
+        LinkResolverOptions settings,
+        bool isHead)
+    {
+        var fa = PrefersPersian(context.Request.Headers.AcceptLanguage.ToString());
+        var state = policies.Current;
+        var csrf = CreateToken("usecsrf", state, link,
+            DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(settings.Security.ConfirmationTokenMinutes, 1, 60)),
+            Guid.NewGuid().ToString("N"));
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "text/html; charset=utf-8";
+        ApplySecurityHeaders(context.Response, allowForm: true);
+        context.Response.Headers.CacheControl = "no-store";
+        if (isHead) return;
+
+        var title = fa ? "تأیید دسترسی به لینک" : "Confirm link access";
+        var subtitle = fa
+            ? "این لینک محدود است. برای ادامه دکمه زیر را بزنید."
+            : "This link has limited uses. Press the button to continue.";
+        var dir = fa ? "rtl" : "ltr";
+        var lang = fa ? "fa" : "en";
+        var brand = fa ? "تارا" : "TARA";
+        var submit = fa ? "ادامه به مقصد" : "Continue";
+        var action = WebUtility.HtmlEncode(context.Request.Path.Value ?? "/");
+        var html = $$"""
+        <!DOCTYPE html>
+        <html lang="{{lang}}" dir="{{dir}}">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>{{WebUtility.HtmlEncode(title)}} | {{brand}}</title>
+          <style>
+            html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0f172a;color:#e2e8f0}
+            main{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+            .card{max-width:440px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:32px;text-align:center}
+            .brand{font-weight:700;letter-spacing:.08em;color:#60a5fa;margin-bottom:16px}
+            h1{font-size:1.3rem;margin:0 0 10px}
+            p{margin:0 0 18px;color:#cbd5e1;line-height:1.8}
+            button{width:100%;padding:11px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+          </style>
+        </head>
+        <body>
+          <main>
+            <section class="card">
+              <div class="brand">{{brand}}</div>
+              <h1>{{WebUtility.HtmlEncode(title)}}</h1>
+              <p>{{WebUtility.HtmlEncode(subtitle)}}</p>
+              <form method="post" action="{{action}}">
+                <input type="hidden" name="__csrf" value="{{csrf}}">
+                <input type="hidden" name="action" value="confirm">
+                <button type="submit">{{submit}}</button>
+              </form>
+            </section>
+          </main>
+        </body>
+        </html>
+        """;
+        await context.Response.WriteAsync(html, context.RequestAborted);
+    }
+
+    private static string ClientKey(IPAddress? address)
+    {
+        var text = address?.ToString() ?? "unknown";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant()[..32];
     }
 
     private static byte[] ResolveSalt(string? configured)
@@ -286,7 +915,25 @@ public sealed partial class LinkResolverMiddleware(
         return RandomNumberGenerator.GetBytes(32);
     }
 
+    private static byte[] ResolveGrantKey(LinkResolverOptions options)
+    {
+        var configured = options.Security.GrantSigningKey;
+        if (string.IsNullOrWhiteSpace(configured))
+            configured = options.VisitorSalt;
+        if (string.IsNullOrWhiteSpace(configured))
+            return RandomNumberGenerator.GetBytes(32);
+        return SHA256.HashData(Encoding.UTF8.GetBytes("tara-link-grant|" + configured));
+    }
+
     private static string NormalizeHost(string host) => host.Trim().TrimEnd('.').ToLowerInvariant();
+
+    private static string? ExtractReferrerHost(string? referer)
+    {
+        if (string.IsNullOrWhiteSpace(referer)) return null;
+        if (!Uri.TryCreate(referer, UriKind.Absolute, out var uri)) return null;
+        var host = uri.Host.TrimEnd('.').ToLowerInvariant();
+        return host.Length > 256 ? host[..256] : host;
+    }
 
     private static string ExtractSlug(string path, out bool isSingleSegment)
     {
@@ -301,13 +948,14 @@ public sealed partial class LinkResolverMiddleware(
         return trimmed;
     }
 
-    private static void ApplySecurityHeaders(HttpResponse response)
+    private static void ApplySecurityHeaders(HttpResponse response, bool allowForm = false)
     {
         response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
         response.Headers.TryAdd("X-Frame-Options", "DENY");
         response.Headers.TryAdd("Referrer-Policy", "no-referrer");
+        var formAction = allowForm ? "'self'" : "'none'";
         response.Headers.TryAdd("Content-Security-Policy",
-            "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+            $"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action {formAction}; frame-ancestors 'none'");
     }
 
     public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, LinkResolverOptions settings)
@@ -333,12 +981,26 @@ public sealed partial class LinkResolverMiddleware(
                 fa ? "این لینک کوتاه در حال حاضر غیرفعال شده است." : "This short link is currently disabled."),
             "rate_limited" => (fa ? "تعداد درخواست‌ها زیاد است" : "Too many requests",
                 fa ? "لطفاً کمی بعد دوباره تلاش کنید." : "Please try again shortly."),
+            "rate_limit_unavailable" => (fa ? "سرویس محدودیت نرخ موقتاً در دسترس نیست" : "Rate limit service unavailable",
+                fa ? "لطفاً کمی بعد دوباره تلاش کنید." : "Please try again later."),
             "method_not_allowed" => (fa ? "درخواست مجاز نیست" : "Method not allowed",
-                fa ? "فقط درخواست‌های GET و HEAD پشتیبانی می‌شوند." : "Only GET and HEAD requests are supported."),
+                fa ? "این نوع درخواست پشتیبانی نمی‌شود." : "This request method is not supported."),
             "service_unavailable" => (fa ? "سرویس موقتاً در دسترس نیست" : "Service temporarily unavailable",
                 fa ? "لطفاً کمی بعد دوباره تلاش کنید." : "Please try again later."),
             "invalid_redirect_loop" => (fa ? "مقصد لینک نامعتبر است" : "Invalid link destination",
                 fa ? "مقصد این لینک پیکربندی معتبری ندارد." : "This link destination is not valid."),
+            "limit_reached" => (fa ? "ظرفیت استفاده از این لینک تکمیل شده است" : "This link has reached its usage limit",
+                fa ? "این لینک کوتاه دیگر قابل استفاده نیست." : "This short link can no longer be used."),
+            "access_denied" => (fa ? "دسترسی مجاز نیست" : "Access denied",
+                fa ? "دسترسی به این لینک برای شما مجاز نیست." : "You are not allowed to access this link."),
+            "geo_unavailable" => (fa ? "سرویس موقعیت جغرافیایی در دسترس نیست" : "GeoIP service unavailable",
+                fa ? "لطفاً کمی بعد دوباره تلاش کنید." : "Please try again later."),
+            "bot_blocked" => (fa ? "دسترسی خودکار مجاز نیست" : "Automated access blocked",
+                fa ? "این درخواست به عنوان دسترسی خودکار شناسایی شد." : "This request was identified as automated access."),
+            "password_in_query" => (fa ? "درخواست نامعتبر است" : "Invalid request",
+                fa ? "رمز عبور نباید در آدرس ارسال شود." : "Password must not be sent in the URL."),
+            "invalid_request" => (fa ? "درخواست نامعتبر است" : "Invalid request",
+                fa ? "درخواست ارسال‌شده معتبر نیست." : "The submitted request is invalid."),
             _ => (fa ? "صفحه مورد نظر یافت نشد" : "Page not found",
                 fa ? "لینک کوتاه مورد نظر وجود ندارد یا در دسترس نیست." : "The requested short link does not exist or is unavailable."),
         };
@@ -392,6 +1054,5 @@ public sealed partial class LinkResolverMiddleware(
         return false;
     }
 
-    [GeneratedRegex(@"(?i)\b(bot|crawler|spider|slurp|preview|facebookexternalhit|slackbot|twitterbot|whatsapp|telegrambot|discordbot|linkpreview|curl|wget|python-requests|headlesschrome|phantomjs)\b")]
-    private static partial Regex BotRegex();
+    private sealed record LinkRateLimitedOutcome(bool Allowed, int RetryAfterSeconds, bool Unavailable);
 }

@@ -19,7 +19,7 @@ public sealed class LinkValidationException(IReadOnlyList<string> errors) : Exce
 {
     public IReadOnlyList<string> Errors { get; } = errors;
 }
-public sealed class LinkFeatureDisabledException() : Exception("TARA Link feature is disabled.");
+public sealed class LinkFeatureDisabledException(string message = "TARA Link feature is disabled.") : Exception(message);
 
 public sealed record LinkAccessContext(
     Guid EnvironmentId,

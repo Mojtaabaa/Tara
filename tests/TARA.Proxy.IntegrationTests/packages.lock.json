@@ -539,6 +539,7 @@
       "tara.linkresolver": {
         "type": "Project",
         "dependencies": {
+          "StackExchange.Redis": "[2.8.31, )",
           "TARA.Common": "[1.0.0, )",
           "TARA.Contracts": "[1.0.0, )",
           "TARA.Telemetry": "[1.0.0, )"

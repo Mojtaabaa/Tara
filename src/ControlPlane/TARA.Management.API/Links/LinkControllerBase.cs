@@ -18,6 +18,10 @@ public abstract class LinkControllerBase(LinkTenantStore tenants) : ControllerBa
         {
             return await action();
         }
+        catch (LinkFeatureDisabledException ex)
+        {
+            return Error(StatusCodes.Status404NotFound, "Feature disabled", ex.Message, "link_feature_disabled");
+        }
         catch (LinkNotFoundException ex)
         {
             return Error(StatusCodes.Status404NotFound, "Not found", ex.Message);
@@ -101,5 +105,12 @@ public abstract class LinkControllerBase(LinkTenantStore tenants) : ControllerBa
         if (!string.IsNullOrEmpty(etag))
             Response.Headers.ETag = etag;
         return Ok(value);
+    }
+
+    protected void RequireFeature(string configurationKey)
+    {
+        var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+        if (!configuration.GetValue(configurationKey, false))
+            throw new LinkFeatureDisabledException($"Enable {configurationKey} to use this TARA Link capability.");
     }
 }

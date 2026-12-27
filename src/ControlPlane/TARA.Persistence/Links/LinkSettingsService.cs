@@ -14,7 +14,8 @@ public sealed record EffectiveLinkSettings(
     int DefaultRedirectStatus,
     int ExpiredStatusCode,
     int AnalyticsRawRetentionDays,
-    int RateLimitPerMinute);
+    int RateLimitPerMinute,
+    int AnalyticsAggregateRetentionMonths = 24);
 
 public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenants)
 {
@@ -45,7 +46,8 @@ public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenant
             effective.ExpiredStatusCode,
             effective.AnalyticsRawRetentionDays,
             effective.RateLimitPerMinute,
-            etag);
+            etag,
+            effective.AnalyticsAggregateRetentionMonths);
     }
 
     public async Task<LinkSettingsDto> UpdateAsync(
@@ -74,6 +76,7 @@ public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenant
         var redirect = request.DefaultRedirectStatus ?? current.DefaultRedirectStatus;
         var expired = request.ExpiredStatusCode ?? current.ExpiredStatusCode;
         var retention = request.AnalyticsRawRetentionDays ?? current.AnalyticsRawRetentionDays;
+        var aggregateRetention = request.AnalyticsAggregateRetentionMonths ?? current.AnalyticsAggregateRetentionMonths;
         var rate = request.RateLimitPerMinute ?? current.RateLimitPerMinute;
 
         var errors = new List<string>();
@@ -84,6 +87,7 @@ public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenant
         if (!AllowedRedirects.Contains(redirect)) errors.Add("DefaultRedirectStatus must be 301, 302, 303, 307 or 308.");
         if (expired is not (404 or 410)) errors.Add("ExpiredStatusCode must be 404 or 410.");
         if (retention is < 1 or > 365) errors.Add("AnalyticsRawRetentionDays must be between 1 and 365.");
+        if (aggregateRetention is < 1 or > 120) errors.Add("AnalyticsAggregateRetentionMonths must be between 1 and 120.");
         if (rate is < 1 or > 100000) errors.Add("RateLimitPerMinute must be between 1 and 100000.");
         foreach (var slug in reserved)
         {
@@ -114,6 +118,7 @@ public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenant
         row.DefaultRedirectStatus = redirect;
         row.ExpiredStatusCode = expired;
         row.AnalyticsRawRetentionDays = retention;
+        row.AnalyticsAggregateRetentionMonths = aggregateRetention;
         row.RateLimitPerMinute = rate;
         row.UpdatedUtc = now;
 
@@ -142,8 +147,9 @@ public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenant
                 LinkSlugRules.DefaultReservedSlugs.OrderBy(x => x, StringComparer.Ordinal).ToList(),
                 302,
                 410,
-                30,
-                600);
+                90,
+                600,
+                24);
         }
 
         IReadOnlyList<string> reserved;
@@ -164,7 +170,8 @@ public sealed class LinkSettingsService(TaraDbContext db, LinkTenantStore tenant
             row.DefaultRedirectStatus,
             row.ExpiredStatusCode,
             row.AnalyticsRawRetentionDays,
-            row.RateLimitPerMinute);
+            row.RateLimitPerMinute,
+            row.AnalyticsAggregateRetentionMonths);
     }
 }
 

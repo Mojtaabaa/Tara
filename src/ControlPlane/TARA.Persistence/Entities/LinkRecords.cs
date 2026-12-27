@@ -9,7 +9,8 @@ public sealed class LinkEnvironmentSettingsRecord
     public string ReservedSlugsJson { get; set; } = "[]";
     public int DefaultRedirectStatus { get; set; } = 302;
     public int ExpiredStatusCode { get; set; } = 410;
-    public int AnalyticsRawRetentionDays { get; set; } = 30;
+    public int AnalyticsRawRetentionDays { get; set; } = 90;
+    public int AnalyticsAggregateRetentionMonths { get; set; } = 24;
     public int RateLimitPerMinute { get; set; } = 600;
     public DateTime UpdatedUtc { get; set; }
     public byte[] RowVersion { get; set; } = [];
@@ -79,6 +80,18 @@ public sealed class LinkRecord
     public DateTime? ValidFromUtc { get; set; }
     public DateTime? ValidUntilUtc { get; set; }
     public string QueryPolicyJson { get; set; } = "{}";
+    public string? PasswordHash { get; set; }
+    public DateTime? PasswordUpdatedUtc { get; set; }
+    public int? UsageLimit { get; set; }
+    public int UsedCount { get; set; }
+    public string AccessPolicyJson { get; set; } = "{}";
+    public int? RateLimitPerMinute { get; set; }
+    public bool RateLimitDistributed { get; set; }
+    public bool RateLimitFailOpen { get; set; }
+    public bool IsQuarantined { get; set; }
+    public string? QuarantinedReason { get; set; }
+    public DateTime? QuarantinedUtc { get; set; }
+    public string? QuarantinedBy { get; set; }
     public long TotalClicks { get; set; }
     public DateTime? LastAccessedUtc { get; set; }
     public DateTime? DeletedUtc { get; set; }
@@ -193,6 +206,15 @@ public sealed class LinkClickEventRecord
     public string? VisitorKey { get; set; }
     public string? ReferrerHost { get; set; }
     public bool IsBot { get; set; }
+    public string? DeviceType { get; set; }
+    public string? Browser { get; set; }
+    public string? OperatingSystem { get; set; }
+    public string? CountryCode { get; set; }
+    public string? UtmSource { get; set; }
+    public string? UtmMedium { get; set; }
+    public string? UtmCampaign { get; set; }
+    public string? UtmTerm { get; set; }
+    public string? UtmContent { get; set; }
 }
 
 public sealed class LinkIdempotencyKeyRecord
@@ -206,4 +228,158 @@ public sealed class LinkIdempotencyKeyRecord
     public string ResponseJson { get; set; } = string.Empty;
     public DateTime CreatedUtc { get; set; }
     public DateTime ExpiresUtc { get; set; }
+}
+
+/// <summary>SQL-authoritative audit of atomic usage-limit consumption keyed by caller idempotency key.</summary>
+public sealed class LinkUsageConsumptionRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid LinkId { get; set; }
+    public string ConsumptionKey { get; set; } = string.Empty;
+    public DateTime ConsumedUtc { get; set; }
+    public string? ClientKeyHash { get; set; }
+}
+
+public sealed class LinkQrTemplateRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid? TenantId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string NameNormalized { get; set; } = string.Empty;
+    public string OptionsJson { get; set; } = "{}";
+    public DateTime CreatedUtc { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
+    public DateTime UpdatedUtc { get; set; }
+    public string? UpdatedBy { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+}
+
+public sealed class LinkJobRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid? TenantId { get; set; }
+    public string JobType { get; set; } = string.Empty;
+    public string Status { get; set; } = "Pending";
+    public string? CreatedBy { get; set; }
+    public string? FileName { get; set; }
+    public string? Format { get; set; }
+    public string? DuplicatePolicy { get; set; }
+    public byte[]? Payload { get; set; }
+    public int Total { get; set; }
+    public int Processed { get; set; }
+    public int Succeeded { get; set; }
+    public int Failed { get; set; }
+    public bool CancelRequested { get; set; }
+    public string? ErrorReportJson { get; set; }
+    public string? ErrorMessage { get; set; }
+    public byte[]? ResultContent { get; set; }
+    public string? ResultFileName { get; set; }
+    public string? ResultContentType { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime? StartedUtc { get; set; }
+    public DateTime? CompletedUtc { get; set; }
+    public DateTime? ExpiresUtc { get; set; }
+}
+
+public sealed class LinkHourlyStatisticRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid DomainId { get; set; }
+    public Guid LinkId { get; set; }
+    public DateTime HourUtc { get; set; }
+    public long Clicks { get; set; }
+    public long Errors { get; set; }
+    public long UniqueVisitorsApprox { get; set; }
+    public long ResolutionCount { get; set; }
+    public double ResolutionAvgMs { get; set; }
+    public double P95ResolutionMs { get; set; }
+    public double P99ResolutionMs { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class LinkDailyStatisticRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid DomainId { get; set; }
+    public Guid LinkId { get; set; }
+    public DateTime DayUtc { get; set; }
+    public long Clicks { get; set; }
+    public long Errors { get; set; }
+    public long UniqueVisitorsApprox { get; set; }
+    public long ResolutionCount { get; set; }
+    public double ResolutionAvgMs { get; set; }
+    public double P95ResolutionMs { get; set; }
+    public double P99ResolutionMs { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class LinkDimensionStatisticRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid DomainId { get; set; }
+    public Guid LinkId { get; set; }
+    public DateTime BucketStartUtc { get; set; }
+    public string Granularity { get; set; } = "daily";
+    public string DimensionType { get; set; } = string.Empty;
+    public string DimensionValue { get; set; } = string.Empty;
+    public long Clicks { get; set; }
+    public long UniqueVisitorsApprox { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class LinkAnalyticsRollupStateRecord
+{
+    public Guid EnvironmentId { get; set; }
+    public DateTime LastRollupHourUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class LinkBlocklistRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid? TenantId { get; set; }
+    public string Kind { get; set; } = "Domain";
+    public string Pattern { get; set; } = string.Empty;
+    public string PatternNormalized { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public bool Enabled { get; set; } = true;
+    public DateTime CreatedUtc { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
+}
+
+public sealed class LinkAbuseReportRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid? LinkId { get; set; }
+    public string? ReportedUrl { get; set; }
+    public string Category { get; set; } = "Other";
+    public string Message { get; set; } = string.Empty;
+    public string Status { get; set; } = "Open";
+    public string? ResolutionNote { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime? ReviewedUtc { get; set; }
+    public string? ReviewedBy { get; set; }
+    public string? ReportedBy { get; set; }
+}
+
+public sealed class LinkAnalyticsDeadLetterRecord
+{
+    public Guid Id { get; set; }
+    public string Source { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+    public string PayloadJson { get; set; } = string.Empty;
+    public int Attempts { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime? ProcessedUtc { get; set; }
 }

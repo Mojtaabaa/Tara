@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Observability\TARA.Telemetry\TARA.Telemetry.csproj" />
     <ProjectReference Include="..\..\Shared\TARA.Contracts\TARA.Contracts.csproj" />
     <ProjectReference Include="..\..\Shared\TARA.Intelligence\TARA.Intelligence.csproj" />
+    <ProjectReference Include="..\..\DataPlane\TARA.Runtime.Configuration\TARA.Runtime.Configuration.csproj" />
   </ItemGroup>
 
 </Project>

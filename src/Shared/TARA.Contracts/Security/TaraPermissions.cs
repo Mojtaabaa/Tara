@@ -44,8 +44,11 @@ public static class LinkPolicies
     public const string DomainsManage = "TaraLinkDomainsManage";
     public const string DomainsVerify = "TaraLinkDomainsVerify";
     public const string AnalyticsView = "TaraLinkAnalyticsView";
+    public const string AnalyticsExport = "TaraLinkAnalyticsExport";
+    public const string QrCode = "TaraLinkQrCode";
     public const string SettingsManage = "TaraLinkSettingsManage";
     public const string Purge = "TaraLinkPurge";
+    public const string SecurityManage = "TaraLinkSecurityManage";
 }
 
 public static class LinkPermissionCatalog

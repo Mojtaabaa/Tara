@@ -54,6 +54,15 @@ public static class DependencyInjection
         services.AddScoped<LinkTaxonomyService>();
         services.AddScoped<LinkService>();
         services.AddScoped<LinkAnalyticsService>();
+        services.AddScoped<LinkAnalyticsRollupService>();
+        services.AddScoped<LinkAnalyticsExportService>();
+        services.AddSingleton<LinkCacheMetrics>();
+        services.AddSingleton<LinkCacheService>();
+        services.AddScoped<LinkSecurityService>();
+        services.AddSingleton<ILinkSecurityRateLimiter, LinkSecurityRateLimiter>();
+        services.AddScoped<LinkQrService>();
+        services.AddScoped<LinkImportExportService>();
+        services.AddScoped<LinkModerationService>();
         services.AddScoped<LinkSnapshotCompiler>();
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<IActivityLogWriter, ActivityLogWriter>();

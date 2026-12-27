@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using TARA.Persistence.Links;
 
 namespace TARA.Management.API.Links;
@@ -14,13 +13,18 @@ public sealed class LinkAnalyticsRetentionHostedService(
         {
             try
             {
-                if (configuration.GetValue("Tara:Link:Enabled", false))
+                if (configuration.GetValue("Tara:Link:Enabled", false) &&
+                    configuration.GetValue("Tara:Link:Retention:Enabled", true))
                 {
                     await using var scope = serviceProvider.CreateAsyncScope();
-                    var analytics = scope.ServiceProvider.GetRequiredService<LinkAnalyticsService>();
-                    var removed = await analytics.DeleteExpiredEventsAsync(stoppingToken);
-                    if (removed > 0)
-                        logger.LogInformation("Removed {Count} expired link analytics events.", removed);
+                    var rollup = scope.ServiceProvider.GetRequiredService<LinkAnalyticsRollupService>();
+                    var result = await rollup.RunRetentionAsync(null, stoppingToken);
+                    if (result.RawEventsDeleted > 0 || result.HourlyStatsDeleted > 0 || result.DailyStatsDeleted > 0)
+                    {
+                        logger.LogInformation(
+                            "Link retention removed raw={Raw}, hourly={Hourly}, daily={Daily}, dimensions={Dimensions}.",
+                            result.RawEventsDeleted, result.HourlyStatsDeleted, result.DailyStatsDeleted, result.DimensionStatsDeleted);
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

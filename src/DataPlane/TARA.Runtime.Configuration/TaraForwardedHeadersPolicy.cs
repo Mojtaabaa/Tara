@@ -30,8 +30,13 @@ public sealed class TaraForwardedHeadersPolicy
     public bool HasTrustedProxy => _knownProxies.Count > 0 || _knownNetworks.Count > 0;
 
     public TaraForwardedHeadersPolicy(IConfiguration configuration, ILogger<TaraForwardedHeadersPolicy> logger)
+        : this(configuration, logger, SectionName)
     {
-        var section = configuration.GetSection(SectionName);
+    }
+
+    public TaraForwardedHeadersPolicy(IConfiguration configuration, ILogger<TaraForwardedHeadersPolicy> logger, string sectionName)
+    {
+        var section = configuration.GetSection(sectionName);
         var enabled = bool.TryParse(section["Enabled"], out var parsedEnabled) && parsedEnabled;
         var acceptFor = !bool.TryParse(section["AcceptXForwardedFor"], out var parsedFor) || parsedFor;
         var acceptProto = !bool.TryParse(section["AcceptXForwardedProto"], out var parsedProto) || parsedProto;
