@@ -188,3 +188,16 @@ Content-Type: application/json
 - افزودن Controllerهای جدید فقط با Route جدید؛ Feature Flag خاموش باعث عدم دسترسی می‌شود.
 - تغییرات آینده Additive: فیلدهای جدید Optional با Default؛ حذف/تغییر Semantics فقط در `/api/v2` و با ADR.
 - OpenAPI نسخه `1.0.0-link-l0` برای قرارداد پیشنهادی L1؛ پس از پیاده‌سازی به نسخه محصول TARA (`0.3.9.1`+) و Snapshot رسمی هم‌گام می‌شود.
+
+## L2 API Addendum (2026-12-28)
+
+Generated contract: `docs/API/management-openapi.v1.json` (re-exported from running Management API and verified by OpenAPI contract tests). Summary of L2 additions:
+
+- Link security: `GET /environments/{environmentId}/links/{linkId}/security`; `PUT|DELETE .../security/password`; `PUT .../security/usage`; `PUT .../security/access-policy` (If-Match required; ETag returned; no password/hash in response).
+- QR: `POST|GET /environments/{environmentId}/links/{linkId}/qr` (PNG/SVG binary); bulk ZIP `POST /environments/{environmentId}/links/bulk/qr`; templates `GET|POST /environments/{environmentId}/link-qr-templates`, `PUT|DELETE .../{templateId}`.
+- Bulk/jobs: `POST /links/bulk/create|update|restore|import/preview|import|export`; `GET /links/bulk/jobs`, `.../jobs/{jobId}`, `.../jobs/{jobId}/errors`, `.../jobs/{jobId}/download`; `POST .../jobs/{jobId}/cancel`.
+- Analytics: `GET /environments/{environmentId}/link-analytics/advanced`; `GET .../advanced/export?format=csv|xlsx`; `GET .../pipeline/status`; `GET .../cache/status`; `POST .../cache/invalidate`; `POST .../rollups/backfill|reconcile`; `POST .../retention/run`.
+- Moderation: `POST /links/{linkId}/quarantine|release`; `GET|POST /link-security/blocklist`, `DELETE .../{entryId}`; `GET|POST /link-abuse-reports`, `POST .../{reportId}/resolve`.
+- Internal resolver node API (node key header, no user JWT): `POST /api/v1/link-resolver/password/verify`, `POST /api/v1/link-resolver/usage/consume`.
+- DTO changes are additive/optional (existing clients remain compatible): Link DTO security/usage/policy/quarantine fields, LinkSettings retention months, LinkCapabilities features dictionary, LinkClickEvent analytics dimensions/UTM fields, snapshot optional link fields (backward-compatible v1 canonical hash).
+

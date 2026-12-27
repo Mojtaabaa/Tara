@@ -246,3 +246,24 @@ Status legend: **Pass** = evidence executed and passed; **Partial** = local/subs
 | AC-L1.2-13 | Production release checklist updated with actual evidence/Pending | Pass | `MVP_RELEASE_CHECKLIST.md` + this table |
 
 **Overall:** Development Ready remains Approved; QA/Pilot conditionally approved with staging gates; **Production Ready remains Not Approved** pending staging execution, real DNS/TLS, official fixed-rate load analysis, 24 h soak, backup/migration/rollback drill evidence, and release/security approvals.
+
+## L2 Acceptance Criteria & Evidence (2026-12-28)
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| QR generation PNG/SVG short-URL-only + customization/logo/templates/bulk ZIP | Pass | `LinkL2QrAndBulkTests`, ZXing decode tests, QR tests |
+| Password-protected links (SQL PBKDF2 hash, no leak, CSRF, rate limit, revocation, FA/EN) | Pass | `LinkL2SecurityTests`, `LinkL2ResolverProxyTests`, snapshot hash absence test |
+| Single/Limited-Use atomic SQL consumption, idempotency, fail-closed, HEAD/prefetch/bot safe | Pass (LocalDB/automated) | `LinkConcurrencyTests` (20-way SQL race + same-key), Proxy L2 usage tests; real SQL 2022 staging pending LINK-OPS-002 |
+| Scheduled links/advanced expiration UI/API/resolver | Pass | `secure.vue`, Link update/validity tests, existing validity resolver behavior |
+| Access policies CIDR/device/browser/OS/country/bot + link rate limit | Pass | `LinkL2SecurityTests`, `LinkL2ResolverProxyTests`, GeoIP/CIDR/UA unit tests |
+| Analytics advanced dimensions/daily-hourly rollups/dedup/late events/backfill/reconcile | Pass (automated) | `LinkL2AnalyticsTests`, `LinkL2InfrastructureTests`; real SQL 2022 staging pending |
+| Retention 90 days raw / 24 months aggregates configurable, raw purge preserves aggregates | Pass | `LinkL2AnalyticsTests`, `LinkAnalyticsRollupService.RunRetentionAsync` |
+| RabbitMQ pipeline retry/dedup/DLQ/bounded buffer/fallback/redirect independence | Pass (automated/fake broker); real broker lab pending | `LinkL2InfrastructureTests`; real RabbitMQ staging pending |
+| Bulk import/export CSV/XLSX, jobs/progress/cancel/error report/download, formula/zip/password-column protections | Pass | `LinkL2QrAndBulkTests`, `LinkImportExportService` |
+| Redis distributed rate limiting/cache optional, failure semantics, no normal-link dependency | Pass (automated/fake limiter + Redis outage fallback); real Redis lab pending | `LinkL2ResolverProxyTests`, `LinkL2InfrastructureTests` |
+| Moderation blocklist/quarantine/abuse + quarantine excluded from publish | Pass | `LinkL2SecurityTests`, `LinkSnapshotCompiler` quarantine filter |
+| L2 Frontend pages/locales/permission-aware/feature-gated | Build Pass; browser E2E pending | `npm run build`; planned L2 browser E2E before UI acceptance |
+| Full regression (L1 + YARP + snapshot compatibility + OpenAPI + dependency audit) | Pass | Full test runs; `LinkSnapshotTests` canonical compatibility; vulnerability scan clean |
+| Security review / L2 acceptance | Conditional for development; staging/sign-off pending | `PHASE_L2_REPORT.md`, `SECURITY_REVALIDATION_REPORT.md`, future staging evidence |
+
+**L2 Production Release criteria remain open** until independent staging evidence for `LINK-OPS` + L2-specific RabbitMQ/Redis/GeoIP/SQL 2022 labs, L2 browser E2E, HTTPS load/soak and security sign-off are attached. No Production approval is implied by L2 development acceptance.

@@ -23,3 +23,15 @@ Analytics موجود TARA (`TaraAnalyticsCollector` در حافظه Proxy + Pull
 
 ## References
 `TaraAnalyticsCollector.cs`, `OutboxDispatcherHostedService.cs`, `RabbitMqPublisher.cs`, `GAP-11`, `GAP-12`, `GAP-15`
+
+## L2 Implementation Update (2026-12-28) — Accepted for L2 Development
+
+- **Status:** Accepted for L2 implementation (D-06 / D-10).
+- Proxy `ILinkEventSink` remains a bounded Channel (now `Wait` mode with `TryWrite` drop detection); overflow drops are counted, redirect path never blocks on analytics. Dispatcher retries bounded times then drops with metrics.
+- Management ingestion uses existing RabbitMQ.Client infrastructure via opt-in `Tara:Link:Analytics:RabbitMq:Enabled=false` default. HTTP ingestion either enqueues into bounded pipeline (publish worker retries -> dead-letter/local fallback) or direct SQL when RabbitMQ disabled. Consumer uses SQL `EventId` dedup, manual ack, bounded prefetch, retry/DLQ and DB dead-letter recording (`AnalyticsDeadLetters`).
+- Rollups: incremental hourly and daily statistics plus dimension tables (`browser`, `os`, `device`, `bot`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `country`, `outcome`), idempotent bucket replacement, late-event re-roll window, backfill/reconcile endpoint/job, P95/P99 and approximate unique visitors (explicitly marked approximate). Query merges rollup buckets with not-yet-rolled raw buckets without double counting.
+- Retention defaults implemented: Raw Click Events **90 days**, Aggregated Statistics **24 months** (`AnalyticsAggregateRetentionMonths`, configurable 1..120). Retention job rolls up expiring raw buckets before purge; deleting raw never deletes valid aggregates; aggregates expire independently; job payload cleanup included. Cleanup/rollup indexes added (`ClickEvents.ReceivedUtc`, rollup lookup indexes).
+- GeoIP is optional offline CSV CIDR->ISO2 provider loaded from operator-approved path; no external IP lookup or IP persistence; country rules fail closed (`geo_unavailable`) when GeoIP disabled/unavailable. Raw visitor key derivation remains HMAC with salt.
+
+## References (L2 additions)
+`LinkAnalyticsRabbitMqPipeline.cs`, `LinkAnalyticsRollupService.cs`, `LinkAnalyticsService.cs`, `LinkAnalyticsExportService.cs`, `LinkAnalyticsRabbitMqPipelineTests` (in `LinkL2InfrastructureTests.cs`), `LinkL2AnalyticsTests.cs`

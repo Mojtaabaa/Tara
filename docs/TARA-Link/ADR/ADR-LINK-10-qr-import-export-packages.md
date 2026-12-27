@@ -23,3 +23,13 @@ Proposed — **نیازمند تأیید صریح بسته‌های جدید**
 
 ## References
 `GAP-16`, `GAP-17`, `SECURITY_THREAT_MODEL.md` T-25/T-26, `AGENTS.md`
+
+## L2 Implementation Update (2026-12-28) — Accepted for L2 Development
+
+- **Status:** Accepted for L2 implementation (D-04).
+- Selected packages per `L2_PACKAGE_REVIEW.md`: `QRCoder 1.10.0` (MIT), `ZXing.Net 0.16.11` (Apache-2.0, UnitTests decode verification only), `ClosedXML 0.105.1` (MIT); central versions pinned in `Directory.Packages.props`, lock files updated, vulnerability scan clean across all 20 projects.
+- QR generation supports PNG/SVG, size, colors, transparent background, quiet zone, ECC L/M/Q/H, PNG logo overlay (max 256 KB, max 1024px, RGB/RGBA non-interlaced, strict parser), reusable templates and bulk ZIP (max 100 links). QR payload contains only the short URL, never destination URL. SVG logo uploads and malformed/oversized logos are rejected. Tests decode generated PNG/color/logo variants with ZXing.Net.
+- CSV/Excel import/export is bounded (2 MB file, 2000 rows, max 100 bulk IDs per request), background jobs with progress/cancel/restart/error-report/download, duplicate policies Skip/Update/Fail, formulas rejected on import, formula injection neutralized (`'` prefix / text cells) on export, password/secret columns rejected and never exported. Tenant/environment isolation and job visibility scope enforced.
+
+## References (L2 additions)
+`LinkQrService.cs`, `LinkQrImageRenderer.cs`, `LinkImportExportService.cs`, `LinkQrController`, `LinkBulkController`, `LinkL2QrAndBulkTests.cs`, `L2_PACKAGE_REVIEW.md`

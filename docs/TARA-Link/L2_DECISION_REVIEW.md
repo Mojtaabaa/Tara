@@ -92,3 +92,10 @@ L1 `ConfigurationVersion.VersionNumber` is reused when an authorized rollback re
 | D-06 | Existing RabbitMQ/Outbox/Event Management; async/batch/idempotent/dedup/bounded/backpressure/retry/DLQ/monitoring; analytics outage never stops redirect | Broker/topology/secret approval |
 | D-10 | Default raw 90 days, aggregated 24 months, configurable; cleanup/index/rollup/DB growth design; privacy aligned | Data Owner/privacy approval |
 | PublishSequence | Proposed monotonic activation identifier for rollback observability | ADR; not implemented in MVP |
+
+## Implementation Status Update (2026-12-28)
+
+- L2 implementation completed on `feature/tara-link-l2` after MVP checkpoint `09d8c0b`.
+- Final ADRs: updated ADR-LINK-05/06/10 and added ADR-LINK-13; package gate review in `L2_PACKAGE_REVIEW.md`.
+- See `PHASE_L2_REPORT.md` for implemented work items, actual test results, pending staging evidence and rollback.
+- No L3/L4 implementation; Production remains Not Approved/Pending.

@@ -189,3 +189,29 @@ Local results are smoke/baseline only; 2000 RPS local showed severe queueing and
 ### Staging operations checklist
 
 - Follow `STAGING_DEPLOYMENT_PLAN.md`; provide owner inputs (servers/domain/DNS/TLS/SQL/accounts/secrets window) before execution. Validate backup/restore, migration, rollback, trusted proxy chain, DNS/TLS, fixed-rate load, and 24 h soak with evidence. No Production changes from staging runbook without separate approval.
+
+## L2 Operations Addendum (2026-12-28)
+
+- **Kill switches:** disable feature flags per capability; normal Link redirect uses in-memory snapshot/LKG and is
+  independent of analytics, Redis, RabbitMQ, queue jobs and rollups.
+- **Password/usage:** internal node key must match between Proxy (`Tara:Link:Security:NodeKey`) and Management
+  (`Tara:Link:Resolver:ApiKey`); rotating `GrantSigningKey` invalidates all outstanding password grants (users re-enter
+  password). Password verification rate limit is local by default; Redis distributed limiter fail-closed when enabled.
+  If DB/Management unavailable, protected/usage links fail closed 503; normal links continue.
+- **Usage consumption:** SQL `Links.UsedCount` + `UsageConsumptions`; retries use same signed confirmation token key and
+  are idempotent. Never decrement/re-enable a consumed link without explicit audited reset. Disconnect after commit does
+  not permit reuse; check `UsageConsumptions`/outbox `tara.link.usage.consumed` for investigation.
+- **Analytics pipeline:** monitor `GET /api/v1/environments/{env}/link-analytics/pipeline/status` (enqueued, queueDropped,
+  published, consumed, deadLettered, fallbackLocal, eventLoss, deadLetterRows). Dead letters stored in
+  `links.AnalyticsDeadLetters`; broker DLQ `Tara:Link:Analytics:RabbitMq:DeadLetterQueue`. RabbitMQ outage should fallback
+  local if enabled; otherwise events dead-letter/drop without affecting redirects. Do not enable broker with invalid credentials.
+- **Rollups/retention:** hosted services recompute recent 72h buckets and run hourly retention; manual admin endpoints
+  `/link-analytics/rollups/backfill`, `/rollups/reconcile`, `/retention/run` exist. Retention rolls up expiring raw hours
+  before deleting raw; aggregate retention independent (default raw 90d, aggregate 24 months). Backups should run before
+  large purge/backfill; monitor DB growth.
+- **Bulk jobs:** worker processes Pending/Running jobs; operators can cancel, download result/error report; results expire
+  after 7 days and payload/content cleared. Jobs are scoped by environment/tenant.
+- **Moderation:** blocklist Domain/UrlPrefix checked on create/update; quarantine removes link from next published
+  snapshot (republish needed to take effect for resolver), release returns link to publishable state; abuse reports audited.
+- **Cache:** optional analytics response cache; invalidation on link/security mutations, analytics ingest/rollup/retention,
+  and admin endpoint `/link-analytics/cache/invalidate`; Redis cache failure logs metric and falls back to source.

@@ -1,7 +1,7 @@
 # Release Readiness Matrix — TARA Link
 
-> Date: 2026-12-27  
-> Baseline: MVP Development Accepted (L0 + L1 + L1.1 + L1.2); no Git commit/push/merge/tag; no Production change; L2 Not Started.  
+> Date: 2026-12-28  
+> Baseline: MVP Development Accepted (L0 + L1 + L1.1 + L1.2) and MVP Checkpoint committed locally (`09d8c0b` on `feature/tara-link-mvp`); L2 implemented on `feature/tara-link-l2`; no Push/Merge/Tag/Production change.  
 > Legend: **Accepted/Pass** = evidence executed and reviewed; **Conditional** = development accepted, dependent on independent release-validation evidence/policy; **Pending** = not executed in real environment; **Blocked** = requires owner input/approval.
 
 ## 1. Overall Readiness Status
@@ -13,7 +13,7 @@
 | Pilot Readiness | **Conditionally Accepted** | Only in controlled scope after required staging/operational evidence and approvals; no unrestricted exposure |
 | Production Readiness | **Pending** | Requires completion of `LINK-OPS-001..011` with real evidence and approvals |
 | Operational Validation | **Pending** | Independent Release Validation Track (`MVP_OPERATIONAL_BACKLOG.md`); no item Complete without evidence |
-| L2 Development | **Not Started / Gated** | Starts only after independent MVP Git Checkpoint is approved/created and L2 start approved; separate branch |
+| L2 Development | **Implemented / Accepted for development** | All `LINK-L2-001..019` implemented on `feature/tara-link-l2`; automated tests green; staging evidence/Broker/Redis/GeoIP labs and L2 browser E2E pending; not Production-released |
 
 ## 2. Development & Quality Gate Matrix
 
@@ -39,7 +39,7 @@
 | SQL Server 2022 Migration | **Pending** | SQL LocalDB tests passed; real SQL Server 2022 migration validation **LINK-OPS-002 Pending** | DBA/Backend |
 | Backup/Restore | **Pending** | Procedures documented; drill **LINK-OPS-006 Pending** | DBA/DevOps |
 | Rollback Drill | **Pending (real environment)** | API/HA lab/flags tested; full drill **LINK-OPS-010 Pending** | Release Manager/DevOps/QA |
-| Git Checkpoint | **Pending owner approval** | `MVP_GIT_CHECKPOINT_PLAN.md` ready; no commit/push/merge/tag executed | Owner |
+| Git Checkpoint | **Created locally; Push/Tag pending approval** | Commit `09d8c0b591481003364f90a591eccf5956f6b6e0` on `feature/tara-link-mvp`; verification passed; see `MVP_CHECKPOINT_REVIEW.md` | Owner |
 
 ## 3. Local Performance Evidence & Limitations
 
@@ -78,26 +78,28 @@ All 11 items are **Release Blocking** for Production and remain **Pending** unti
 | Decision / Policy | Current Position | Action Needed |
 | --- | --- | --- |
 | Global rate limit requirement | L1 per-node in-memory retained with documented limits; distributed/global not implemented | Owner/Product/Security decision: accept documented per-node limit for MVP or declare Release Blocker with approved L2 design |
-| Trusted proxy for Management API | Proxy Host supports trusted proxy; Management API does not consume forwarded headers | Decide whether required for staging/Production; if yes approve/test separate change |
+| Trusted proxy for Management API | Implemented optional independent fail-closed `Tara:Management:ForwardedHeaders` (default disabled); policy unit-tested, staging chain validation under `LINK-OPS-005` | Configure explicit proxy IPs/CIDRs in staging; validate with real topology |
 | `/health/details` & `/metrics` exposure | Proxy endpoints currently anonymous; Management requires Viewer auth | Network/IIS/VIP firewall restriction verified in LINK-OPS-001/004/005/011; do not expose publicly |
 | Independent penetration test | Not executed | Decide requirement for Production release; execute under LINK-OPS-011 if required |
 | Git checkpoint | Plan ready; no commit/push/merge/tag executed | Owner approval of `MVP_GIT_CHECKPOINT_PLAN.md` and commit execution |
-| L2 packages D-04 | Planning candidates only | License/security/dependency/.NET10/maintenance review and owner approval before adding |
+| L2 packages D-04 | **Approved and added** (`QRCoder 1.10.0`, `ZXing.Net 0.16.11` test-only, `ClosedXML 0.105.1`); `L2_PACKAGE_REVIEW.md`; vulnerability scan clean | Maintain lock files/scan in CI |
 
 ## 6. L2 Preparation & Gate Matrix
 
 | Item | Status | Condition / Evidence |
 | --- | --- | --- |
-| L2 architecture decisions D-01/D-04/D-05/D-06/D-10 | **Accepted as planning basis** | Recorded in `L2_DECISION_REVIEW.md`; package/ADR approval still required before code |
-| L2 backlog (LINK-L2-001..019) | **Planned / Not Started** | `PRODUCT_BACKLOG.md` + `L2_IMPLEMENTATION_PLAN.md`; includes all required capabilities |
-| L2 implementation start | **Blocked by gate** | Requires independent MVP Git Checkpoint approved/created + explicit L2 start approval + separate branch |
-| MVP Release Validation Track continuity | **Required** | `LINK-OPS-001..011` must continue while L2 development proceeds; no unfinished L2 in MVP release |
-| L3/L4 | **Out of scope** | No implementation; future phase gates only after L2 acceptance |
+| L2 architecture decisions D-01/D-04/D-05/D-06/D-10 | **Accepted & implemented** | `L2_DECISION_REVIEW.md`, updated ADR-05/06/10, new ADR-13, `L2_PACKAGE_REVIEW.md` |
+| L2 backlog (LINK-L2-001..019) | **Implemented / Staging evidence pending for some** | `PRODUCT_BACKLOG.md` statuses updated; 016/012 staging parts tracked via `LINK-OPS`; `PHASE_L2_REPORT.md` |
+| L2 implementation start | **Done** | MVP checkpoint `09d8c0b` created; `feature/tara-link-l2` branch/worktree used; local commits only |
+| L2 tests | **Pass (automated)** | Unit 178 passed, Proxy 26 passed/1 skip, PoC 3 passed/2 skip, OpenAPI 3 passed, vulnerability scan clean; L2 browser E2E pending |
+| MVP Release Validation Track continuity | **Required / Pending** | `LINK-OPS-001..011` remain Pending on MVP checkpoint; L2 does not approve Production or replace operational evidence |
+| L3/L4 | **Out of scope / Not Started** | Awaiting owner approval after L2 review; no L3/L4 code implemented |
 
 ## 7. Release Decision Summary
 
 - **MVP Development:** Accepted.
 - **QA / Pilot:** Conditional; controlled validation only.
 - **Production:** **Not Approved / Pending** until `LINK-OPS-001..011` and policy decisions complete with real evidence.
-- **Git:** Plan ready; commit/push/merge/tag awaiting owner approval.
-- **L2:** Planning accepted as basis; implementation not started and gated by MVP Git Checkpoint and explicit approval.
+- **Git:** MVP checkpoint commit created locally (`09d8c0b`); Push/Merge/Tag awaiting separate owner approval; L2 branch local only.
+- **L2:** Implemented and accepted for development scope on `feature/tara-link-l2`; staging/real-component evidence and L2 browser E2E pending; not Production-released.
+- **L3:** Not started; awaiting owner approval after L2 review.

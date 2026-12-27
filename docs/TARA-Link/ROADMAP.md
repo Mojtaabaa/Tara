@@ -92,3 +92,12 @@ timeline
 - هر تغییر امنیتی/معماری/پکیج جدید نیازمند ADR/تأیید پیش از کد است.
 - هر Regression در قابلیت‌های حیاتی TARA = توقف فاز تا رفع و اثبات مجدد.
 - Production Release فقط با شواهد واقعی `LINK-OPS-001..011` و Sign-off امنیتی/عملیاتی.
+
+## L2 Implementation Status Update (2026-12-28)
+
+- **MVP Git Checkpoint:** local commit `09d8c0b591481003364f90a591eccf5956f6b6e0` on `feature/tara-link-mvp`; see `MVP_CHECKPOINT_REVIEW.md`.
+- **L2 Development:** implemented on separate branch `feature/tara-link-l2` per owner approval; `LINK-L2-001..019` implemented at development scope; see `PHASE_L2_REPORT.md`.
+- **L2 tests:** Unit 178 passed / 0 failed; Proxy 26 passed / 1 skip; PoC 3 passed / 2 skip; OpenAPI 3 passed; vulnerability scan clean.
+- **Operational validation:** `LINK-OPS-001..011` remain Pending on the MVP Release Validation Track; L2 staging labs (RabbitMQ/Redis/GeoIP/SQL 2022), HTTPS load/soak and L2 browser E2E pending.
+- **Production:** still Not Approved/Pending.
+- **L3/L4:** Not Started; awaiting owner approval after L2 review.

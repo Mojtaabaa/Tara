@@ -27,3 +27,17 @@ TARA از قبل الگوی `RedisGatewayRateLimiter` را با `FailClosedOnRed
 
 ## References
 `RedisGatewayRateLimiter.cs`, `AGENTS.md`, `GAP_ANALYSIS.md` D-01/D-05, `SECURITY_THREAT_MODEL.md` T-11/T-23
+
+## L2 Implementation Update (2026-12-28) — Accepted for L2 Development
+
+- **Status:** Accepted for L2 implementation (D-01).
+- SQL Server is the sole authoritative store for password hashes and atomic Single-Use/Limited-Use consumption.
+- Consumption uses a conditional SQL `UPDATE ... SET UsedCount = UsedCount + 1 WHERE ... UsedCount < UsageLimit` with idempotency key record `UsageConsumptions`; ambiguous/failed state is fail-closed and never retried as an automatic new consumption.
+- Redis is optional for cache, distributed rate limiting and distributed security controls only. Ordinary links without an explicit distributed policy never call Redis. Redis failure is fail-closed by default; explicit fail-open requires both link policy `RateLimitFailOpen` and environment `Tara:Link:RateLimit:AllowFailOpen=true` and is rejected for security-sensitive controls.
+- Password verification is PBKDF2-SHA256 with random salt and 210,000 iterations in SQL Server. Hash never enters snapshot, logs, analytics, cache, export or responses. Password changes update `PasswordUpdatedUtc`/snapshot epoch, invalidating existing grant cookies after publish.
+- Password form and usage confirmation use signed, expiring CSRF tokens, POST-only forms, no-store responses, no query-string password, FA/EN/RTL/LTR error/forms. HEAD/prefetch/bot confirmation never consumes usage. Consumption is recorded before redirect; disconnect after commit does not re-enable reuse.
+- Proxy resolver multi-node grant cookies are HMAC-signed with shared configured key (`Tara:Link:Security:GrantSigningKey`); production/staging must configure the secret via secret store.
+- Evidence: `LinkSecurityService`, `LinkResolverMiddleware`, `LinkPasswordHasher`, SQL concurrency tests (20 concurrent consumption requests, exact limit, same-key idempotency), Proxy L2 tests.
+
+## References (L2 additions)
+`src/ControlPlane/TARA.Persistence/Links/LinkSecurityService.cs`, `LinkPasswordHasher.cs`, `LinkResolverMiddleware.cs`, `LinkL2SecurityTests.cs`, `LinkConcurrencyTests.cs`, `LinkL2ResolverProxyTests.cs`

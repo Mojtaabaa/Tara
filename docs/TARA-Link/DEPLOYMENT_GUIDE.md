@@ -263,3 +263,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate-TaraLinkD
 ### Rollback / release status
 
 - Runtime feature flags remain off by default in Production (`Tara:Link:Enabled=false`, `Tara:Link:ResolverEnabled=false`); rollback remains flag-off + restart or publish rollback endpoint; L1 schema migration additive. Production approval remains Not Approved pending staging gates. See `MVP_RELEASE_CHECKLIST.md`, `PHASE_L1_2_REPORT.md`.
+
+## L2 Deployment Addendum (2026-12-28)
+
+See `PHASE_L2_REPORT.md` sections 17–18 and `L2_PACKAGE_REVIEW.md`. Summary:
+
+- **Migrations (additive; backup first):** `20261227201046_L2_LinkAdvancedFeatures`, then
+  `20261227202823_L2_LinkModeration`. Validate on SQL Server 2022 staging (`LINK-OPS-002`).
+- **Packages/lock files:** `QRCoder 1.10.0`, `ClosedXML 0.105.1`, `StackExchange.Redis` references, `ZXing.Net` test-only;
+  restore with lock files enabled.
+- **Secrets (secret store only, never repo/log):** Management `Tara:Link:Resolver:ApiKey`; Proxy
+  `Tara:Link:Security:NodeKey` matching Management; `Tara:Link:Security:GrantSigningKey` shared by all Proxy nodes;
+  `Tara:Link:Analytics:IngestApiKey`; optional Redis connection strings with TLS/auth and RabbitMQ credentials/TLS.
+- **Feature flags (default off):** `Tara:Link:Qr:Enabled`, `Password:Enabled`, `Usage:Enabled`, `AccessPolicy:Enabled`,
+  `BotDetection:Enabled`, `GeoIp:Enabled`, `Bulk:Enabled`, `Analytics:RabbitMq:Enabled`, `Cache:Enabled`,
+  `RateLimit:Distributed:Enabled`; retention/rollup safety defaults true; enable per environment with approval.
+- **Management Trusted Proxy:** `Tara:Management:ForwardedHeaders` disabled by default; only configure explicit
+  `KnownProxies`/`KnownNetworks` + `ForwardLimit` in staging/production; invalid/empty config fails closed.
+- **GeoIP:** `Tara:Link:GeoIp:Enabled=true` + approved offline CSV `DatabasePath` (`cidr,CC` per line); country policies
+  fail closed 503 when source unavailable. No external IP lookup.
+- **RabbitMQ/Redis:** existing TARA integration RabbitMQ config reused (`Tara:Integrations:RabbitMq:*`); Link exchange/
+  queue/routing keys configured under `Tara:Link:Analytics:RabbitMq`. Redis optionally configured for distributed
+  limiter (`Tara:Link:RateLimit:RedisConnectionString` / Management `RedisConnectionString`) and cache
+  (`Tara:Link:Cache:Provider=Redis`, connection string). Normal links never require SQL/Redis/RabbitMQ.
+- **Verification gates:** apply migrations, health probes, publish snapshot (L2 fields included), test protected/usage
+  links through real Proxy + Management, run broker/Redis/GeoIP labs, load/soak, backup/restore and rollback drill.

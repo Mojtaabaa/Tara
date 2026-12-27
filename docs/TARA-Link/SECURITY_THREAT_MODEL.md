@@ -93,3 +93,25 @@
 7. SSRF/Redirect/Header Injection برای هر ورودی URL/Host/Header تست شده است.
 8. Feature Flag پیش‌فرض خاموش و مسیر خاموش تست شده است.
 9. Regression TARA موجود اجرا و نتیجه واقعی گزارش شده است.
+
+## L2 Threat Model Addendum (2026-12-28)
+
+| Threat | L2 Control / Evidence |
+| --- | --- |
+| Password hash/plaintext leakage in snapshot/log/analytics/response/export | Hash only in SQL (`PasswordHash`), excluded from snapshot/DTO/export/outbox; tests assert no hash/password in snapshot/responses/outbox; redaction middleware existing |
+| Password brute force / credential stuffing | Per link+client rate limiter (local or Redis fail-closed), signed CSRF token, POST only, no query-string password, 429/401 responses; tests |
+| Single/Limited use race / double spend / replay | SQL conditional atomic UPDATE + idempotency `UsageConsumptions` key, 20-way SQL tests; fail-closed on ambiguity; replay same signed token idempotent, new token hits limit; no decrement |
+| Bot/prefetch/HEAD consuming sensitive links | GET interstitial, POST signed confirmation, HEAD/bot/prefetch blocked from consumption; tests |
+| Access policy bypass / header spoofing / GeoIP fail-open | Proxy trusted proxy/fail-closed forwarding preserved; CIDR/device/browser/OS/country checks; missing GeoIP fails closed 503; tests |
+| Redis outage / poisoning / normal-link dependency | Redis only when explicit distributed policy or cache enabled; normal links memory snapshot only; fail-closed rate limit (explicit fail-open only low-risk config), cache fallback with error metric; key includes env/scope/version |
+| RabbitMQ outage / queue growth / poison message | Bounded channel + Wait/TryWrite drop metrics; publish retry + local fallback or dead letter; consumer retry/DLQ + SQL EventId dedup; redirect independent; tests with fake broker |
+| Formula/CSV injection, malicious XLSX, zip traversal, oversized files | Import limits 2 MB/2000 rows/100 IDs, formulas rejected, password/secret columns rejected, export sanitizes leading `= + - @` and control chars, ZIP filenames sanitized, no user path writes; tests |
+| Password/secret in bulk import payload | Password/secret columns rejected at preview/import; payload cleared after job; export excludes hash/password |
+| SVG/logo/QR malicious input | SVG logo rejected; PNG parser max 256 KB/1024px/8-bit RGB/RGBA non-interlaced, decompression bound; QR only encodes short URL; tests |
+| Internal resolver endpoint abuse | Requires `X-Tara-Link-Node-Key` fixed-time hash compare; missing config 503; feature flags gate; no user JWT needed on node link; notes for network restriction in staging |
+| Management forwarded-header spoofing | Independent default-off `Tara:Management:ForwardedHeaders`, fail-closed if enabled without valid proxies/networks, policy tests; staging validation LINK-OPS-005 |
+| Tenant/environment leakage via jobs/templates/analytics/abuse | Scoped queries by EnvironmentId/TenantId; tests for cross-environment/job/download isolation; cache key includes scope hash |
+| Quarantined/blocked link publication | Blocklist checked on create/update; quarantined links excluded from snapshot compile; tests |
+| Unbounded retention/DB growth | 90d raw/24m aggregate defaults, retention jobs roll up before purge, indexes added; staging DB growth validation pending |
+
+Residual risks and staging labs remain tracked in `PHASE_L2_REPORT.md` and `LINK-OPS-001..011`.

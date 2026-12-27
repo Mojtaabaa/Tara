@@ -100,3 +100,20 @@
 6. کاربر Anonymous → `401`.
 7. Endpointها با Flag خاموش → رفتار تعیین‌شده (`404/503`) برای همه نقش‌ها.
 8. UI منو/دکمه‌ها با Permission هم‌خوان است ولی تست امنیتی بر Backend متمرکز است.
+
+## L2 Permission Enforcement Update (2026-12-28)
+
+L2 added/changed enforced permissions and policies:
+
+| Permission | Policy | Used For |
+| --- | --- | --- |
+| `links.analytics.export` | `TaraLinkAnalyticsExport` | Advanced analytics CSV/XLSX export |
+| `links.qrcode.generate` | `TaraLinkQrCode` | QR preview/download, bulk QR ZIP |
+| `links.security.manage` | `TaraLinkSecurityManage` | Quarantine/release, blocklist list/add/delete, abuse report list/resolve |
+| `links.update` | existing `TaraLinkUpdate` | Security settings GET? GET uses View; password/usage/access-policy PUT/DELETE use Update |
+| `links.bulk.manage` | existing `TaraLinkBulk` | Bulk create/update/restore, import/export/jobs/error report/download, job cancel |
+| `links.settings.manage` | existing `TaraLinkSettingsManage` | QR template create/update/delete, rollup/backfill/retention/cache/pipeline admin; template list uses View |
+| `links.create` | existing `TaraLinkCreate` | Abuse report creation by authenticated caller |
+| `links.analytics.view` | existing `TaraLinkAnalyticsView` | Advanced analytics query |
+
+Role mapping note: `Viewer` has analytics view but no export/create/update/security; `TenantOperator` has link CRUD/bulk/analytics view but no security.manage/analytics.export in current catalog unless explicitly granted; `LinkManager`/`LinkAdministrator`/`Admin` include `links.security.manage` and export per catalog. Feature flags further gate UI/capability display (`LinkCapabilitiesDto.Features`). Tenancy/environment scoping is enforced in services for blocklist, abuse reports, jobs, QR templates and security settings; internal resolver endpoints authenticate with node key (`X-Tara-Link-Node-Key`), not user JWT.

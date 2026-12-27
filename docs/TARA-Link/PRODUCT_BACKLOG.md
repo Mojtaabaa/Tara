@@ -300,7 +300,7 @@
 > **وضعیت برنامه‌ریزی:** تمام Work Itemهای L2 «Not Started» هستند. شروع پیاده‌سازی L2 فقط پس از ایجاد Git Checkpoint مستقل و قابل بازیابی MVP و تأیید صریح مالک پروژه مجاز است. تصمیم‌های پایه: `L2_DECISION_REVIEW.md` (D-01, D-04, D-05, D-06, D-10). هیچ قابلیت L2 نباید بدون تکمیل و پذیرش خود وارد نسخه قابل انتشار MVP شود. شناسه‌های قبلی `LINK-L2-001..016` حفظ شده‌اند و برای پوشش کامل قابلیت‌های الزامی L2، سه آیتم `LINK-L2-017..019` افزوده شده است.
 
 ### LINK-L2-001 — QR Code Generation (PNG/SVG)
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 2d | **Status:** Completed — QR PNG/SVG (automated + ZXing decode tests)
 - **Description:** پیکربندی QR و تولید PNG/SVG (اندازه، حاشیه، رنگ، ECC، شفافیت) با محتوای Short URL؛ Feature Flag پیش‌فرض خاموش `Tara:Link:Qr:Enabled=false`.
 - **Dependencies:** LINK-L1-020, Git Checkpoint MVP, D-04 package approval (`QRCoder` بررسی/تأیید شود)
 - **Existing Components:** L1 Link CRUD، `LinkContracts`، `TaraPageCard`/UI
@@ -309,7 +309,7 @@
 - **Test Scenarios:** TC-35؛ PNG/SVG decode؛ ECC/اندازه/رنگ نامعتبر؛ لینک حذف‌شده/Tenant دیگر؛ Rate/Resource limit.
 
 ### LINK-L2-002 — QR Customization, Logo, Template و Bulk QR ZIP
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2d | **Status:** Completed — QR customization/logo/templates/bulk ZIP
 - **Description:** درج لوگو، Template، Bulk QR generation و دانلود ZIP با Job برای حجم بزرگ؛ محدودیت حجم/تعداد و Progress.
 - **Dependencies:** LINK-L2-001, LINK-L2-009, D-04
 - **Existing Components:** Background Job pattern، `System.IO.Compression`, L1 Link list/bulk
@@ -318,7 +318,7 @@
 - **Test Scenarios:** TC-36؛ لوگوی بزرگ/فرمت نامعتبر؛ Bulk با IDهای مخلوط Tenant؛ Job cancel/restart؛ Zip Bomb.
 
 ### LINK-L2-003 — Password-Protected Links
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Completed — Password-protected links (SQL hash, rate limit, revocation)
 - **Description:** لینک محافظت‌شده با رمز؛ ذخیره Hash در SQL Server (D-05)، صفحه چالش FA/EN، POST تأیید با Antiforgery/Rate Limit، صدور Grant کوتاه‌عمر در صورت نیاز؛ بدون رمز خام در Snapshot/Log/Analytics.
 - **Dependencies:** LINK-L1-020, Git Checkpoint MVP, D-01, D-05
 - **Existing Components:** `LinkAccessPolicies`، Redis/infra pattern (فقط در صورت تأیید)، UI Components، `SensitiveDataRedactor`
@@ -327,7 +327,7 @@
 - **Test Scenarios:** TC-37/40؛ رمز اشتباه/درست؛ Brute-Force؛ تغییر رمز و Revocation؛ قطع Redis؛ HEAD/Prefetch مصرف نکند؛ بررسی عدم وجود رمز/Hash در Log/Snapshot/Analytics.
 
 ### LINK-L2-004 — Single-Use و Limited-Use با مصرف اتمیک
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3.5d | **Status:** Completed — Single/Limited-use atomic SQL consumption
 - **Description:** سیاست SingleUse/MaxUses با **SQL Server به‌عنوان منبع حقیقت نهایی** و مصرف اتمیک (D-01)؛ Fail-Closed در عدم قطعیت؛ Redis اختیاری فقط برای هماهنگی/کش غیرقطعی و هرگز منبع قطعی مصرف نیست؛ Interstitial در صورت نیاز و رویداد `limit_reached`.
 - **Dependencies:** LINK-L1-020, Git Checkpoint MVP, D-01 (ADR-LINK-05)؛ هماهنگی Redis اختیاری در LINK-L2-011 بدون وابستگی چرخه‌ای
 - **Existing Components:** L1 `LinkUsageCounters` schema/قابلیت توسعه، Rate Limiter، Publish/LKG
@@ -336,7 +336,7 @@
 - **Test Scenarios:** TC-38/39/40؛ 100 درخواست هم‌زمان روی دو Node؛ Crash بعد از Commit قبل از Redirect؛ قطع/بازگشت Redis؛ Timeout/Retry با همان Token؛ Publish/Rollback تعاملی؛ Fail-Closed هنگام خطای DB/Redis.
 
 ### LINK-L2-005 — Advanced Access Policies (IP، کشور/Geo اختیاری، Device/UA، محدودیت‌ها)
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2.5d | **Status:** Completed — Access policies (CIDR/device/browser/OS/country/bot)
 - **Description:** سیاست‌های دسترسی پیشرفته شامل IP Allow/Deny (CIDR IPv4/IPv6)، کشور با GeoIP اختیاری در صورت وجود منبع معتبر و آفلاین، Device/Browser/OS تقریبی، ترکیب شرایط و اولویت‌ها؛ اعمال در Snapshot/Resolver با سیاست Fail-Closed در ابهام.
 - **Dependencies:** LINK-L2-003, LINK-L2-018 (برای GeoIP/Device taxonomy), LINK-L1-020
 - **Existing Components:** `GatewayIpMatcher` (CIDR الگو)، `LinkUrlRules`، `TRUSTED_PROXY_GUIDE` برای Client IP
@@ -345,7 +345,7 @@
 - **Test Scenarios:** IP در/خارج CIDR IPv4/IPv6؛ Proxy معتبر/جعلی؛ زمان/روز هفته؛ UA ناشناخته؛ کشور نامعتبر/منبع Geo موجود نباشد؛ ترکیب شرایط؛ Tenant Scope.
 
 ### LINK-L2-006 — RabbitMQ Analytics Transport & Ingestion Pipeline
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Completed (automated; real RabbitMQ broker lab pending LINK-OPS/staging)
 - **Description:** استفاده از زیرساخت موجود RabbitMQ/Outbox/Event Management (D-06) برای انتقال غیرهمزمان Analytics: Batch Processing، Idempotency، Deduplication، Bounded Buffer، Backpressure، Retry/Backoff، Dead Letter Handling و Monitoring؛ حفظ HTTP Ingestion به‌عنوان Fallback/Flag تا اثبات مسیر RabbitMQ.
 - **Dependencies:** LINK-L1-013, Git Checkpoint MVP, D-06
 - **Existing Components:** `RabbitMqPublisher`, `OutboxDispatcher`, `LinkEventSink`, `AnalyticsRollupHostedService`, `LinkClickEvents` unique EventId
@@ -354,7 +354,7 @@
 - **Test Scenarios:** TC-40..42؛ قطع Broker در حین بار؛ Requeue/Retry؛ Duplicate delivery؛ Consumer crash/restart؛ DLQ replay؛ Backpressure/Buffer full؛ Regression Redirect.
 
 ### LINK-L2-007 — Advanced Analytics Engine، Daily/Hourly Rollups و Device/Bot Dimensions
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3.5d | **Status:** Completed — Advanced analytics/rollups/dimensions (real SQL Server 2022 staging pending)
 - **Description:** موتور Analytics پیشرفته با Rollup ساعتی و روزانه، محاسبه P95/P99، Unique تقریبی VisitorKey، ابعاد Domain/Category/Country/Browser/OS/Device/Referrer/UTM/Bot، گزارش‌های بازه/مقایسه؛ پشتیبانی از Consumption خروجی Bot Detection (L2-018).
 - **Dependencies:** LINK-L2-006, LINK-L2-018, LINK-OPS-002 (SQL واقعی Staging)
 - **Existing Components:** `LinkDailyStatistics`, `LinkHourlyStatistics`, `LinkDailyBreakdowns` (L1 schema)، `LinkAnalyticsService`
@@ -363,7 +363,7 @@
 - **Test Scenarios:** TC-43؛ داده مرزی نیمه‌شب/Timezone UTC؛ بازه خالی؛ Retry/Idempotency؛ داده Bot/Device/Geo؛ مقایسه با داده خام؛ بار Query هم‌زمان.
 
 ### LINK-L2-008 — Analytics Dashboard، Reports و CSV/Excel Export
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 3d | **Status:** Completed — Analytics dashboard/reports + secure CSV/XLSX export
 - **Description:** داشبورد و گزارش‌های تحلیلی کامل (کارت‌ها، نمودار روند/کشور/دستگاه/مرورگر/Bot، نرخ خطا، وضعیت Cache/Queue/Redis)، فیلترها، مقایسه بازه و Export CSV/Excel با ClosedXML پس از تأیید D-04.
 - **Dependencies:** LINK-L2-007, LINK-L2-019, D-04 package approval
 - **Existing Components:** Chart.js/ApexCharts، `downloadCsv`، Vuetify Data Table، `TaraPageCard`
@@ -372,7 +372,7 @@
 - **Test Scenarios:** TC-46/66؛ Export با فیلتر Tenant؛ فایل بزرگ؛ سلول‌های مخرب؛ Permission Viewer؛ RTL/LTR.
 
 ### LINK-L2-009 — Bulk Operations، Bulk Link Generation، CSV/Excel Import/Export و Background Jobs
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 4d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 4d | **Status:** Completed — Bulk operations, import/export jobs, error reports
 - **Description:** Bulk Update/Delete، Bulk Link Generation، Import/Export CSV و Excel با Preview/Validation/Progress/Error Report/Duplicate Policy، Export Job، ذخیره امن فایل موقت، Job Status/Cancel.
 - **Dependencies:** LINK-L2-006, LINK-L2-008, D-04 package approval, LINK-L2-010
 - **Existing Components:** `BackgroundService` pattern، `ConfigurationPortabilityService` (الگوی Import/Export)، L1 Bulk enable/disable
@@ -381,7 +381,7 @@
 - **Test Scenarios:** TC-45/47؛ Duplicate Policy؛ فایل ناقص/بزرگ/کدگذاری متفاوت؛ Cancel و دو Job هم‌زمان؛ IDهای Tenant دیگر؛ Job Restart.
 
 ### LINK-L2-010 — امنیت Bulk/Import/Export و Package Gate
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 1d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 1d | **Status:** Completed — Bulk/Import/Export security + D-04 package gate/review
 - **Description:** نهایی‌سازی محافظت‌های Spreadsheet/CSV/Excel و بسته‌های L2 (QRCoder/ZXing.Net/ClosedXML) شامل License/Security/Dependency/Version/.NET 10/Maintenance Review، تست‌ها و CI Scan.
 - **Dependencies:** LINK-L2-008, LINK-L2-009, D-04
 - **Existing Components:** `SECURITY_THREAT_MODEL.md` T-17/T-26، CI Dependency Scan
@@ -390,7 +390,7 @@
 - **Test Scenarios:** Payloadهای Formula/CSV Injection؛ Zip Bomb؛ CSV Encoding؛ Excel مخرب؛ Dependency Scan.
 
 ### LINK-L2-011 — Redis Integration، Cache و Distributed Rate Limiting
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Completed (automated; real Redis failover lab pending staging)
 - **Description:** یکپارچگی Redis برای Cache اختیاری Snapshot/Policy، Distributed Rate Limiting و کنترل‌های توزیع‌شده (D-01)؛ Cache درون‌حافظه Immutable پیش‌فرض، Negative Cache کوتاه، Stampede Protection، Invalidation پس از Publish، Hit/Miss Metrics؛ Redis هرگز تنها منبع Hash/Snapshot/Usage حساس نیست. مسیر Redirect عادی همچنان بدون SQL/Redis اجباری برای لینک‌های عادی.
 - **Dependencies:** LINK-L1-011, LINK-L2-004, D-01, `L2_DECISION_REVIEW.md`
 - **Existing Components:** `TaraProxyConfigProvider`, `InMemoryLinkRateLimiter`, `RedisGatewayRateLimiter` pattern، `StackExchange.Redis`
@@ -399,7 +399,7 @@
 - **Test Scenarios:** TC-44؛ قطع/بازگشت Redis؛ هم‌زمانی Stampede؛ Cache Poisoning؛ چند Node Rate Limit؛ Failover Redis با Single-Use؛ Invalidation روی Publish؛ Benchmark بار.
 
 ### LINK-L2-012 — Performance، Load/Stress و Soak L2
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** In Progress — local L2 500 RPS regression passed (P95 4.75 ms, 0 errors/dropped); staging HTTPS load/soak pending LINK-OPS-008/009
 - **Description:** آزمون‌های ثابت‌نرخ و Soak مطابق `MVP_OPERATIONAL_BACKLOG`/`PERFORMANCE_TEST_REPORT` برای کد L2 روی محیط مجاز/Staging؛ پروفایل‌سازی Allocation/Lookup/GC/ThreadPool/Kestrel/Redis/Queue؛ بهینه‌سازی فقط پس از شناسایی گلوگاه واقعی. آزمون‌های Production Release در مسیر `LINK-OPS-008/009` جدا می‌مانند.
 - **Dependencies:** LINK-L2-011, LINK-L2-006, LINK-OPS-008 (برای شواهد Staging)
 - **Existing Components:** `scripts/Run-TaraLinkL1RateTest.ps1`، `link-constant-rate-client.mjs`، `Run-TaraLinkL1Soak.ps1`، k6 در صورت فراهم بودن
@@ -408,7 +408,7 @@
 - **Test Scenarios:** TC-48/49؛ Analytics on/off؛ Redis/SQL/RabbitMQ failover؛ Publish حین بار؛ دو Node/HTTPS (در Staging)؛ Soak 24h (در مسیر عملیاتی).
 
 ### LINK-L2-013 — Security L2: Blocklist، Quarantine، Abuse Reporting و ضد Brute-Force
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2d | **Status:** Completed — Blocklist, quarantine, abuse reporting; brute-force protection
 - **Description:** Blocklist دامنه/URL، Quarantine، گزارش Abuse عمومی/مدیریتی با Rate Limit، غیرفعال‌سازی فوری lینک با SLO اعمال، محافظت Brute-Force رمز/Slug و Alert؛ هماهنگ با Bot Detection.
 - **Dependencies:** LINK-L1-020, LINK-L2-003, LINK-L2-018
 - **Existing Components:** `LinkSecurity` module، Audit، Rate Limiter، `LinkFeatureGate`
@@ -417,7 +417,7 @@
 - **Test Scenarios:** TC-24/29 (L2)؛ ثبت Abuse؛ Quarantine/Publish؛ Blocklist URL/Redirect؛ Brute-Force رمز؛ Spoofed IP/Host.
 
 ### LINK-L2-014 — Frontend L2
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 3d | **Status:** Completed — L2 Vue UI (QR/Secure/Import/Jobs/Policies/Analytics); L2 browser E2E pending execution
 - **Description:** فرم‌های QR/کنترل‌های دسترسی/رمز/Single-Limited/Scheduled، صفحه Analytics کامل و گزارش‌ها، Import Wizard، Bulk UI، وضعیت Redis/Cache/Queue، Permission-Aware UI.
 - **Dependencies:** LINK-L2-001..013, LINK-L2-017..019
 - **Existing Components:** Wizard/Stepper، Charts، `TaraPagination`، Vue 3/Vuetify/i18n
@@ -426,7 +426,7 @@
 - **Test Scenarios:** TC-66؛ فرم‌های QR/Policy/Password/Usage/Schedule؛ Import Preview/Progress؛ گزارش/Export؛ Viewer Denied؛ چهار حالت UI.
 
 ### LINK-L2-015 — Automated Tests L2
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Completed — L2 automated tests (Unit/Proxy/OpenAPI); L2 browser E2E pending
 - **Description:** تست‌های خودکار L2 شامل Unit/Integration/Concurrency/Failover/Security/QR Decode/Password/Usage/Import-Export/Analytics/Retention/Regression؛ استفاده از ZXing.Net در تست در صورت تأیید D-04.
 - **Dependencies:** LINK-L2-001..014, LINK-L2-017..019, LINK-L2-010
 - **Existing Components:** L1 تست‌ها، LocalDB/SQL Lab، Redis/RabbitMQ Lab در صورت وجود
@@ -435,7 +435,7 @@
 - **Test Scenarios:** TC-35..49, 67؛ Single-Use concurrent؛ Redis down؛ RabbitMQ down/DLQ؛ Password brute-force؛ Retention boundary؛ QR decode؛ Formula/CSV.
 
 ### LINK-L2-016 — L2 Acceptance، Security Review و Phase Report
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** In Progress — development acceptance report complete; staging evidence/sign-off pending
 - **Description:** Regression کامل MVP + L2، Security Review، Load/Soak نهایی (هماهنگ با Operational Track)، مستندسازی، ADRها، Phase Report و تصمیم L3؛ هیچ قابلیت L3/L4 در این آیتم پیاده نشود.
 - **Dependencies:** LINK-L2-015, Git Checkpoint MVP, تأیید شروع L2
 - **Existing Components:** قالب گزارش فاز، `MVP_RELEASE_CHECKLIST`، `MVP_OPERATIONAL_BACKLOG`
@@ -444,7 +444,7 @@
 - **Test Scenarios:** اجرای ACهای L2؛ Regression کامل؛ Security/Load/Soak طبق برنامه.
 
 ### LINK-L2-017 — Scheduled Links (زمان‌بندی شروع/پایان)
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Completed — Scheduled links + advanced expiration UI/API/resolver tests
 - **Description:** زمان‌بندی شروع/پایان لینک (UTC و نمایش Timezone)، اعتبارسنجی بازه، اعمال در Snapshot/Resolver، رابط UI/API و Publish detection؛ تفکیک از `ValidFromUtc/ValidUntilUtc` موجود یا گسترش سازگار آن.
 - **Dependencies:** LINK-L1-006, LINK-L1-010, LINK-L2-005
 - **Existing Components:** `ValidFromUtc/ValidUntilUtc` L1، `LinkResolverMiddleware`، Publish/Snapshot
@@ -453,7 +453,7 @@
 - **Test Scenarios:** قبل/در/بعد بازه؛ مرز دقیق ثانیه/روز؛ DST/Timezone نمایش؛ ValidFrom>Until؛ Publish/Rollback؛ Unauthorized.
 
 ### LINK-L2-018 — Bot Detection، Device Analytics و GeoIP اختیاری
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 2.5d | **Status:** Completed — Bot/device/browser/OS analytics + offline GeoIP (approved source required)
 - **Description:** تشخیص Bot (UA/رفتار/الگوهای امن)، Analytics دستگاه/مرورگر/OS، GeoIP **فقط در صورت وجود منبع معتبر و آفلاین/مجاز**؛ طبقه‌بندی تقریبی و برچسب‌گذاری، Fail-Safe برای ناشناخته؛ عدم تصمیم امنیتی قطعی صرفاً بر پایه UA/Geo.
 - **Dependencies:** LINK-L2-007, D-01/Data policy, تأیید منبع GeoIP (در صورت استفاده)؛ `TRUSTED_PROXY_GUIDE`
 - **Existing Components:** `LinkClickEventDto` (IsBot/UA), Resolver Analytics pipeline، Trusted Proxy client IP
@@ -462,7 +462,7 @@
 - **Test Scenarios:** UAهای Bot/انسان/ناشناخته؛ Device/Browser/OS dimensions؛ GeoIP موجود/غایب/خراب؛ Proxy معتبر/جعلی؛ Tenant isolation؛ Retention/حذف داده.
 
 ### LINK-L2-019 — Analytics Retention و Data Lifecycle (D-10)
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 2d | **Status:** Completed — Retention defaults 90d raw / 24mo aggregates + cleanup/rollup
 - **Description:** سیاست پیش‌فرض Raw Click Events = 90 روز و Aggregated Statistics = 24 ماه (قابل تنظیم و قابل تطبیق با حریم خصوصی)؛ Cleanup Job دسته‌ای، Index Strategy، Rollup پیش از Purge و مدیریت رشد پایگاه داده/Backup.
 - **Dependencies:** LINK-L2-007, D-10, LINK-OPS-002 (SQL واقعی)
 - **Existing Components:** `LinkAnalyticsRetentionHostedService` (L1)، `LinkClickEvents`، `LinkDailyStatistics`/`LinkHourlyStatistics`
@@ -818,3 +818,13 @@ Prior IDs (`LINK-L1-001..020`, `LINK-L1-HARDEN-001..012`) remain unchanged. New 
 
 **Dependencies:** LINK-L1.2-008/009/010 require staging environment details/access and approved maintenance window; LINK-L1.2-011 decisions require owner/architect/security approval; no Production changes or commits/pushes made.
 **Acceptance references:** AC-L1.2-01..13 in `ACCEPTANCE_CRITERIA.md`; production gate table in `MVP_RELEASE_CHECKLIST.md`.
+
+
+---
+
+## L2 Implementation Status (2026-12-28)
+
+- MVP Git Checkpoint: `09d8c0b591481003364f90a591eccf5956f6b6e0` on `feature/tara-link-mvp`.
+- L2 implementation: `feature/tara-link-l2` (worktree `C:\Projects\Tara-link-l2`).
+- Implemented all LINK-L2-001..019 at development scope; details/evidence: `PHASE_L2_REPORT.md`, `L2_PACKAGE_REVIEW.md`, `MVP_CHECKPOINT_REVIEW.md`.
+- Staging/production evidence remains pending under `LINK-OPS-001..011`; L3 not started/awaiting owner approval.

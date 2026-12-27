@@ -356,3 +356,13 @@ Unique `(EnvironmentId, Scope, Key)`.
 - فرض ۱٬۰۰۰ لینک فعال، ۱۰۰ درخواست/ثانیه در اوج ۸ ساعته و ۲۰٪ میانگین روزانه → حدود ۸.۶ میلیون رویداد در روز؛ هر ردیف `LinkClickEvents` حدود ۳۰۰-۵۰۰ بایت → ۳-۴ GB در روز خام؛ با Retention 30 روز حدود ۱۰۰ GB. بنابراین:
   - در L2 ذخیره Raw Events باید قابل خاموش‌سازی/نمونه‌گیری/تجمیع در حافظه یا فقط ذخیره رویدادهای غیرعادی باشد؛ پیشنهاد: رویدادهای موفق را در Consumer به Rollup تبدیل و Raw را فقط برای خطاها/نمونه نگه داریم یا Retention Raw را کوتاه‌تر (۷ روز) کنیم. تصمیم نهایی در L2 با Benchmark و تأیید مالک داده (`D-10`).
   - ایندکس‌های اضافی روی `LinkClickEvents` باید حداقلی باشند؛ Partitioning در صورت عبور از آستانه حجم/زمان Query.
+
+## L2 Data Model Addendum (2026-12-28)
+
+New/changed SQL schema (additive migrations `20261227201046_L2_LinkAdvancedFeatures` and `20261227202823_L2_LinkModeration`):
+
+- `links.Links`: password hash/epoch, usage limit/used count, access policy JSON, rate limit policy flags, quarantine fields.
+- `links.EnvironmentSettings`: `AnalyticsAggregateRetentionMonths` (default/backfilled 24); raw default 90.
+- `links.ClickEvents`: device/browser/OS/country/UTM fields + index.
+- New tables: `UsageConsumptions`, `QrTemplates`, `Jobs`, `HourlyStatistics`, `DailyStatistics`, `DimensionStatistics`, `AnalyticsRollupStates`, `AnalyticsDeadLetters`, `BlocklistEntries`, `AbuseReports`.
+- Password hash never in snapshots/exports; usage consumption idempotency key unique per environment; all indexes designed for rollup/retention/query paths.
