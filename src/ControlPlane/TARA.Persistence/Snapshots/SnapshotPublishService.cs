@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using TARA.Application.Abstractions;
 using TARA.Application.Snapshots;
 using TARA.Common.Snapshots;
+using TARA.Contracts.Links;
 using TARA.Contracts.Snapshots;
 using TARA.Persistence.Entities;
+using TARA.Persistence.Links;
 using TARA.Persistence.Release;
 
 namespace TARA.Persistence.Snapshots;
@@ -15,9 +17,12 @@ public sealed class SnapshotPublishService(
     EnvironmentRouteCatalog routeCatalog,
     TaraDbContext db,
     GatewaySnapshotCompiler gatewayCompiler,
+    LinkSnapshotCompiler linkCompiler,
     IOutboxWriter outbox,
     ReleaseAdminService releases)
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public async Task<PublishedSnapshot> PublishDevelopmentSnapshotAsync(
         Guid environmentId,
         CancellationToken cancellationToken = default)
@@ -41,6 +46,7 @@ public sealed class SnapshotPublishService(
         var releasePolicies = await releases.ListForCompileAsync(environmentId, cancellationToken);
         clusters = CanaryClusterMerger.Apply(clusters, routes, releasePolicies);
         var reverseProxy = YarpSnapshotCompiler.CompileReverseProxy(routes, clusters);
+        var linkDocument = await linkCompiler.CompileDocumentAsync(environmentId, cancellationToken);
         var reverseProxyElement = JsonSerializer.SerializeToElement(reverseProxy);
         var canonical = SnapshotIntegrity.CanonicalUtf8(reverseProxyElement);
         var sha256 = SnapshotIntegrity.ComputeSha256Hex(canonical);
@@ -49,9 +55,13 @@ public sealed class SnapshotPublishService(
             environmentId,
             reverseProxy,
             sha256,
+            linkDocument,
             cancellationToken);
 
         await LkgSnapshotWriter.WriteAsync(nextVersion, reverseProxyElement, sha256, cancellationToken);
+        await LinkSnapshotCompiler.WriteAsync(
+            LinkSnapshotCompiler.CreateEnvelope(environmentId, nextVersion, linkDocument),
+            cancellationToken);
         var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
         await GatewayLkgWriter.WriteAsync(gateway, cancellationToken);
         await outbox.EnqueueAsync(
@@ -75,6 +85,7 @@ public sealed class SnapshotPublishService(
                 $"Configuration version {versionNumber} was not found for environment '{environmentId}'.");
 
         var reverseProxyElement = ExtractReverseProxyElement(version.PayloadJson);
+        var linkDocument = ExtractLinkDocument(version.PayloadJson, environmentId);
 
         await PersistActivatedVersionAsync(environmentId, version.VersionNumber, version.Sha256, cancellationToken);
 
@@ -82,6 +93,9 @@ public sealed class SnapshotPublishService(
             version.VersionNumber,
             reverseProxyElement,
             version.Sha256,
+            cancellationToken);
+        await LinkSnapshotCompiler.WriteAsync(
+            LinkSnapshotCompiler.CreateEnvelope(environmentId, version.VersionNumber, linkDocument),
             cancellationToken);
         var gateway = await gatewayCompiler.CompileAsync(environmentId, cancellationToken);
         await GatewayLkgWriter.WriteAsync(gateway, cancellationToken);
@@ -97,6 +111,7 @@ public sealed class SnapshotPublishService(
         Guid environmentId,
         JsonObject reverseProxy,
         string sha256,
+        LinkResolverDocument linkDocument,
         CancellationToken cancellationToken)
     {
         async Task<int> PersistCoreAsync()
@@ -107,14 +122,18 @@ public sealed class SnapshotPublishService(
                 .MaxAsync(cancellationToken) ?? 0;
             nextVersion += 1;
 
-            var payloadJson = JsonSerializer.Serialize(new JsonObject { ["ReverseProxy"] = reverseProxy });
+            var payload = new JsonObject
+            {
+                ["ReverseProxy"] = reverseProxy.DeepClone(),
+                ["Links"] = JsonSerializer.SerializeToNode(linkDocument, LinkSnapshotSerializer.CanonicalOptions),
+            };
             db.ConfigurationVersions.Add(new ConfigurationVersionRecord
             {
                 Id = Guid.NewGuid(),
                 EnvironmentId = environmentId,
                 VersionNumber = nextVersion,
                 Sha256 = sha256,
-                PayloadJson = payloadJson,
+                PayloadJson = payload.ToJsonString(),
                 CreatedUtc = DateTime.UtcNow,
             });
 
@@ -185,5 +204,15 @@ public sealed class SnapshotPublishService(
         }
 
         return reverseProxy.Clone();
+    }
+
+    private static LinkResolverDocument ExtractLinkDocument(string payloadJson, Guid environmentId)
+    {
+        using var doc = JsonDocument.Parse(payloadJson);
+        if (!doc.RootElement.TryGetProperty("Links", out var links) || links.ValueKind != JsonValueKind.Object)
+            return LinkSnapshotCompiler.EmptyDocument(environmentId);
+
+        var document = links.Deserialize<LinkResolverDocument>(JsonOptions);
+        return document ?? LinkSnapshotCompiler.EmptyDocument(environmentId);
     }
 }

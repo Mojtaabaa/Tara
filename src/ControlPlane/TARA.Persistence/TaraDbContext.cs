@@ -30,6 +30,17 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<IntelligenceOverrideRecord> IntelligenceOverrides => Set<IntelligenceOverrideRecord>();
     public DbSet<RemedialActionRecord> RemedialActions => Set<RemedialActionRecord>();
     public DbSet<MaintenanceWindowRecord> MaintenanceWindows => Set<MaintenanceWindowRecord>();
+    public DbSet<LinkEnvironmentSettingsRecord> LinkSettings => Set<LinkEnvironmentSettingsRecord>();
+    public DbSet<LinkDomainRecord> LinkDomains => Set<LinkDomainRecord>();
+    public DbSet<LinkDomainVerificationRecord> LinkDomainVerifications => Set<LinkDomainVerificationRecord>();
+    public DbSet<LinkRecord> Links => Set<LinkRecord>();
+    public DbSet<LinkDestinationRecord> LinkDestinations => Set<LinkDestinationRecord>();
+    public DbSet<LinkCategoryRecord> LinkCategories => Set<LinkCategoryRecord>();
+    public DbSet<LinkTagRecord> LinkTags => Set<LinkTagRecord>();
+    public DbSet<LinkTagMappingRecord> LinkTagMappings => Set<LinkTagMappingRecord>();
+    public DbSet<LinkTenantPolicyRecord> LinkTenantPolicies => Set<LinkTenantPolicyRecord>();
+    public DbSet<LinkClickEventRecord> LinkClickEvents => Set<LinkClickEventRecord>();
+    public DbSet<LinkIdempotencyKeyRecord> LinkIdempotencyKeys => Set<LinkIdempotencyKeyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -350,6 +361,159 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.Reason).HasMaxLength(256).IsRequired();
             b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
             b.HasIndex(x => new { x.EnvironmentId, x.StartsUtc, x.EndsUtc });
+        });
+
+        modelBuilder.Entity<LinkEnvironmentSettingsRecord>(b =>
+        {
+            b.ToTable("EnvironmentSettings", "links");
+            b.HasKey(x => x.EnvironmentId);
+            b.Property(x => x.ReservedSlugsJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasOne(x => x.Environment).WithMany().HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LinkDomainRecord>(b =>
+        {
+            b.ToTable("Domains", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Host).HasMaxLength(253).IsRequired();
+            b.Property(x => x.VerificationStatus).HasMaxLength(24).IsRequired();
+            b.Property(x => x.VerificationMethod).HasMaxLength(24);
+            b.Property(x => x.DnsStatus).HasMaxLength(24).IsRequired();
+            b.Property(x => x.HealthStatus).HasMaxLength(16).IsRequired();
+            b.Property(x => x.CertificateThumbprint).HasMaxLength(128);
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.DeletedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => x.Host).IsUnique().HasFilter("[DeletedUtc] IS NULL").HasDatabaseName("UX_LinkDomains_ActiveHost");
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.Enabled });
+            b.HasIndex(x => new { x.Enabled, x.VerificationStatus });
+            b.HasOne(x => x.Environment).WithMany().HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(x => x.Tenant).WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<LinkDomainVerificationRecord>(b =>
+        {
+            b.ToTable("DomainVerifications", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Method).HasMaxLength(24).IsRequired();
+            b.Property(x => x.ChallengeToken).HasMaxLength(128).IsRequired();
+            b.Property(x => x.RecordName).HasMaxLength(253).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(16).IsRequired();
+            b.Property(x => x.VerifiedBy).HasMaxLength(128);
+            b.Property(x => x.Evidence).HasMaxLength(1000);
+            b.HasIndex(x => new { x.DomainId, x.Status, x.ExpiresUtc });
+            b.HasOne(x => x.Domain).WithMany().HasForeignKey(x => x.DomainId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LinkRecord>(b =>
+        {
+            b.ToTable("Links", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Slug).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Title).HasMaxLength(256).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(2000);
+            b.Property(x => x.QueryPolicyJson).HasMaxLength(8000).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.DeletedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.DomainId, x.Slug }).IsUnique().HasDatabaseName("UX_Links_Domain_Slug");
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.IsEnabled, x.DeletedUtc });
+            b.HasIndex(x => new { x.DomainId, x.DeletedUtc });
+            b.HasIndex(x => x.CategoryId);
+            b.HasIndex(x => x.ValidUntilUtc);
+            b.HasOne(x => x.Environment).WithMany().HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(x => x.Tenant).WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.NoAction);
+            b.HasOne(x => x.Domain).WithMany().HasForeignKey(x => x.DomainId).OnDelete(DeleteBehavior.NoAction);
+            b.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<LinkDestinationRecord>(b =>
+        {
+            b.ToTable("Destinations", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Url).HasMaxLength(2048).IsRequired();
+            b.Property(x => x.Label).HasMaxLength(128);
+            b.Property(x => x.HealthPolicy).HasMaxLength(32);
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.LinkId, x.IsEnabled, x.Priority });
+            b.HasOne(x => x.Link).WithMany(x => x.Destinations).HasForeignKey(x => x.LinkId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LinkCategoryRecord>(b =>
+        {
+            b.ToTable("Categories", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.NormalizedName).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(512);
+            b.Property(x => x.DeletedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.NormalizedName })
+                .IsUnique()
+                .HasFilter("[DeletedUtc] IS NULL")
+                .HasDatabaseName("UX_LinkCategories_ActiveName");
+            b.HasOne(x => x.Environment).WithMany().HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LinkTagRecord>(b =>
+        {
+            b.ToTable("Tags", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(64).IsRequired();
+            b.Property(x => x.NormalizedName).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Color).HasMaxLength(16);
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.NormalizedName }).IsUnique();
+            b.HasOne(x => x.Environment).WithMany().HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LinkTagMappingRecord>(b =>
+        {
+            b.ToTable("TagMappings", "links");
+            b.HasKey(x => new { x.LinkId, x.TagId });
+            b.HasOne(x => x.Link).WithMany(x => x.TagMappings).HasForeignKey(x => x.LinkId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(x => x.Tag).WithMany().HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<LinkTenantPolicyRecord>(b =>
+        {
+            b.ToTable("TenantPolicies", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.AllowedDestinationDomainsJson).HasMaxLength(4000);
+            b.Property(x => x.AllowedPrivateCidrsJson).HasMaxLength(4000);
+            b.Property(x => x.ReservedSlugsJson).HasMaxLength(4000);
+            b.Property(x => x.BlockedDomainsJson).HasMaxLength(4000);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId }).IsUnique();
+            b.HasOne(x => x.Environment).WithMany().HasForeignKey(x => x.EnvironmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LinkClickEventRecord>(b =>
+        {
+            b.ToTable("ClickEvents", "links");
+            b.HasKey(x => x.EventId);
+            b.Property(x => x.Outcome).HasMaxLength(32).IsRequired();
+            b.Property(x => x.VisitorKey).HasMaxLength(64);
+            b.Property(x => x.ReferrerHost).HasMaxLength(256);
+            b.HasIndex(x => new { x.EnvironmentId, x.OccurredUtc });
+            b.HasIndex(x => new { x.LinkId, x.OccurredUtc });
+            b.HasIndex(x => new { x.TenantId, x.OccurredUtc });
+        });
+
+        modelBuilder.Entity<LinkIdempotencyKeyRecord>(b =>
+        {
+            b.ToTable("IdempotencyKeys", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Scope).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Key).HasMaxLength(128).IsRequired();
+            b.Property(x => x.RequestHash).HasMaxLength(64).IsRequired();
+            b.Property(x => x.ResponseJson).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.Scope, x.Key }).IsUnique();
+            b.HasIndex(x => x.ExpiresUtc);
         });
     }
 }

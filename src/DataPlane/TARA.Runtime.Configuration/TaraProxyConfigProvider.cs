@@ -34,9 +34,10 @@ public sealed class TaraProxyConfigProvider : IProxyConfigProvider, IDisposable
         _memory = new InMemoryConfigProvider([], []);
         Reload(raiseChange: false);
 
-        var lkgDir = LkgPaths.GetLkgDirectory(proxyAppFolderName);
-        if (Directory.Exists(lkgDir))
+        try
         {
+            var lkgDir = LkgPaths.GetLkgDirectory(proxyAppFolderName);
+            Directory.CreateDirectory(lkgDir);
             _watcher = new FileSystemWatcher(lkgDir)
             {
                 Filter = "*.*",
@@ -47,6 +48,10 @@ public sealed class TaraProxyConfigProvider : IProxyConfigProvider, IDisposable
             _watcher.Changed += OnLkgChanged;
             _watcher.Created += OnLkgChanged;
             _watcher.Renamed += OnLkgChanged;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "LKG watcher could not be started for {Folder}.", proxyAppFolderName);
         }
     }
 

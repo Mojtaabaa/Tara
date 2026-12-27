@@ -26,17 +26,26 @@ public sealed class TaraGatewayPolicyProvider : IDisposable
         _logger = logger;
         Reload();
 
-        var gatewayPath = GatewayLkgPaths.GetGatewayFilePath();
-        var dir = Path.GetDirectoryName(gatewayPath);
-        if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+        try
         {
-            _watcher = new FileSystemWatcher(dir, GatewayLkgPaths.GatewayFileName)
+            var gatewayPath = GatewayLkgPaths.GetGatewayFilePath();
+            var dir = Path.GetDirectoryName(gatewayPath);
+            if (!string.IsNullOrEmpty(dir))
             {
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName,
-                EnableRaisingEvents = true,
-            };
-            _watcher.Changed += (_, _) => Reload();
-            _watcher.Created += (_, _) => Reload();
+                Directory.CreateDirectory(dir);
+                _watcher = new FileSystemWatcher(dir, GatewayLkgPaths.GatewayFileName)
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName,
+                    EnableRaisingEvents = true,
+                };
+                _watcher.Changed += (_, _) => Reload();
+                _watcher.Created += (_, _) => Reload();
+                _watcher.Renamed += (_, _) => Reload();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Gateway LKG watcher could not be started.");
         }
     }
 
@@ -67,7 +76,7 @@ public sealed class TaraGatewayPolicyProvider : IDisposable
         {
             try
             {
-                parsed = Parse(File.ReadAllText(path));
+                parsed = Parse(TARA.Common.IO.AtomicFile.ReadAllText(path));
                 _logger.LogInformation("Gateway policies loaded from LKG file.");
             }
             catch (Exception ex)

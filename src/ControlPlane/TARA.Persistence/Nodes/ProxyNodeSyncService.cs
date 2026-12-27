@@ -5,7 +5,9 @@ using TARA.Contracts.Configuration;
 using TARA.Contracts.Health;
 using TARA.Contracts.Nodes;
 using TARA.Common.Security;
+using TARA.Contracts.Links;
 using TARA.Persistence.Entities;
+using TARA.Persistence.Links;
 
 namespace TARA.Persistence.Nodes;
 
@@ -194,7 +196,9 @@ public sealed class ProxyNodeSyncService(
                 cancellationToken)
             ?? throw new InvalidOperationException("Active configuration version metadata is missing.");
 
-        var etag = FormatEtag(version.Sha256);
+        // The ETag must change for every immutable snapshot version, including link-only publishes
+        // where the reverse-proxy SHA may be unchanged. Otherwise Node Agents return 304 and keep stale links.
+        var etag = FormatEtag(version.VersionNumber, version.Sha256);
         if (ETagMatches(ifNoneMatch, etag))
         {
             return NodeSnapshotPullResult.Unchanged(etag);
@@ -212,12 +216,30 @@ public sealed class ProxyNodeSyncService(
             draft.Routes,
             draft.Clusters);
 
+        var linkDocument = LinkSnapshotCompiler.EmptyDocument(node.EnvironmentId);
+        if (payload.RootElement.TryGetProperty("Links", out var linksElement) && linksElement.ValueKind == JsonValueKind.Object)
+        {
+            try
+            {
+                linkDocument = linksElement.Deserialize<LinkResolverDocument>(new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                               ?? linkDocument;
+            }
+            catch (JsonException)
+            {
+                linkDocument = LinkSnapshotCompiler.EmptyDocument(node.EnvironmentId);
+            }
+        }
+
+        var linksEnvelope = LinkSnapshotCompiler.CreateEnvelope(node.EnvironmentId, version.VersionNumber, linkDocument);
+        var linksSnapshotJson = LinkSnapshotSerializer.Serialize(linksEnvelope);
+
         return NodeSnapshotPullResult.Ok(
             version.VersionNumber,
             version.Sha256,
             etag,
             config,
-            reverseProxy.Clone());
+            reverseProxy.Clone(),
+            linksSnapshotJson);
     }
 
     public async Task AckVersionAsync(
@@ -339,7 +361,7 @@ public sealed class ProxyNodeSyncService(
             _ => DestinationRuntimeStatuses.Unknown,
         };
 
-    private static string FormatEtag(string sha256) => $"\"{sha256}\"";
+    private static string FormatEtag(int versionNumber, string sha256) => $"\"{versionNumber}-{sha256}\"";
 
     private static bool ETagMatches(string? ifNoneMatch, string etag)
     {
@@ -387,7 +409,8 @@ public sealed record NodeSnapshotPullResult(
     string Sha256,
     string ETag,
     SnapshotDraftPayload? Config,
-    JsonElement ReverseProxy)
+    JsonElement ReverseProxy,
+    string? LinksSnapshotJson = null)
 {
     public static NodeSnapshotPullResult Unchanged(string etag) =>
         new(true, 0, string.Empty, etag, null, default);
@@ -397,6 +420,7 @@ public sealed record NodeSnapshotPullResult(
         string sha256,
         string etag,
         SnapshotDraftPayload config,
-        JsonElement reverseProxy) =>
-        new(false, version, sha256, etag, config, reverseProxy);
+        JsonElement reverseProxy,
+        string? linksSnapshotJson = null) =>
+        new(false, version, sha256, etag, config, reverseProxy, linksSnapshotJson);
 }

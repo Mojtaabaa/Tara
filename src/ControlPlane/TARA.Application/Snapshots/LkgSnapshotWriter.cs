@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using TARA.Common.IO;
 using TARA.Common.Snapshots;
 
 namespace TARA.Application.Snapshots;
@@ -13,32 +14,24 @@ public static class LkgSnapshotWriter
         CancellationToken cancellationToken = default,
         string proxyAppFolderName = "TARA.Proxy.Host")
     {
-        var directory = LkgPaths.GetLkgDirectory(proxyAppFolderName);
-        Directory.CreateDirectory(directory);
-
         var payload = new JsonObject { ["ReverseProxy"] = JsonNode.Parse(reverseProxyElement.GetRawText()) };
-        var snapshotPath = Path.Combine(directory, LkgPaths.SnapshotFileName);
-        var tempSnapshot = snapshotPath + ".tmp";
-
-        await File.WriteAllTextAsync(
-            tempSnapshot,
+        var snapshotPath = LkgPaths.SnapshotPathFor(version, proxyAppFolderName);
+        await AtomicFile.WriteAllTextAsync(
+            snapshotPath,
             payload.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
             cancellationToken);
-        File.Move(tempSnapshot, snapshotPath, overwrite: true);
 
         var manifest = new LkgManifest
         {
             Version = version,
             Sha256 = sha256,
-            File = LkgPaths.SnapshotFileName,
+            File = LkgPaths.SnapshotFileNameFor(version),
         };
 
         var manifestPath = LkgPaths.ActiveManifestPath(proxyAppFolderName);
-        var tempManifest = manifestPath + ".tmp";
-        await File.WriteAllTextAsync(
-            tempManifest,
+        await AtomicFile.WriteAllTextAsync(
+            manifestPath,
             JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }),
             cancellationToken);
-        File.Move(tempManifest, manifestPath, overwrite: true);
     }
 }

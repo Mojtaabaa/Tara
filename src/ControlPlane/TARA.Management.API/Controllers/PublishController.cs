@@ -11,6 +11,7 @@ using TARA.Persistence.Release;
 using TARA.Persistence.Snapshots;
 using TARA.Persistence.Operations;
 using TARA.Contracts.Operations;
+using TARA.Contracts.Snapshots;
 using TARA.Management.API.Security;
 
 namespace TARA.Management.API.Controllers;
@@ -69,9 +70,12 @@ public sealed class PublishController(
 
     [HttpPost("snapshot")]
     [Authorize(Policy = TaraPolicies.Admin)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(PublishedSnapshot), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> PublishSnapshot(Guid environmentId, CancellationToken cancellationToken)
     {
         var env = await db.Environments.AsNoTracking()
@@ -149,8 +153,12 @@ public sealed class PublishController(
 
     [HttpPost("rollback/{version:int}")]
     [Authorize(Policy = TaraPolicies.Admin)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(PublishedSnapshot), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> RollbackToVersion(
         Guid environmentId,
         int version,

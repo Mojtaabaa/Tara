@@ -6,6 +6,11 @@ public static class TaraRoles
     public const string Viewer = "Viewer";
     public const string TenantOperator = "TenantOperator";
     public const string Node = "Node";
+    public const string LinkAdministrator = "LinkAdministrator";
+    public const string LinkManager = "LinkManager";
+    public const string LinkCreator = "LinkCreator";
+    public const string LinkAnalyst = "LinkAnalyst";
+    public const string LinkViewer = "LinkViewer";
 }
 
 public static class TaraPolicies

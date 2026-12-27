@@ -79,6 +79,72 @@ public class NodeSyncApiTests : IClassFixture<NodeSyncApiFactory>
         Assert.False(string.IsNullOrEmpty(summary!.Status));
     }
 
+    [Fact]
+    public async Task Snapshot_etag_changes_with_version_even_when_reverse_proxy_sha_is_identical()
+    {
+        await SeedActiveSnapshotAsync();
+        var nodeToken = await LoginNodeAsync(DevelopmentSeed.DefaultProxyNodeId, "dev-node-key-change-me");
+
+        async Task<(HttpResponseMessage Response, string? ETag)> PullAsync(string? ifNoneMatch)
+        {
+            var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"/api/v1/nodes/{DevelopmentSeed.DefaultProxyNodeId:D}/snapshot");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", nodeToken);
+            if (!string.IsNullOrEmpty(ifNoneMatch))
+                request.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch);
+            var response = await _client.SendAsync(request);
+            return (response, response.Headers.ETag?.Tag);
+        }
+
+        string firstEtag;
+        var first = await PullAsync(null);
+        using (first.Response)
+        {
+            Assert.Equal(HttpStatusCode.OK, first.Response.StatusCode);
+            firstEtag = first.ETag!;
+            Assert.False(string.IsNullOrWhiteSpace(firstEtag));
+        }
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
+            var envId = DevelopmentSeed.DefaultEnvironmentId;
+            var state = await db.EnvironmentStates.SingleAsync(s => s.EnvironmentId == envId);
+            var latest = await db.ConfigurationVersions
+                .Where(v => v.EnvironmentId == envId)
+                .OrderByDescending(v => v.VersionNumber)
+                .FirstAsync();
+            var nextVersion = latest.VersionNumber + 1;
+            db.ConfigurationVersions.Add(new ConfigurationVersionRecord
+            {
+                Id = Guid.NewGuid(),
+                EnvironmentId = envId,
+                VersionNumber = nextVersion,
+                Sha256 = latest.Sha256,
+                PayloadJson = latest.PayloadJson,
+                CreatedUtc = DateTime.UtcNow,
+            });
+            state.ActiveVersionNumber = nextVersion;
+            state.ActiveSha256 = latest.Sha256;
+            await db.SaveChangesAsync();
+        }
+
+        // Same reverse-proxy SHA (e.g. link-only change) must still yield a new ETag for the new version.
+        string secondEtag;
+        var second = await PullAsync(firstEtag);
+        using (second.Response)
+        {
+            Assert.Equal(HttpStatusCode.OK, second.Response.StatusCode);
+            secondEtag = second.ETag!;
+            Assert.NotEqual(firstEtag, secondEtag);
+        }
+
+        var unchanged = await PullAsync(secondEtag);
+        using (unchanged.Response)
+            Assert.Equal(HttpStatusCode.NotModified, unchanged.Response.StatusCode);
+    }
+
     private async Task<string> LoginAdminAsync()
     {
         var response = await _client.PostAsJsonAsync(

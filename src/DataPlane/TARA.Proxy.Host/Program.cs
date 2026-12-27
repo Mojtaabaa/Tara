@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 using TARA.Balancing;
 using TARA.Common.Sandbox;
@@ -7,6 +9,7 @@ using TARA.Health.OutlierDetection;
 using TARA.Runtime.Configuration;
 using TARA.Node.Agent;
 using TARA.Gateway;
+using TARA.LinkResolver;
 using TARA.Telemetry;
 using TARA.Contracts.Intelligence;
 
@@ -27,8 +30,9 @@ builder.Services.AddTaraGracefulShutdownDrain();
 builder.Services.AddTaraNodeAgent(builder.Configuration);
 builder.Services
     .AddHealthChecks()
+    .AddCheck("live", () => HealthCheckResult.Healthy(), tags: ["live"])
     .AddTaraLkgReadiness(builder.Environment);
-builder.Services.AddTaraForwardedHeaders();
+builder.Services.AddTaraForwardedHeaders(builder.Configuration);
 var reverseProxyBuilder = builder.Services
     .AddReverseProxy()
     .AddTaraHealthPolicies()
@@ -38,6 +42,7 @@ var reverseProxyBuilder = builder.Services
     .AddTaraProxyConfiguration(builder.Environment);
 builder.Services.AddTaraRequestLimits(builder.Configuration, reverseProxyBuilder);
 builder.Services.AddTaraGateway(builder.Configuration);
+builder.Services.AddTaraLinkResolver(builder.Configuration);
 builder.Services.AddHttpClient("TaraShadowMirror", c => c.Timeout = TimeSpan.FromSeconds(3));
 builder.Services.AddHostedService<TARA.Proxy.Host.Intelligence.IntelligenceBundlePollingHostedService>();
 
@@ -56,8 +61,15 @@ app.UseMiddleware<TaraApiVersionRoutingMiddleware>();
 app.UseMiddleware<TaraResponseCacheMiddleware>();
 app.UseMiddleware<TaraAnalyticsMiddleware>();
 app.UseMiddleware<TaraShadowMirroringMiddleware>();
-app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready");
+app.UseTaraLinkResolver();
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("live"),
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+});
 app.MapTaraOpsDrain();
 app.MapTaraMetrics();
 
@@ -67,6 +79,25 @@ app.MapGet("/", () => Results.Json(new
     plane = "Data",
     sandbox = SandboxPathResolver.GetAppConfigurationDirectory("TARA.Proxy.Host"),
 }));
+
+app.MapGet("/health/details", (
+    IConfiguration configuration,
+    LinkResolverPolicyProvider linkPolicies,
+    LinkResolverReadinessHealthCheck linkReadiness,
+    ILinkEventSink linkEvents) => Results.Json(new
+{
+    service = "TARA.Proxy.Host",
+    plane = "Data",
+    utc = DateTime.UtcNow,
+    link = new
+    {
+        resolverEnabled = configuration.GetValue("Tara:Link:ResolverEnabled", false),
+        snapshotVersion = linkPolicies.ActiveVersion,
+        snapshotValid = linkPolicies.HasValidSnapshot,
+        analyticsQueueDepth = linkEvents.QueueDepth,
+        analyticsEventsDropped = linkEvents.DroppedCount,
+    },
+})).AllowAnonymous();
 
 app.MapGet("/ops/analytics/summary", (TaraAnalyticsCollector collector) =>
     Results.Json(collector.GetSummary()));

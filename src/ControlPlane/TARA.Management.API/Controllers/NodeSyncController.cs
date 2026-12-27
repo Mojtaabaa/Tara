@@ -38,6 +38,7 @@ public sealed class NodeSyncController(ProxyNodeSyncService nodes) : ControllerB
                     routes = result.Config.Routes,
                     clusters = result.Config.Clusters,
                 },
+                linksSnapshot = result.LinksSnapshotJson,
             });
         }
         catch (KeyNotFoundException ex)

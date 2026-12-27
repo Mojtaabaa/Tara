@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TARA Management API
-  version: 0.3.8
+  version: 0.3.9.1
   description: Management API contract (incremental). Cross-field, tenant, DNS/SSRF, and optimistic concurrency
     validations are enforced server-side per SRS. Node identity must match nodeId.
     No secrets in snapshots.

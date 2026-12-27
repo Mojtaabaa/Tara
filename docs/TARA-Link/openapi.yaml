@@ -1,0 +1,1148 @@
+openapi: 3.0.3
+info:
+  title: TARA Link Management API (L1 MVP proposed contract)
+  version: 1.0.0-link-l0
+  description: |
+    قرارداد پیشنهادی L1 برای ماژول مدیریت لینک تارا.
+    همه مسیرها زیر Environment Scope مطابق Convention موجود TARA هستند.
+    این فایل در L0 طراحی شده و هنوز به کد اجرایی متصل نیست.
+servers:
+  - url: /api/v1
+    description: Management API base path
+tags:
+  - name: Links
+  - name: LinkDomains
+  - name: LinkCategories
+  - name: LinkTags
+  - name: LinkAnalytics
+  - name: LinkSettings
+security:
+  - bearerAuth: []
+paths:
+  /environments/{environmentId}/links:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    get:
+      tags: [Links]
+      operationId: listLinks
+      summary: لیست لینک‌ها با فیلتر، مرتب‌سازی و صفحه‌بندی
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 128 }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/LinkStatusFilter' }
+        - name: domainId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: categoryId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: tagId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: tenantId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: fromUtc
+          in: query
+          schema: { type: string, format: date-time }
+        - name: toUtc
+          in: query
+          schema: { type: string, format: date-time }
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [createdUtc, updatedUtc, title, clicks, expiresUtc]
+            default: createdUtc
+        - name: sortDir
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '200':
+          description: صفحه لینک‌ها
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkListPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Links]
+      operationId: createLink
+      summary: ایجاد لینک کوتاه
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkRequest'
+      responses:
+        '201':
+          description: لینک ایجاد شد
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/PolicyViolation'
+  /environments/{environmentId}/links/{linkId}:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - $ref: '#/components/parameters/linkId'
+    get:
+      tags: [Links]
+      operationId: getLink
+      summary: جزئیات لینک
+      responses:
+        '200':
+          description: جزئیات لینک
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Links]
+      operationId: updateLink
+      summary: ویرایش لینک (با Optimistic Concurrency)
+      parameters:
+        - $ref: '#/components/parameters/ifMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLinkRequest'
+      responses:
+        '200':
+          description: لینک ویرایش شد
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/PolicyViolation'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+    delete:
+      tags: [Links]
+      operationId: deleteLink
+      summary: حذف منطقی لینک
+      parameters:
+        - $ref: '#/components/parameters/ifMatch'
+      responses:
+        '204':
+          description: حذف منطقی انجام شد
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /environments/{environmentId}/links/{linkId}/enable:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - $ref: '#/components/parameters/linkId'
+    post:
+      tags: [Links]
+      operationId: enableLink
+      summary: فعال‌سازی لینک
+      responses:
+        '200':
+          description: لینک فعال شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /environments/{environmentId}/links/{linkId}/disable:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - $ref: '#/components/parameters/linkId'
+    post:
+      tags: [Links]
+      operationId: disableLink
+      summary: غیرفعال‌سازی لینک
+      responses:
+        '200':
+          description: لینک غیرفعال شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /environments/{environmentId}/links/{linkId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - $ref: '#/components/parameters/linkId'
+    post:
+      tags: [Links]
+      operationId: restoreLink
+      summary: بازیابی لینک حذف‌شده طبق سیاست
+      responses:
+        '200':
+          description: لینک بازیابی شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/links/{linkId}/duplicate:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - $ref: '#/components/parameters/linkId'
+    post:
+      tags: [Links]
+      operationId: duplicateLink
+      summary: ایجاد نسخه مشابه از لینک
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      responses:
+        '201':
+          description: نسخه مشابه ایجاد شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/links/bulk/enable:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    post:
+      tags: [Links]
+      operationId: bulkEnableLinks
+      summary: فعال‌سازی گروهی (حداکثر ۱۰۰ آیتم در L1)
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkLinkIdsRequest'
+      responses:
+        '200':
+          description: نتیجه عملیات گروهی
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOperationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/links/bulk/disable:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    post:
+      tags: [Links]
+      operationId: bulkDisableLinks
+      summary: غیرفعال‌سازی گروهی (حداکثر ۱۰۰ آیتم در L1)
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkLinkIdsRequest'
+      responses:
+        '200':
+          description: نتیجه عملیات گروهی
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkOperationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/link-domains:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    get:
+      tags: [LinkDomains]
+      operationId: listLinkDomains
+      summary: لیست دامنه‌های کوتاه
+      responses:
+        '200':
+          description: لیست دامنه‌ها
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LinkDomainDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [LinkDomains]
+      operationId: createLinkDomain
+      summary: ثبت دامنه کوتاه جدید
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkDomainRequest'
+      responses:
+        '201':
+          description: دامنه ثبت شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDomainDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/link-domains/{domainId}:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - name: domainId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [LinkDomains]
+      operationId: updateLinkDomain
+      summary: ویرایش دامنه
+      parameters:
+        - $ref: '#/components/parameters/ifMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLinkDomainRequest'
+      responses:
+        '200':
+          description: دامنه ویرایش شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDomainDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+    delete:
+      tags: [LinkDomains]
+      operationId: deleteLinkDomain
+      summary: حذف دامنه (فقط بدون لینک فعال/غیرحذف‌شده)
+      parameters:
+        - $ref: '#/components/parameters/ifMatch'
+      responses:
+        '204':
+          description: دامنه حذف شد
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /environments/{environmentId}/link-domains/{domainId}/verify:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - name: domainId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [LinkDomains]
+      operationId: verifyLinkDomain
+      summary: تأیید مالکیت دامنه با DNS TXT یا تأیید مدیر
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyLinkDomainRequest'
+      responses:
+        '200':
+          description: نتیجه تأیید
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDomainDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/link-categories:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    get:
+      tags: [LinkCategories]
+      operationId: listLinkCategories
+      summary: لیست دسته‌بندی‌ها
+      responses:
+        '200':
+          description: لیست دسته‌بندی‌ها
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LinkCategoryDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [LinkCategories]
+      operationId: createLinkCategory
+      summary: ایجاد دسته‌بندی
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertLinkCategoryRequest'
+      responses:
+        '201':
+          description: دسته‌بندی ایجاد شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkCategoryDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/link-categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - name: categoryId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [LinkCategories]
+      operationId: updateLinkCategory
+      summary: ویرایش دسته‌بندی
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertLinkCategoryRequest'
+      responses:
+        '200':
+          description: دسته‌بندی ویرایش شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkCategoryDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [LinkCategories]
+      operationId: deleteLinkCategory
+      summary: حذف منطقی دسته‌بندی
+      responses:
+        '204':
+          description: دسته‌بندی حذف شد
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /environments/{environmentId}/link-tags:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    get:
+      tags: [LinkTags]
+      operationId: listLinkTags
+      summary: لیست برچسب‌ها
+      responses:
+        '200':
+          description: لیست برچسب‌ها
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LinkTagDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [LinkTags]
+      operationId: createLinkTag
+      summary: ایجاد برچسب
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertLinkTagRequest'
+      responses:
+        '201':
+          description: برچسب ایجاد شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkTagDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/link-tags/{tagId}:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - name: tagId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [LinkTags]
+      operationId: deleteLinkTag
+      summary: حذف برچسب
+      responses:
+        '204':
+          description: برچسب حذف شد
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /environments/{environmentId}/link-analytics/summary:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    get:
+      tags: [LinkAnalytics]
+      operationId: getLinkAnalyticsSummary
+      summary: خلاصه داشبورد لینک‌ها
+      parameters:
+        - name: fromUtc
+          in: query
+          schema: { type: string, format: date-time }
+        - name: toUtc
+          in: query
+          schema: { type: string, format: date-time }
+        - name: domainId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: categoryId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: tagId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: tenantId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: خلاصه آماری
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkAnalyticsSummaryDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /environments/{environmentId}/links/{linkId}/analytics:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+      - $ref: '#/components/parameters/linkId'
+    get:
+      tags: [LinkAnalytics]
+      operationId: getLinkAnalytics
+      summary: آمار یک لینک
+      parameters:
+        - name: fromUtc
+          in: query
+          schema: { type: string, format: date-time }
+        - name: toUtc
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: آمار لینک
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkAnalyticsDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /environments/{environmentId}/link-settings:
+    parameters:
+      - $ref: '#/components/parameters/environmentId'
+    get:
+      tags: [LinkSettings]
+      operationId: getLinkSettings
+      summary: دریافت تنظیمات ماژول لینک
+      responses:
+        '200':
+          description: تنظیمات
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkSettingsDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [LinkSettings]
+      operationId: updateLinkSettings
+      summary: ویرایش تنظیمات ماژول لینک
+      parameters:
+        - $ref: '#/components/parameters/ifMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLinkSettingsRequest'
+      responses:
+        '200':
+          description: تنظیمات ذخیره شد
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkSettingsDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    environmentId:
+      name: environmentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    linkId:
+      name: linkId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    pageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    idempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    ifMatch:
+      name: If-Match
+      in: header
+      required: false
+      schema: { type: string }
+  headers:
+    ETag:
+      schema: { type: string }
+      description: توکن همزمانی برای If-Match
+  responses:
+    BadRequest:
+      description: ورودی نامعتبر
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Unauthorized:
+      description: احراز هویت لازم است
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: دسترسی مجاز نیست
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: یافت نشد یا خارج از Scope
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: تعارض داده یا Idempotency
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    PreconditionFailed:
+      description: ETag ناهمخوان
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    PreconditionRequired:
+      description: هدر If-Match لازم است
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    PolicyViolation:
+      description: نقض سیاست URL/دامنه/امنیت
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        traceId: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    LinkStatusFilter:
+      type: string
+      enum: [all, active, disabled, expired, deleted]
+    LinkStatus:
+      type: string
+      enum: [Active, Disabled, Expired, Deleted]
+    LinkListPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkListItemDto'
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+    LinkListItemDto:
+      type: object
+      required: [id, title, shortUrl, destinationUrl, domain, status, totalClicks, createdUtc, createdBy]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        shortUrl: { type: string, format: uri }
+        destinationUrl: { type: string, format: uri }
+        domain: { type: string }
+        status: { $ref: '#/components/schemas/LinkStatus' }
+        totalClicks: { type: integer, format: int64 }
+        createdUtc: { type: string, format: date-time }
+        expiresUtc: { type: string, format: date-time, nullable: true }
+        createdBy: { type: string }
+        categoryId: { type: string, format: uuid, nullable: true }
+        tagIds:
+          type: array
+          items: { type: string, format: uuid }
+    LinkDto:
+      allOf:
+        - $ref: '#/components/schemas/LinkListItemDto'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            domainId: { type: string, format: uuid }
+            slug: { type: string }
+            redirectType: { type: integer, enum: [301, 302, 303, 307, 308] }
+            isEnabled: { type: boolean }
+            validFromUtc: { type: string, format: date-time, nullable: true }
+            validUntilUtc: { type: string, format: date-time, nullable: true }
+            updatedUtc: { type: string, format: date-time }
+            updatedBy: { type: string, nullable: true }
+            queryPolicy: { $ref: '#/components/schemas/QueryPolicy' }
+            deletedUtc: { type: string, format: date-time, nullable: true }
+            tenantId: { type: string, format: uuid }
+    QueryPolicy:
+      type: object
+      properties:
+        mode: { type: string, enum: [None, AllowList, All], default: None }
+        allowedParams:
+          type: array
+          items: { type: string, maxLength: 64 }
+        fixedParams:
+          type: object
+          additionalProperties: { type: string, maxLength: 256 }
+        utm:
+          $ref: '#/components/schemas/UtmPolicy'
+    UtmPolicy:
+      type: object
+      properties:
+        source: { type: string, maxLength: 128 }
+        medium: { type: string, maxLength: 128 }
+        campaign: { type: string, maxLength: 128 }
+        term: { type: string, maxLength: 128 }
+        content: { type: string, maxLength: 128 }
+        override: { type: boolean, default: false }
+    CreateLinkRequest:
+      type: object
+      required: [title, domainId, destinationUrl]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 256 }
+        description: { type: string, maxLength: 2000 }
+        domainId: { type: string, format: uuid }
+        slug: { type: string, maxLength: 64, pattern: '^[a-zA-Z0-9_-]+$' }
+        destinationUrl: { type: string, format: uri, maxLength: 2048 }
+        redirectType: { type: integer, enum: [301, 302, 303, 307, 308], default: 302 }
+        validFromUtc: { type: string, format: date-time }
+        validUntilUtc: { type: string, format: date-time }
+        categoryId: { type: string, format: uuid }
+        tagIds:
+          type: array
+          maxItems: 20
+          items: { type: string, format: uuid }
+        queryPolicy: { $ref: '#/components/schemas/QueryPolicy' }
+        isEnabled: { type: boolean, default: true }
+        tenantId: { type: string, format: uuid }
+    UpdateLinkRequest:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 256 }
+        description: { type: string, maxLength: 2000, nullable: true }
+        destinationUrl: { type: string, format: uri, maxLength: 2048 }
+        redirectType: { type: integer, enum: [301, 302, 303, 307, 308] }
+        validFromUtc: { type: string, format: date-time, nullable: true }
+        validUntilUtc: { type: string, format: date-time, nullable: true }
+        categoryId: { type: string, format: uuid, nullable: true }
+        tagIds:
+          type: array
+          maxItems: 20
+          items: { type: string, format: uuid }
+        queryPolicy: { $ref: '#/components/schemas/QueryPolicy' }
+    BulkLinkIdsRequest:
+      type: object
+      required: [linkIds]
+      properties:
+        linkIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, format: uuid }
+    BulkOperationResult:
+      type: object
+      required: [succeeded, failed]
+      properties:
+        succeeded:
+          type: array
+          items: { type: string, format: uuid }
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              message: { type: string }
+    LinkDomainDto:
+      type: object
+      required: [id, host, enabled, verificationStatus, dnsStatus, healthStatus, linkCount, createdUtc]
+      properties:
+        id: { type: string, format: uuid }
+        host: { type: string }
+        tenantId: { type: string, format: uuid, nullable: true }
+        isDefault: { type: boolean }
+        isDefaultForTenant: { type: boolean }
+        enabled: { type: boolean }
+        verificationStatus: { type: string, enum: [PendingVerification, Verified, Rejected, Expired] }
+        verificationMethod: { type: string, enum: [DnsTxt, AdminApproval], nullable: true }
+        dnsStatus: { type: string, enum: [Unknown, Ok, Mismatch, Error] }
+        lastDnsCheckedUtc: { type: string, format: date-time, nullable: true }
+        healthStatus: { type: string, enum: [Unknown, Healthy, Degraded, Unhealthy] }
+        certificateThumbprint: { type: string, nullable: true }
+        certificateExpiresUtc: { type: string, format: date-time, nullable: true }
+        linkCount: { type: integer }
+        enabledLinkCount: { type: integer }
+        createdUtc: { type: string, format: date-time }
+        updatedUtc: { type: string, format: date-time }
+        etag: { type: string, nullable: true }
+    CreateLinkDomainRequest:
+      type: object
+      required: [host, verificationMethod]
+      properties:
+        host: { type: string, minLength: 3, maxLength: 253 }
+        tenantId: { type: string, format: uuid }
+        verificationMethod: { type: string, enum: [DnsTxt, AdminApproval] }
+    UpdateLinkDomainRequest:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        isDefault: { type: boolean }
+        isDefaultForTenant: { type: boolean }
+        redirectStatusCodeOverride: { type: integer, enum: [404, 410] }
+        rateLimitPerMinute: { type: integer, minimum: 1, maximum: 100000 }
+        certificateThumbprint: { type: string, maxLength: 128 }
+    VerifyLinkDomainRequest:
+      type: object
+      required: [method]
+      properties:
+        method: { type: string, enum: [DnsTxt, AdminApproval] }
+        evidence: { type: string, maxLength: 1000 }
+    LinkCategoryDto:
+      type: object
+      required: [id, name, isActive, sortOrder]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        linkCount: { type: integer }
+    UpsertLinkCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 128 }
+        description: { type: string, maxLength: 512 }
+        sortOrder: { type: integer }
+        isActive: { type: boolean, default: true }
+    LinkTagDto:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string, maxLength: 16, nullable: true }
+    UpsertLinkTagRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        color: { type: string, maxLength: 16 }
+    LinkAnalyticsSummaryDto:
+      type: object
+      properties:
+        totalLinks: { type: integer }
+        activeLinks: { type: integer }
+        disabledLinks: { type: integer }
+        expiredLinks: { type: integer }
+        linksCreatedToday: { type: integer }
+        clicksToday: { type: integer }
+        totalClicks: { type: integer, format: int64 }
+        errorRatePercent: { type: number, format: double }
+        topLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopLinkDto'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsPointDto'
+    TopLinkDto:
+      type: object
+      properties:
+        linkId: { type: string, format: uuid }
+        title: { type: string }
+        shortUrl: { type: string }
+        clicks: { type: integer, format: int64 }
+    AnalyticsPointDto:
+      type: object
+      properties:
+        bucketStartUtc: { type: string, format: date-time }
+        clicks: { type: integer, format: int64 }
+        errors: { type: integer, format: int64 }
+    LinkAnalyticsDto:
+      type: object
+      properties:
+        linkId: { type: string, format: uuid }
+        totalClicks: { type: integer, format: int64 }
+        uniqueVisitorsApprox: { type: integer, format: int64 }
+        redirectSuccess: { type: integer, format: int64 }
+        redirectFailure: { type: integer, format: int64 }
+        expiredRequests: { type: integer, format: int64 }
+        disabledRequests: { type: integer, format: int64 }
+        byDay:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsPointDto'
+        byHour:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsPointDto'
+        averageResolutionMs: { type: number, format: double }
+        p95ResolutionMs: { type: number, format: double }
+        p99ResolutionMs: { type: number, format: double }
+    LinkSettingsDto:
+      type: object
+      required: [slugDefaultLength, slugMinLength, slugMaxLength, defaultRedirectStatus, expiredStatusCode]
+      properties:
+        slugDefaultLength: { type: integer }
+        slugMinLength: { type: integer }
+        slugMaxLength: { type: integer }
+        reservedSlugs:
+          type: array
+          items: { type: string }
+        defaultRedirectStatus: { type: integer, enum: [301, 302, 303, 307, 308] }
+        expiredStatusCode: { type: integer, enum: [404, 410] }
+        analyticsRawRetentionDays: { type: integer }
+        rateLimitPerMinute: { type: integer }
+        etag: { type: string, nullable: true }
+    UpdateLinkSettingsRequest:
+      type: object
+      properties:
+        slugDefaultLength: { type: integer, minimum: 6, maximum: 64 }
+        slugMinLength: { type: integer, minimum: 3, maximum: 64 }
+        slugMaxLength: { type: integer, minimum: 3, maximum: 64 }
+        reservedSlugs:
+          type: array
+          maxItems: 200
+          items: { type: string, maxLength: 64 }
+        defaultRedirectStatus: { type: integer, enum: [301, 302, 303, 307, 308] }
+        expiredStatusCode: { type: integer, enum: [404, 410] }
+        analyticsRawRetentionDays: { type: integer, minimum: 1, maximum: 365 }
+        rateLimitPerMinute: { type: integer, minimum: 1, maximum: 100000 }

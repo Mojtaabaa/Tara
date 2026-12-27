@@ -1,4 +1,5 @@
 using TARA.Application.Abstractions;
+using TARA.Common.Security;
 using TARA.Persistence.Entities;
 
 namespace TARA.Persistence.Stores;
@@ -17,16 +18,18 @@ public sealed class ErrorLogWriter(TaraDbContext db) : IErrorLogWriter
         CancellationToken cancellationToken = default)
     {
         var publicId = Guid.NewGuid();
+        var safeMessage = SensitiveDataRedactor.RedactText(message) ?? string.Empty;
+        var safePath = SensitiveDataRedactor.RedactUrl(requestPath);
         db.ErrorLogs.Add(new ErrorLogRecord
         {
             PublicId = publicId,
-            Message = message.Length > 2000 ? message[..2000] : message,
+            Message = safeMessage.Length > 2000 ? safeMessage[..2000] : safeMessage,
             ExceptionType = exceptionType?.Length > 256 ? exceptionType[..256] : exceptionType,
-            StackTrace = stackTrace,
-            RequestPath = requestPath?.Length > 512 ? requestPath[..512] : requestPath,
+            StackTrace = SensitiveDataRedactor.RedactText(stackTrace),
+            RequestPath = safePath?.Length > 512 ? safePath[..512] : safePath,
             HttpMethod = httpMethod?.Length > 16 ? httpMethod[..16] : httpMethod,
             StatusCode = statusCode,
-            UserName = userName?.Length > 128 ? userName[..128] : userName,
+            UserName = SensitiveDataRedactor.RedactText(userName),
             TraceId = traceId?.Length > 64 ? traceId[..64] : traceId,
             AtUtc = DateTime.UtcNow,
         });

@@ -41,7 +41,7 @@ public sealed class GatewayTenantsController(GatewayAdminService gateway) : Cont
         try
         {
             var created = await gateway.CreateTenantAsync(environmentId, request, cancellationToken);
-            return CreatedAtAction(nameof(ListAsync), new { environmentId }, created);
+            return StatusCode(StatusCodes.Status201Created, created);
         }
         catch (KeyNotFoundException ex)
         {

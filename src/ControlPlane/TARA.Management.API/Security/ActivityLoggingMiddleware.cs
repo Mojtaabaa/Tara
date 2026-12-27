@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using TARA.Application.Abstractions;
+using TARA.Common.Security;
 
 namespace TARA.Management.API.Security;
 
@@ -14,18 +15,45 @@ public sealed class ActivityLoggingMiddleware(RequestDelegate next)
         HttpMethods.Delete,
     };
 
-    private const int BodyCaptureLimit = 6000;
+    private const int BodyCaptureLimit = 256_000;
 
     public async Task InvokeAsync(HttpContext context, IActivityLogWriter activityWriter)
     {
-        string? requestBody = null;
+        string? redactedRequestBody = null;
         if (WriteMethods.Contains(context.Request.Method) && context.Request.ContentLength > 0)
         {
-            context.Request.EnableBuffering();
-            using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-            var raw = await reader.ReadToEndAsync(context.RequestAborted);
-            context.Request.Body.Position = 0;
-            requestBody = raw.Length > BodyCaptureLimit ? raw[..BodyCaptureLimit] : raw;
+            var contentType = context.Request.ContentType;
+            if (!string.IsNullOrWhiteSpace(contentType) &&
+                contentType.Contains("json", StringComparison.OrdinalIgnoreCase))
+            {
+                if (context.Request.ContentLength > BodyCaptureLimit)
+                {
+                    redactedRequestBody = SensitiveDataRedactor.BodyTooLarge;
+                }
+                else
+                {
+                    context.Request.EnableBuffering();
+                    try
+                    {
+                        using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+                        var raw = await reader.ReadToEndAsync(context.RequestAborted);
+                        redactedRequestBody = SensitiveDataRedactor.RedactBody(raw, contentType);
+                    }
+                    catch
+                    {
+                        redactedRequestBody = SensitiveDataRedactor.InvalidJsonBody;
+                    }
+                    finally
+                    {
+                        if (context.Request.Body.CanSeek)
+                            context.Request.Body.Position = 0;
+                    }
+                }
+            }
+            else
+            {
+                redactedRequestBody = SensitiveDataRedactor.NonJsonBody;
+            }
         }
 
         await next(context);
@@ -52,7 +80,7 @@ public sealed class ActivityLoggingMiddleware(RequestDelegate next)
             _ => "Failed",
         };
 
-        var action = $"{context.Request.Method} {context.Request.Path}";
+        var action = $"{context.Request.Method} {SensitiveDataRedactor.RedactUrl(context.Request.Path.Value)}";
         var resourceId = context.Request.RouteValues.TryGetValue("environmentId", out var envId)
             ? envId?.ToString()
             : context.Request.RouteValues.Values.FirstOrDefault()?.ToString();
@@ -63,7 +91,7 @@ public sealed class ActivityLoggingMiddleware(RequestDelegate next)
             resourceType: null,
             resourceId: resourceId?.ToString(),
             beforeJson: null,
-            afterJson: requestBody,
+            afterJson: redactedRequestBody,
             detail: outcome == "Success" ? "Request accepted" : $"HTTP {context.Response.StatusCode}",
             outcome,
             context.TraceIdentifier,

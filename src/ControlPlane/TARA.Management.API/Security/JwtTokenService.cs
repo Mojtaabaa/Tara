@@ -34,6 +34,11 @@ public sealed class JwtTokenService(IConfiguration configuration)
             claims.Add(new Claim(TaraClaimTypes.TenantExternalKey, tenantExternalKey.Trim()));
         }
 
+        foreach (var permission in LinkPermissionCatalog.PermissionsForRole(role))
+        {
+            claims.Add(new Claim(TaraClaimTypes.Permission, permission));
+        }
+
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
             SecurityAlgorithms.HmacSha256);

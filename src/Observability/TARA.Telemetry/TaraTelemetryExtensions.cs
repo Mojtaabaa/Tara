@@ -41,6 +41,7 @@ public static class TaraTelemetryExtensions
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
                     .AddMeter(TaraMeters.Health)
+                    .AddMeter(TaraMeters.Link)
                     .AddPrometheusExporter();
 
                 if (options.EnableOtlpExporter)

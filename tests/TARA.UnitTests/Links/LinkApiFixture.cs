@@ -1,0 +1,62 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+
+namespace TARA.UnitTests.Links;
+
+public class LinkApiFactory : WebApplicationFactory<Program>
+{
+    private readonly string _dbName = $"tara-link-{Guid.NewGuid():N}";
+    private readonly bool _enabled;
+
+    public LinkApiFactory() : this(true)
+    {
+    }
+
+    protected LinkApiFactory(bool enabled)
+    {
+        _enabled = enabled;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("Tara:UseInMemoryDatabase", "true");
+        builder.UseSetting("Tara:InMemoryDatabaseName", _dbName);
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Tara:UseInMemoryDatabase"] = "true",
+                ["Tara:InMemoryDatabaseName"] = _dbName,
+                ["Tara:Pilot:SeedDefaults"] = "false",
+                ["Tara:Integrations:RabbitMq:Enabled"] = "false",
+                ["Tara:Link:Enabled"] = _enabled ? "true" : "false",
+                ["Tara:Link:PublicScheme"] = "https",
+                ["Tara:Link:Analytics:Enabled"] = "true",
+                ["Tara:Link:Analytics:IngestApiKey"] = "test-only-link-ingest-key",
+                ["Tara:Jwt:Issuer"] = "TARA",
+                ["Tara:Jwt:Audience"] = "TARA.Console",
+                ["Tara:Jwt:SigningKey"] = "dev-only-signing-key-change-in-production-min-32-chars!!",
+                ["Tara:DevAuth:Users:0:Username"] = "admin@tara.local",
+                ["Tara:DevAuth:Users:0:Password"] = "Admin123!",
+                ["Tara:DevAuth:Users:0:Role"] = "Admin",
+                ["Tara:DevAuth:Users:0:DisplayName"] = "TARA Admin",
+                ["Tara:DevAuth:Users:1:Username"] = "viewer@tara.local",
+                ["Tara:DevAuth:Users:1:Password"] = "Viewer123!",
+                ["Tara:DevAuth:Users:1:Role"] = "Viewer",
+                ["Tara:DevAuth:Users:1:DisplayName"] = "TARA Viewer",
+                ["Tara:DevAuth:Users:2:Username"] = "tenant-a@tara.local",
+                ["Tara:DevAuth:Users:2:Password"] = "TenantA123!",
+                ["Tara:DevAuth:Users:2:Role"] = "TenantOperator",
+                ["Tara:DevAuth:Users:2:DisplayName"] = "Tenant A Operator",
+                ["Tara:DevAuth:Users:2:TenantExternalKey"] = "tenant-a",
+                ["Tara:DevAuth:Users:3:Username"] = "tenant-b@tara.local",
+                ["Tara:DevAuth:Users:3:Password"] = "TenantB123!",
+                ["Tara:DevAuth:Users:3:Role"] = "TenantOperator",
+                ["Tara:DevAuth:Users:3:DisplayName"] = "Tenant B Operator",
+                ["Tara:DevAuth:Users:3:TenantExternalKey"] = "tenant-b",
+            });
+        });
+    }
+}

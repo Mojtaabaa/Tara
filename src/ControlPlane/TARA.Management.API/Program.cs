@@ -22,7 +22,8 @@ builder.Host
     .UseWindowsService(options => options.ServiceName = "TARA.Management.API");
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+    options.AddOperationTransformer<TARA.Management.API.OpenApi.TaraLinkOpenApiOperationTransformer>());
 builder.Services.AddHealthChecks()
     .AddCheck("live", () => HealthCheckResult.Healthy(), tags: ["live"])
     .AddDbContextCheck<TaraDbContext>("database", tags: ["ready"]);
@@ -53,6 +54,10 @@ builder.Services.AddScoped<TARA.Management.API.Console.OperatorDashboardSnapshot
 builder.Services.AddSingleton<TARA.Management.API.Console.SlaAlertDispatchStateStore>();
 builder.Services.AddSingleton<TARA.Management.API.Console.SlaWebhookDelivery>();
 builder.Services.AddHostedService<TARA.Management.API.Console.SlaAlertHostedService>();
+builder.Services.AddScoped<TARA.Management.API.Links.LinkFeatureGate>();
+builder.Services.AddScoped<TARA.Management.API.Links.LinkApiRateLimitFilter>();
+builder.Services.AddSingleton<TARA.Management.API.Links.LinkApiRateLimiter>();
+builder.Services.AddHostedService<TARA.Management.API.Links.LinkAnalyticsRetentionHostedService>();
 
 var app = builder.Build();
 await app.ApplyMigrationsAndSeedDevelopmentAsync();
@@ -88,6 +93,17 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready"),
 }).AllowAnonymous();
+app.MapGet("/health/details", (IConfiguration configuration) => Results.Json(new
+{
+    service = "TARA.Management.API",
+    utc = DateTime.UtcNow,
+    link = new
+    {
+        enabled = configuration.GetValue("Tara:Link:Enabled", false),
+        analyticsEnabled = configuration.GetValue("Tara:Link:Analytics:Enabled", true),
+        ingestConfigured = !string.IsNullOrWhiteSpace(configuration["Tara:Link:Analytics:IngestApiKey"]),
+    },
+})).RequireAuthorization(TaraPolicies.Viewer);
 app.MapTaraMetrics(TaraPolicies.Viewer);
 
 app.Run();

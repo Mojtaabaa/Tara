@@ -39,7 +39,7 @@ public static class TaraRuntimeConfigurationExtensions
         IHostEnvironment environment)
     {
         builder.Services.AddSingleton<ProxyReadinessHealthCheck>();
-        builder.AddCheck<ProxyReadinessHealthCheck>("proxy-readiness", failureStatus: HealthStatus.Unhealthy);
+        builder.AddCheck<ProxyReadinessHealthCheck>("proxy-readiness", failureStatus: HealthStatus.Unhealthy, tags: ["ready"]);
         return builder;
     }
 }

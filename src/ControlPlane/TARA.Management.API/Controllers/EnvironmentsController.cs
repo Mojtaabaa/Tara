@@ -136,7 +136,9 @@ public sealed class EnvironmentsController(TaraDbContext db) : ControllerBase
             await db.Routes.CountAsync(r => r.EnvironmentId == environmentId, cancellationToken),
             await db.ProxyNodes.CountAsync(n => n.EnvironmentId == environmentId, cancellationToken),
             await db.ConfigurationVersions.CountAsync(v => v.EnvironmentId == environmentId, cancellationToken),
-            await db.ReleasePolicies.CountAsync(r => r.EnvironmentId == environmentId, cancellationToken));
+            await db.ReleasePolicies.CountAsync(r => r.EnvironmentId == environmentId, cancellationToken),
+            await db.LinkDomains.CountAsync(d => d.EnvironmentId == environmentId, cancellationToken),
+            await db.Links.CountAsync(l => l.EnvironmentId == environmentId, cancellationToken));
 }
 
 public sealed record EnvironmentSummary(Guid Id, string Name, bool IsProduction);
@@ -148,8 +150,11 @@ public sealed record EnvironmentDependencyCounts(
     int Routes,
     int Nodes,
     int ConfigurationVersions,
-    int ReleasePolicies)
+    int ReleasePolicies,
+    int LinkDomains = 0,
+    int Links = 0)
 {
     public bool HasAny =>
-        Clusters > 0 || Routes > 0 || Nodes > 0 || ConfigurationVersions > 0 || ReleasePolicies > 0;
+        Clusters > 0 || Routes > 0 || Nodes > 0 || ConfigurationVersions > 0 || ReleasePolicies > 0 ||
+        LinkDomains > 0 || Links > 0;
 }

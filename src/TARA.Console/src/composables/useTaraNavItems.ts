@@ -2,6 +2,7 @@ import type { VerticalNavItems } from '@layouts/types'
 import horizontalSource from '@/navigation/horizontal'
 import verticalSource from '@/navigation/vertical'
 import { useAuthStore } from '@/stores/auth'
+import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 
 /** Tenant operators manage gateway + reports; not full routing/publish. */
 const tenantOperatorRoutes = new Set([
@@ -14,12 +15,106 @@ const tenantOperatorRoutes = new Set([
   'health',
 ])
 
+type NavEntry = Record<string, any>
+
+function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
+  const items: NavEntry[] = []
+  if (can('links.view')) {
+    items.push({
+      title: 'links.menu.dashboard',
+      to: { name: 'links' },
+      icon: { icon: 'ri-dashboard-3-line' },
+    })
+  }
+  if (can('links.view')) {
+    items.push({
+      title: 'links.menu.list',
+      to: { name: 'links-list' },
+      icon: { icon: 'ri-link' },
+    })
+  }
+  if (can('links.create')) {
+    items.push({
+      title: 'links.menu.create',
+      to: { name: 'links-create' },
+      icon: { icon: 'ri-add-circle-line' },
+    })
+  }
+  if (can('links.domains.view')) {
+    items.push({
+      title: 'links.menu.domains',
+      to: { name: 'links-domains' },
+      icon: { icon: 'ri-global-line' },
+    })
+  }
+  if (can('links.view')) {
+    items.push(
+      {
+        title: 'links.menu.categories',
+        to: { name: 'links-categories' },
+        icon: { icon: 'ri-price-tag-2-line' },
+      },
+      {
+        title: 'links.menu.tags',
+        to: { name: 'links-tags' },
+        icon: { icon: 'ri-hashtag' },
+      },
+    )
+  }
+  if (can('links.analytics.view')) {
+    items.push({
+      title: 'links.menu.analytics',
+      to: { name: 'links-analytics' },
+      icon: { icon: 'ri-bar-chart-box-line' },
+    })
+  }
+  if (can('links.settings.manage')) {
+    items.push({
+      title: 'links.menu.settings',
+      to: { name: 'links-settings' },
+      icon: { icon: 'ri-settings-4-line' },
+    })
+  }
+  return items
+}
+
+function buildSource(source: NavEntry[], auth: ReturnType<typeof useAuthStore>, linkCaps: ReturnType<typeof useLinkCapabilitiesStore>) {
+  const linkChildren = linkNavItems(linkCaps.can)
+  const withLinks: NavEntry[] = [...source]
+  if (linkCaps.enabled && linkChildren.length > 0) {
+    const index = withLinks.findIndex(item => item.title === 'Clusters')
+    const group = {
+      title: 'links.menu.title',
+      icon: { icon: 'ri-links-line' },
+      children: linkChildren,
+    }
+    withLinks.splice(index >= 0 ? index : withLinks.length, 0, group)
+  }
+
+  const allowedNames = auth.isAdmin || auth.canManageLinksAll
+    ? null
+    : auth.isTenantOperator
+      ? tenantOperatorRoutes
+      : null
+  return filterItems(withLinks, allowedNames)
+}
+
 function filterItems(items: VerticalNavItems, allowed: Set<string> | null): VerticalNavItems {
   if (!allowed)
     return items
   return items.filter((item) => {
-    if ('children' in item && item.children)
+    if ('children' in item && item.children) {
+      const filteredChildren = item.children.filter((child: any) => {
+        const to = child?.to
+        if (!to || typeof to !== 'object' || !('name' in to))
+          return true
+        return allowed.has(String(to.name))
+      })
+      if (filteredChildren.length === 0)
+        return false
+      item.children = filteredChildren as any
       return true
+    }
     const to = 'to' in item ? item.to : null
     if (!to || typeof to !== 'object' || !('name' in to))
       return true
@@ -29,17 +124,15 @@ function filterItems(items: VerticalNavItems, allowed: Set<string> | null): Vert
 
 export function useTaraNavItems() {
   const auth = useAuthStore()
+  const linkCaps = useLinkCapabilitiesStore()
+  void linkCaps.ensureLoaded()
 
-  const allowedNames = computed(() => {
-    if (auth.isAdmin)
-      return null
-    if (auth.isTenantOperator)
-      return tenantOperatorRoutes
-    return null
-  })
-
-  const verticalNavItems = computed(() => filterItems(verticalSource, allowedNames.value))
-  const horizontalNavItems = computed(() => filterItems(horizontalSource as VerticalNavItems, allowedNames.value))
+  const verticalNavItems = computed(() =>
+    buildSource(verticalSource as NavEntry[], auth, linkCaps) as VerticalNavItems,
+  )
+  const horizontalNavItems = computed(() =>
+    buildSource(horizontalSource as unknown as NavEntry[], auth, linkCaps) as VerticalNavItems,
+  )
 
   return { verticalNavItems, horizontalNavItems }
 }

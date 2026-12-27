@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>TARA.LinkResolver</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\TARA.Common\TARA.Common.csproj" />
+    <ProjectReference Include="..\..\Shared\TARA.Contracts\TARA.Contracts.csproj" />
+    <ProjectReference Include="..\..\Observability\TARA.Telemetry\TARA.Telemetry.csproj" />
+  </ItemGroup>
+
+</Project>

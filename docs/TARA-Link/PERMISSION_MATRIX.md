@@ -1,0 +1,102 @@
+# ماتریس Permission و RBAC — TARA Link
+
+> نسخه: L0 / 2026-12-27 — وضعیت: طراحی پیشنهادی برای پیاده‌سازی Additive  
+> وضعیت موجود TARA: نقش‌ها `Admin`, `Viewer`, `TenantOperator`, `Node` (`TARA.Contracts/Security/TaraRoles.cs`)؛ Policyها `TaraViewer`, `TaraAdmin`, `TaraTenantGateway`, `TaraNode`؛ JWT فقط Role Claim دارد.
+
+## ۱. Permission Catalog (پیشنهادی)
+
+| Permission | توضیح | فاز |
+| --- | --- | --- |
+| `links.view` | مشاهده لیست/جزئیات لینک | L1 |
+| `links.create` | ایجاد لینک و Duplicate | L1 |
+| `links.update` | ویرایش لینک | L1 |
+| `links.delete` | حذف منطقی لینک | L1 |
+| `links.restore` | بازیابی لینک حذف‌شده | L1 |
+| `links.enable` | فعال‌سازی لینک | L1 |
+| `links.disable` | غیرفعال‌سازی لینک | L1 |
+| `links.bulk.manage` | عملیات گروهی، Import/Bulk Update/Delete | L1 (Bulk Enable/Disable) / L2 |
+| `links.domains.view` | مشاهده دامنه‌ها | L1 |
+| `links.domains.manage` | ایجاد/ویرایش/حذف دامنه | L1 |
+| `links.domains.verify` | تأیید مالکیت دامنه (TXT/Admin) | L1 |
+| `links.analytics.view` | مشاهده داشبورد و گزارش‌ها | L1 |
+| `links.analytics.export` | خروجی CSV/Excel و گزارش‌ها | L2 |
+| `links.qrcode.generate` | تولید/دانلود/گروهی QR | L2 |
+| `links.routing.view` | مشاهده مقصدها/قوانین/سلامت/آزمون‌ها | L3 |
+| `links.routing.manage` | مدیریت مقصد/قانون/آزمون/سلامت | L3 |
+| `links.routing.publish` | انتشار تغییرات Routing/Experiment (شاید همان Publish) | L3 |
+| `links.experiments.manage` | مدیریت A/B (زیرمجموعه routing.manage) | L3 |
+| `links.campaigns.manage` | مدیریت کمپین‌ها و UTM | L4 |
+| `links.security.manage` | Blocklist/Quarantine/سیاست امنیتی/Abuse | L1 (سیاست پایه) / L2 |
+| `links.tenants.manage` | سیاست/Quota/Tenant Service Link | L4 |
+| `links.integrations.manage` | مدیریت یکپارچه‌سازی‌ها/API Consumers | L4 |
+| `links.webhooks.manage` | مدیریت Webhook و Delivery/Retry | L4 |
+| `links.settings.manage` | تنظیمات ماژول (Slug/Redirect/Retention/Reserved) | L1 |
+| `links.audit.view` | مشاهده Activity/Audit مرتبط با Link | L1 (استفاده از API موجود + فیلتر) |
+
+## ۲. نقش‌های پیشنهادی و نگاشت
+
+| Role | Permissionهای اصلی | معادل/نگاشت فعلی |
+| --- | --- | --- |
+| **Link Administrator** | همه `links.*` | زیرمجموعه `Admin` (Admin همه را دارد) |
+| **Link Manager** | view/create/update/delete/restore/enable/disable/bulk, domains.view/manage/verify, analytics.view/export, qrcode, routing.*, experiments, campaigns, security.manage, settings.manage, audit.view | زیرمجموعه `Admin` یا نقش جدید در L4 |
+| **Link Creator** | view, create, update (محدود به لینک‌های خود/تیم؟ پیش‌فرض سازمان)، enable/disable, qrcode | نقش جدید یا از `TenantOperator` |
+| **Link Analyst** | view, analytics.view, analytics.export, qrcode | نقش جدید |
+| **Link Viewer** | view, domains.view, analytics.view, routing.view | نگاشت `Viewer` فعلی (فقط خواندن) |
+| **Link API Consumer** | Scopeهای محدود API (مثلاً `links.create`, `links.view`, `links.domains.view`, `links.analytics.view`) | L4 `LinkApiConsumers` (بدون دسترسی Management UI) |
+| **TenantOperator (فعلی)** | همه Permissionهای Link در محدوده Tenant خود (به‌جز settings/tenant management؟ تصمیم: view/create/update/delete/domains/manage/verify/analytics/routing view/manage در Tenant خود) | حفظ نقش موجود با Claimهای Permission محدود به Tenant |
+| **Admin (فعلی)** | همه Permissionها در همه Environment/Tenant | حفظ کامل رفتار فعلی |
+
+## ۳. ماتریس Permission × Role
+
+راهنما: ✅ مجاز — ❌ ممنوع — ◐ محدود به Tenant/مالکیت خود — `A` فقط Admin محیط.
+
+| Permission | Admin | Viewer | TenantOperator | Link Admin | Link Manager | Link Creator | Link Analyst | Link Viewer | API Consumer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| links.view | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | Scope |
+| links.create | ✅ | ❌ | ◐ | ✅ | ✅ | ✅ | ❌ | ❌ | Scope |
+| links.update | ✅ | ❌ | ◐ | ✅ | ✅ | ◐ | ❌ | ❌ | Scope |
+| links.delete | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.restore | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.enable / disable | ✅ | ❌ | ◐ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| links.bulk.manage | ✅ | ❌ | ◐ | ✅ | ✅ | ◐ | ❌ | ❌ | ❌ |
+| links.domains.view | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ | ✅ | ✅ | Scope |
+| links.domains.manage | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.domains.verify | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.analytics.view | ✅ | ✅ | ◐ | ✅ | ✅ | ✅(خود) | ✅ | ✅ | Scope |
+| links.analytics.export | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| links.qrcode.generate | ✅ | ❌ | ◐ | ✅ | ✅ | ✅ | ✅ | ❌ | Scope |
+| links.routing.view | ✅ | ✅ | ◐ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| links.routing.manage | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.routing.publish | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.experiments.manage | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.campaigns.manage | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.security.manage | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.tenants.manage | ✅ | ❌ | ❌ | ✅(A) | ❌ | ❌ | ❌ | ❌ | ❌ |
+| links.integrations.manage | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| links.webhooks.manage | ✅ | ❌ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.settings.manage | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| links.audit.view | ✅ | ✅ | ◐ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+
+## ۴. نحوه اعمال در Backend
+
+- **Permission Claim:** هنگام صدور JWT (و OIDC Role Mapper) Claim `tara_perm` (چندمقداری) از نگاشت Role → Permission تولید می‌شود. Policyهای Link با Requirement بررسی `tara_perm` یا Fallback Role انجام می‌شوند:
+  - `Admin` → همه Permissionها (Backward Compatible با تست‌های فعلی).
+  - `Viewer` → فقط Permissionهای خواندنی (`links.view`, `links.domains.view`, `links.analytics.view`, `links.routing.view`, `links.audit.view`).
+  - `TenantOperator` → Permissionهای ◐ با محدودیت Tenant Claim.
+- **نبود Claim در Tokenهای قدیمی:** برای سازگاری، AuthorizationHandler می‌تواند Role را به Permission نگاشت کند؛ پس از استقرار، توکن‌های جدید Claim دارند.
+- **Tenant Scoping:** در Application Service یک `LinkRequestContext` شامل `EnvironmentId`, `TenantId`, `IsAdmin`, `User`, `TraceId` ساخته می‌شود؛ همه Queryها به `TenantId` محدود می‌شوند مگر Admin.
+- **کنترل سمت سرور اجباری:** مخفی کردن منو/دکمه فقط UX است؛ هر Controller/Endpoint باید Policy و Tenant Scope داشته باشد.
+- **Feature Flag:** در حالت خاموش، Endpointهای Link پیش از Authorization یا پس از آن `404`/`503` برمی‌گردانند؛ Policyها حذف نمی‌شوند.
+- **Audit:** تغییرات Permission/Role و عملیات Link در Audit ثبت می‌شوند؛ Redaction فیلدهای حساس اجباری است.
+- **UI:** منوی Link بر اساس Flag و Permissionهای برگشتی از پروفایل/Endpoint قابلیت‌ها (یا Claimهای Token) نمایش داده می‌شود؛ مسیرهای پنهان همچنان در Backend محافظت می‌شوند.
+
+## ۵. تست‌های الزامی Permission
+
+1. Viewer در همه Writeها → `403` و Audit با Outcome=`Forbidden`.
+2. TenantOperator با ID/دامنه Tenant دیگر → `404/403` و عدم افشای وجود.
+3. Admin می‌تواند همه Tenantها را ببیند/مدیریت کند.
+4. API Consumer فقط Scope مجاز را دارد؛ Scope دیگر → `403`.
+5. Claimهای Permission جعل‌شده در Token امضاشده توسط سرور قابل تولید نیست؛ امضای JWT بررسی می‌شود.
+6. کاربر Anonymous → `401`.
+7. Endpointها با Flag خاموش → رفتار تعیین‌شده (`404/503`) برای همه نقش‌ها.
+8. UI منو/دکمه‌ها با Permission هم‌خوان است ولی تست امنیتی بر Backend متمرکز است.

@@ -85,10 +85,7 @@ public sealed class NodeManagementClient(
         }
 
         response.EnsureSuccessStatusCode();
-        if (response.Headers.ETag is not null)
-        {
-            _etag = response.Headers.ETag.Tag;
-        }
+        var nextEtag = response.Headers.ETag?.Tag ?? _etag;
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
@@ -116,6 +113,17 @@ public sealed class NodeManagementClient(
             cancellationToken,
             options.ProxyAppFolderName);
 
+        if (root.TryGetProperty("linksSnapshot", out var linksSnapshot) &&
+            linksSnapshot.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(linksSnapshot.GetString()))
+        {
+            var linksPath = TARA.Common.Snapshots.LinkLkgPaths.GetLinksFilePath(options.ProxyAppFolderName);
+            await TARA.Common.IO.AtomicFile.WriteAllTextAsync(
+                linksPath,
+                linksSnapshot.GetString()!,
+                cancellationToken);
+        }
+
         using var ackRequest = CreateAuthorizedRequest(
             HttpMethod.Put,
             $"/api/v1/nodes/{options.NodeId:D}/ack/{version}");
@@ -125,6 +133,7 @@ public sealed class NodeManagementClient(
         var ackResponse = await http.SendAsync(ackRequest, cancellationToken);
         ackResponse.EnsureSuccessStatusCode();
         LastAppliedVersion = version;
+        _etag = nextEtag;
     }
 
     private HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string relativePath)

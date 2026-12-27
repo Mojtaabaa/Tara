@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using TARA.Application.Abstractions;
+using TARA.Common.Security;
 
 namespace TARA.Management.API.Security;
 
@@ -45,7 +46,7 @@ public sealed class AuditLoggingMiddleware(RequestDelegate next)
             _ => "Failed",
         };
 
-        var action = $"{context.Request.Method} {context.Request.Path}";
+        var action = $"{context.Request.Method} {SensitiveDataRedactor.RedactUrl(context.Request.Path.Value)}";
         await auditWriter.AppendAsync(
             actor,
             action,

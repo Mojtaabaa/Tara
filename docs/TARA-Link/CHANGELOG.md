@@ -1,0 +1,63 @@
+# تغییرات TARA Link (CHANGELOG)
+
+> قالب: تاریخ — شناسه فاز/آیتم — خلاصه — فایل‌ها — تست/شواهد.  
+> تا زمان پیاده‌سازی L1، تمام ردیف‌ها فقط مستندات L0 هستند.
+
+## 2026-12-27 — Phase L0 — Discovery & Architecture Design (Documentation only)
+
+- ایجاد بسته مستندات `docs/TARA-Link/` شامل README، PRD، SRS، SAD، BUSINESS_RULES، DATA_MODEL، API_CONTRACT، openapi.yaml، SECURITY_THREAT_MODEL، PERMISSION_MATRIX، INTEGRATION_GUIDE، TEST_PLAN، ACCEPTANCE_CRITERIA، PRODUCT_BACKLOG، WBS، ROADMAP، IMPLEMENTATION_PLAN، DEPLOYMENT_GUIDE، OPERATIONS_RUNBOOK، TROUBLESHOOTING، CHANGELOG و PHASE_L0_REPORT.
+- ایجاد ۱۲ ADR (`ADR-LINK-01` تا `ADR-LINK-12`).
+- ارزیابی ۳۰ قابلیت موجود TARA با شواهد کد (`CURRENT_ARCHITECTURE_ASSESSMENT.md`).
+- تحلیل شکاف (`GAP-01..30`) و تصمیم‌های باز (`D-01..D-12`).
+- Baseline واقعی Build/Test در 2026-12-27 اجرا و ثبت شد:
+  - `dotnet restore TARA.slnx --locked-mode`: موفق (هشدارهای آسیب‌پذیری بسته‌های موجود).
+  - `dotnet build TARA.slnx -c Release --no-restore`: موفق (۰ خطا، ۲۸ Warning).
+  - `dotnet test`: ۱ تست از پیش ناموفق (`OpenApi_info_version_matches_api_metadata`: `0.3.9.1` vs `0.3.8`)؛ سایر تست‌ها Passed/Skipped طبق `TEST_PLAN.md`.
+- **هیچ تغییر کد، Schema، Migration، Config یا API در این فاز اعمال نشد.**
+- **وضعیت:** منتظر تأیید مالک برای شروع L1 و تصمیم‌های باز.
+
+## 2026-12-27 — Phase L1 — URL Shortener MVP (Implementation)
+
+- **D-08:** به‌روزرسانی `docs/Contracts/openapi.yaml` info.version به `0.3.9.1` (رفع شکست از پیش موجود تست Baseline) و بازتولید `docs/API/management-openapi.v1.json` پس از افزودن APIهای Link.
+- **Redaction:** افزودن `SensitiveDataRedactor` و اعمال در Activity/Audit/Exception Middleware و ActivityLogWriter/ErrorLogWriter؛ تست‌های واحد و Integration.
+- **Dependency Assessment:** ثبت `DEPENDENCY_SECURITY_ASSESSMENT.md` برای Pkcs و OpenTelemetry (بدون ارتقای بدون تأیید).
+- **Schema:** Migration افزایشی `20261227124409_P10_LinkManagement` (Schema `links` و ۱۱ جدول L1).
+- **Backend/API:** دامنه‌ها (CRUD، Default، Verify TXT/Admin، TLS metadata، Delete Guard، یکتایی سراسری Host)، لینک‌ها (CRUD، Slug امن/Custom/Tombstone، Idempotency، ETag، Lifecycle/Bulk/Restore/Purge/Duplicate، Category/Tag)، Query Policy، Settings، Analytics پایه + Ingestion/Retention، Permission Claim و Tenant Scope، Feature Gate و Rate Limit API.
+- **Snapshot/Data Plane:** `LinkSnapshotCompiler`/`LinkLkgWriter` (`links.json` امضا‌شده با SHA-256) در Publish/Rollback؛ Node Sync انتقال Snapshot؛ کتابخانه جدید `src/DataPlane/TARA.LinkResolver/` با Provider/Watcher/Checksum/Middleware Redirect/Error Pages/Rate Limit/Health/Metrics/Event Sink؛ ثبت آن در `TARA.Proxy.Host`.
+- **Frontend:** منوی Link Permission/Flag-Aware و صفحات داشبورد، لیست، ایجاد، ویرایش، جزئیات، دامنه‌ها، دسته‌بندی‌ها، برچسب‌ها، گزارش بازدید، تنظیمات؛ کلیدهای FA/EN؛ استفاده از کامپوننت‌های موجود.
+- **Config:** افزودن بخش‌های `Tara:Link` به Sandbox Development (Management روشن؛ Proxy Resolver پیش‌فرض خاموش)؛ Production پیش‌فرض خاموش.
+- **Tests:** `dotnet build` موفق؛ `dotnet test TARA.slnx -c Release --no-build` موفق: Unit 141/141، Proxy Integration 7 Passed +1 Skipped، Poc Integration 3 Passed +2 Skipped؛ Console `npm run build` موفق.
+- **Pending:** E2E UI مرورگر، Load/Stress/Soak L1، تست چند‌Node واقعی، DNS/TLS واقعی، تست Concurrency اختصاصی؛ جزئیات در `PHASE_L1_REPORT.md`.
+
+## L1.1 — MVP Hardening, Operational Validation & Release Readiness (2026-12-27)
+
+### Added
+
+- Frontend Link actions and UX hardening: Restore, Purge, Duplicate, show-deleted filter, explicit confirmation dialogs (irreversible purge acknowledgement + permission), permission-aware navigation/actions, loading/error/validation/result notices, auto refresh, FA/EN × light/dark (RTL/LTR) states.
+- Real-browser E2E suite with Playwright (`@playwright/test@1.66.1`) and system Chrome channel, isolated launcher (`Run-TaraLinkL1E2E.ps1`), destination server, diagnostics/screenshots.
+- Real SQL Server LocalDB concurrency tests (7 scenarios) and additional security regression tests (cross-environment IDOR, Viewer purge, spoofed forwarded host, Node ETag version).
+- Multi-process HA lab (`Run-TaraLinkL1HaLab.ps1`): Management API + SQL LocalDB + two Proxy Host processes with Node Agent sync, rollback, outage, node restart/LKG boot, invalid snapshot rejection.
+- Bounded local load script/client (`Run-TaraLinkL1LoadTest.ps1`, `link-load-client.mjs`), soak harness (`Run-TaraLinkL1Soak.ps1`), and DNS/TLS validation script (`Validate-TaraLinkDnsTls.ps1`).
+- New reports in `docs/TARA-Link/`: `PHASE_L1_1_REPORT.md`, `MVP_RELEASE_CHECKLIST.md`, `E2E_TEST_REPORT.md`, `CONCURRENCY_TEST_REPORT.md`, `HA_VALIDATION_REPORT.md`, `DNS_TLS_VALIDATION_REPORT.md`, `PERFORMANCE_TEST_REPORT.md`, `SOAK_TEST_REPORT.md`, `SECURITY_REVALIDATION_REPORT.md`.
+
+### Changed / Fixed
+
+- Hardened DNS TXT resolver (UDP timeout, TCP fallback on TC, rcode/status mapping, multiple/split TXT, min TTL, IDN, response ID validation) and domain verification state machine (failure status, expiry, token replay rules).
+- Hardened snapshot/LKG file handling: atomic writes with retries (`AtomicFile`), shared-delete readers, LKG watcher directory creation, Node Agent ETag commit after apply, and Node snapshot ETag includes version so link-only publishes/rollbacks propagate.
+- Re-applied environment variables after sandbox JSON configuration so deployment overrides take precedence.
+- Fixed API ETag JSON serialization casing (`etag`) required by Console If-Match flows; fixed Link nav route objects and i18n special-token compilation issues.
+- Authorized dependency upgrades: `System.Security.Cryptography.Pkcs` 9.0.21; OpenTelemetry 1.15.x package family (see `DEPENDENCY_SECURITY_ASSESSMENT.md`).
+- Updated `ACCEPTANCE_CRITERIA.md`, `PRODUCT_BACKLOG.md` (`LINK-L1-HARDEN-001..012`), `DEPLOYMENT_GUIDE.md`, `OPERATIONS_RUNBOOK.md`, `TEST_PLAN.md`.
+
+### Validation (2026-12-27)
+
+- `dotnet build TARA.slnx -c Release` success; `dotnet test TARA.slnx -c Release --no-build`: Unit 160 passed / 0 failed / 0 skipped; Proxy 8 passed / 1 skipped; Poc 3 passed / 2 skipped.
+- Console `npm.cmd run build` success; OpenAPI snapshot exported.
+- E2E 3/3 passed (real Chrome); HA lab all steps passed; local load c=50/c=100 passed with 0 failures; soak harness 30 s validation passed.
+
+### Pending / Known
+
+- Real production DNS/TXT/TLS validation Pending; 24 h soak Pending; 500/1000 RPS and production-like load Pending (k6 not installed; local loopback results are not production sizing).
+- Rate limiter is in-memory per-node (not distributed); trusted-proxy client IP handling behind IIS/VIP requires approved design.
+- Test-only `Microsoft.AspNetCore.WebUtilities 2.3.0` advisory (GHSA-6527-9fp8-r4x6) remains Pending approval.
+- No Production release or L2 approval has been granted; L1.1 changes are uncommitted working-tree changes.

@@ -170,7 +170,7 @@
     "oidcCompleting": "Completing organization sign-in…",
     "oidcError": "Organization sign-in failed. Try again.",
     "fieldHints": {
-      "email": "Console username — usually email (e.g. admin@tara.local) or an OIDC account.",
+      "email": "Console username — usually email (e.g. admin{'@'}tara.local) or an OIDC account.",
       "password": "Password for that user in DevAuth or your IdP; minimum length follows server policy.",
       "remember": "Longer session in this browser — not recommended on shared workstations."
     }
@@ -452,7 +452,7 @@
     "fieldHints": {
       "routeId": "Unique ID in this environment — used in canary and logs.",
       "cluster": "Cluster whose destinations receive traffic for this route.",
-      "matchPath": "URL path pattern after the host, e.g. /api/{**catch-all}.",
+      "matchPath": "URL path pattern after the host, e.g. /api/*.",
       "matchHosts": "Optional — limit to specific Host headers; comma-separated. Empty = any host.",
       "order": "Lower numbers match first — put broader catch-alls at higher order.",
       "pathRemovePrefix": "When set, the matched prefix is stripped before forwarding to the backend."
@@ -790,6 +790,203 @@
     "filterGateway": "Gateway",
     "fieldHints": {
       "search": "Filter by user, action, or change details — find publish or cluster edits."
+    }
+  },
+  "links": {
+    "menu": {
+      "title": "Link management",
+      "dashboard": "Link dashboard",
+      "list": "All links",
+      "create": "Create new link",
+      "domains": "Short domains",
+      "categories": "Categories",
+      "tags": "Tags",
+      "analytics": "Click reports",
+      "settings": "Link settings"
+    },
+    "common": {
+      "refresh": "Refresh",
+      "disabled": "TARA Link is disabled in this environment.",
+      "empty": "No links yet.",
+      "copied": "Short link copied.",
+      "copy": "Copy",
+      "confirmDelete": "Are you sure you want to delete this item?",
+      "never": "Never",
+      "details": "Details",
+      "edit": "Edit",
+      "enable": "Enable",
+      "disable": "Disable",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "back": "Back",
+      "none": "None",
+      "yes": "Yes",
+      "no": "No",
+      "create": "Create",
+      "enabled": "Enabled",
+      "disabledShort": "Disabled",
+      "duplicate": "Duplicate",
+      "restore": "Restore",
+      "purge": "Purge permanently",
+      "copyFailed": "Could not copy to clipboard.",
+      "forbidden": "You do not have permission to perform this action.",
+      "search": "Search"
+    },
+    "status": {
+      "all": "All",
+      "active": "Active",
+      "disabled": "Disabled",
+      "expired": "Expired",
+      "deleted": "Deleted"
+    },
+    "dashboard": {
+      "subtitle": "Overview of short links and recent click activity.",
+      "totalLinks": "Total links",
+      "activeLinks": "Active links",
+      "clicksToday": "Clicks today",
+      "totalClicks": "Total clicks",
+      "disabledLinks": "Disabled",
+      "expiredLinks": "Expired",
+      "createdToday": "Created today",
+      "errorRate": "Error rate",
+      "topLinks": "Top links",
+      "topDomains": "Top domains",
+      "timeline": "Daily clicks"
+    },
+    "list": {
+      "subtitle": "Search, filter and manage all short links.",
+      "bulkEnable": "Bulk enable",
+      "bulkDisable": "Bulk disable",
+      "onlyDeleted": "Show deleted links only"
+    },
+    "create": {
+      "subtitle": "Create a new short link on a verified domain."
+    },
+    "edit": {
+      "subtitle": "Edit link destination, validity and advanced options.",
+      "missingId": "Link id is missing."
+    },
+    "details": {
+      "subtitle": "Link details and click analytics.",
+      "queryPolicy": "Query policy",
+      "analytics": "Click analytics"
+    },
+    "table": {
+      "title": "Title",
+      "shortUrl": "Short link",
+      "destination": "Destination",
+      "domain": "Domain",
+      "tenant": "Tenant",
+      "status": "Status",
+      "clicks": "Clicks",
+      "created": "Created",
+      "expires": "Expires",
+      "creator": "Created by",
+      "actions": "Actions",
+      "date": "Date",
+      "errors": "Errors"
+    },
+    "form": {
+      "requiredError": "Title, domain and destination are required.",
+      "saved": "Link updated.",
+      "created": "Link created.",
+      "title": "Title",
+      "domain": "Domain",
+      "destination": "Destination URL",
+      "destinationHint": "Only http/https URLs are accepted.",
+      "slug": "Custom slug",
+      "slugHint": "Leave empty to generate a secure random slug.",
+      "redirectType": "Redirect status",
+      "description": "Description",
+      "category": "Category",
+      "tags": "Tags",
+      "validFrom": "Valid from",
+      "validUntil": "Valid until",
+      "advanced": "Advanced options",
+      "queryMode": "Incoming query mode",
+      "allowedParams": "Allowed query parameters",
+      "allowedParamsHint": "Comma-separated parameter names; kept only in AllowList mode.",
+      "fixedParams": "Fixed query parameters",
+      "fixedParamsHint": "One key=value per line. Fixed values override incoming values.",
+      "utmOverride": "UTM parameters override existing values"
+    },
+    "domains": {
+      "subtitle": "Manage short domains, ownership verification and TLS metadata.",
+      "add": "Add domain",
+      "hostHint": "Example: go.example.ir",
+      "verification": "Verification",
+      "dns": "DNS",
+      "links": "Links",
+      "flags": "Flags",
+      "default": "Default",
+      "defaultTenant": "Tenant default",
+      "verify": "Verify domain",
+      "adminApproval": "Admin approval",
+      "evidence": "Approval evidence",
+      "defaultTenantOption": "Default tenant",
+      "makeDefault": "Toggle environment default",
+      "editTls": "Edit certificate metadata",
+      "certPrompt": "Certificate thumbprint (hex)",
+      "expiryPrompt": "Certificate expiry (ISO / YYYY-MM-DD)",
+      "confirmDelete": "Delete this domain? Domains with links cannot be deleted.",
+      "tls": "TLS"
+    },
+    "categories": {
+      "subtitle": "Group links into simple categories.",
+      "name": "Category name",
+      "active": "Active",
+      "sortOrder": "Sort order"
+    },
+    "tags": {
+      "subtitle": "Tag links for filtering and reports.",
+      "name": "Tag name",
+      "color": "Color"
+    },
+    "analyticsPage": {
+      "subtitle": "Base click analytics and reports.",
+      "from": "From",
+      "to": "To"
+    },
+    "analytics": {
+      "totalClicks": "Total clicks",
+      "uniqueApprox": "Unique visitors (approx.)",
+      "success": "Success",
+      "failure": "Failure",
+      "expired": "Expired",
+      "avgMs": "Avg ms"
+    },
+    "settings": {
+      "subtitle": "Module settings for links in this environment.",
+      "saved": "Settings saved.",
+      "readOnly": "You have read-only access to link settings.",
+      "slugDefault": "Default slug length",
+      "slugMin": "Minimum slug length",
+      "slugMax": "Maximum slug length",
+      "defaultRedirect": "Default redirect status",
+      "expiredCode": "Expired status code",
+      "retention": "Analytics raw retention (days)",
+      "rateLimit": "Redirect rate limit per minute",
+      "reserved": "Reserved slugs (comma separated)"
+    },
+    "notice": {
+      "enabled": "Link enabled.",
+      "disabled": "Link disabled.",
+      "duplicated": "Link duplicated.",
+      "deleted": "Link moved to deleted items.",
+      "restored": "Link restored.",
+      "purged": "Link permanently purged.",
+      "bulkDone": "{ok} links updated.",
+      "bulkPartial": "{ok} updated, {failed} failed."
+    },
+    "confirm": {
+      "deleteTitle": "Delete link",
+      "deleteBody": "The link will be soft-deleted and can be restored later. Slug remains reserved.",
+      "purgeTitle": "Purge link permanently",
+      "purgeBody": "This permanently removes the link and its destinations. Historical analytics events remain but the slug can be reused after purge. This cannot be undone.",
+      "purgeAck": "I understand this action is irreversible.",
+      "restoreTitle": "Restore link",
+      "restoreBody": "The link will be restored and enabled on its original short URL."
     }
   }
 }

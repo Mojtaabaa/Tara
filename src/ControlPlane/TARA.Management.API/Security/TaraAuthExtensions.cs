@@ -22,6 +22,7 @@ public static class TaraAuthExtensions
         services.AddSingleton<JwtTokenService>();
         services.AddHttpContextAccessor();
         services.AddSingleton<IAuthorizationHandler, NodeSelfAuthorizationHandler>();
+        services.AddSingleton<IAuthorizationHandler, LinkPermissionAuthorizationHandler>();
 
         var auth = services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -101,6 +102,21 @@ public static class TaraAuthExtensions
                 policy => policy
                     .RequireRole(TaraRoles.Node)
                     .AddRequirements(new NodeSelfRequirement()));
+
+            AddLinkPermissionPolicy(options, LinkPolicies.View, LinkPermissions.View);
+            AddLinkPermissionPolicy(options, LinkPolicies.Create, LinkPermissions.Create);
+            AddLinkPermissionPolicy(options, LinkPolicies.Update, LinkPermissions.Update);
+            AddLinkPermissionPolicy(options, LinkPolicies.Delete, LinkPermissions.Delete);
+            AddLinkPermissionPolicy(options, LinkPolicies.Restore, LinkPermissions.Restore);
+            AddLinkPermissionPolicy(options, LinkPolicies.Enable, LinkPermissions.Enable);
+            AddLinkPermissionPolicy(options, LinkPolicies.Disable, LinkPermissions.Disable);
+            AddLinkPermissionPolicy(options, LinkPolicies.Bulk, LinkPermissions.BulkManage);
+            AddLinkPermissionPolicy(options, LinkPolicies.DomainsView, LinkPermissions.DomainsView);
+            AddLinkPermissionPolicy(options, LinkPolicies.DomainsManage, LinkPermissions.DomainsManage);
+            AddLinkPermissionPolicy(options, LinkPolicies.DomainsVerify, LinkPermissions.DomainsVerify);
+            AddLinkPermissionPolicy(options, LinkPolicies.AnalyticsView, LinkPermissions.AnalyticsView);
+            AddLinkPermissionPolicy(options, LinkPolicies.SettingsManage, LinkPermissions.SettingsManage);
+            AddLinkPermissionPolicy(options, LinkPolicies.Purge, LinkPermissions.Purge);
         });
 
         return services;
@@ -114,4 +130,14 @@ public static class TaraAuthExtensions
 
     public static IApplicationBuilder UseTaraExceptionLogging(this IApplicationBuilder app) =>
         app.UseMiddleware<ExceptionLoggingMiddleware>();
+
+    private static void AddLinkPermissionPolicy(
+        Microsoft.AspNetCore.Authorization.AuthorizationOptions options,
+        string policyName,
+        string permission)
+    {
+        options.AddPolicy(policyName, policy => policy
+            .RequireAuthenticatedUser()
+            .AddRequirements(new LinkPermissionRequirement(permission)));
+    }
 }

@@ -23,12 +23,22 @@ public static class OidcRoleMapper
                 return TaraRoles.Admin;
             }
 
-            if (string.Equals(role, TaraRoles.Admin, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(role, TaraRoles.Viewer, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(role, TaraRoles.TenantOperator, StringComparison.OrdinalIgnoreCase))
-            {
-                return role;
-            }
+            if (string.Equals(role, TaraRoles.Admin, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.Admin;
+            if (string.Equals(role, TaraRoles.Viewer, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.Viewer;
+            if (string.Equals(role, TaraRoles.TenantOperator, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.TenantOperator;
+            if (string.Equals(role, TaraRoles.LinkAdministrator, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.LinkAdministrator;
+            if (string.Equals(role, TaraRoles.LinkManager, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.LinkManager;
+            if (string.Equals(role, TaraRoles.LinkCreator, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.LinkCreator;
+            if (string.Equals(role, TaraRoles.LinkAnalyst, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.LinkAnalyst;
+            if (string.Equals(role, TaraRoles.LinkViewer, StringComparison.OrdinalIgnoreCase))
+                return TaraRoles.LinkViewer;
         }
 
         return options.DefaultRole;

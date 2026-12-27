@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using TARA.Application.Abstractions;
+using TARA.Common.Security;
 using TARA.Contracts;
 
 namespace TARA.Management.API.Security;
@@ -14,13 +15,18 @@ public sealed class ExceptionLoggingMiddleware(RequestDelegate next, ILogger<Exc
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Unhandled exception");
+            var safeMessage = SensitiveDataRedactor.RedactText(ex.Message) ?? "Unhandled exception";
+            logger.LogError(
+                "Unhandled {ExceptionType}: {Message}",
+                ex.GetType().FullName,
+                safeMessage);
+
             var user = context.User.FindFirstValue(ClaimTypes.Name);
             var publicId = await errorLogWriter.LogAsync(
-                ex.Message,
+                safeMessage,
                 ex.GetType().FullName,
                 ex.StackTrace,
-                context.Request.Path,
+                SensitiveDataRedactor.RedactUrl(context.Request.Path.Value) ?? context.Request.Path.Value,
                 context.Request.Method,
                 StatusCodes.Status500InternalServerError,
                 user,
