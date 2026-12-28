@@ -8,7 +8,8 @@ param(
     [int] $ConsolePort = 5173,
     [int] $ApiPort = 5116,
     [int] $ProxyPort = 80,
-    [int] $DestPort = 5099
+    [int] $DestPort = 5099,
+    [string] $Spec = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -141,7 +142,12 @@ try {
     $env:E2E_DEST_PORT = "$DestPort"
     Push-Location $ConsoleDir
     try {
-        & $Npx playwright test --config playwright.config.ts
+        if ([string]::IsNullOrWhiteSpace($Spec)) {
+            & $Npx playwright test --config playwright.config.ts
+        }
+        else {
+            & $Npx playwright test --config playwright.config.ts $Spec
+        }
         $code = $LASTEXITCODE
     }
     finally {

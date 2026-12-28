@@ -25,7 +25,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: {
       args: [
-        '--host-resolver-rules=MAP go.example.test 127.0.0.1, MAP dest.example.test 127.0.0.1',
+        '--host-resolver-rules=MAP go.example.test 127.0.0.1, MAP l2.example.test 127.0.0.1, MAP dest.example.test 127.0.0.1',
         '--ignore-certificate-errors',
       ],
     },

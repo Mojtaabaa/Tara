@@ -833,7 +833,8 @@
       "secure": "Link security",
       "import": "Bulk & import",
       "jobs": "Job history",
-      "policies": "Policies & maintenance"
+      "policies": "Policies & maintenance",
+      "moderation": "Moderation"
     },
     "common": {
       "refresh": "Refresh",
@@ -1228,6 +1229,33 @@
       "settingsExtra": {
         "aggregateRetention": "Aggregated retention (months)",
         "features": "L2 capabilities"
+      },
+      "moderation": {
+        "title": "Moderation & abuse",
+        "subtitle": "Blocklist, quarantine/release and abuse reports.",
+        "quarantineSection": "Quarantine",
+        "quarantine": "Quarantine link",
+        "release": "Release link",
+        "reason": "Reason",
+        "publishHint": "Quarantined/released changes take effect on Proxy after the next snapshot publish.",
+        "blocklistSection": "Blocklist",
+        "kind": "Kind",
+        "pattern": "Domain or URL prefix",
+        "addBlocklist": "Add blocklist entry",
+        "delete": "Delete",
+        "blocklistAdded": "Blocklist entry added.",
+        "blocklistDeleted": "Blocklist entry deleted.",
+        "quarantined": "Link quarantined.",
+        "released": "Link released.",
+        "abuseSection": "Abuse reports",
+        "category": "Category",
+        "reportedUrl": "Reported URL (optional)",
+        "message": "Message",
+        "createReport": "Create abuse report",
+        "reportCreated": "Abuse report created.",
+        "reportResolved": "Abuse report resolved.",
+        "review": "Review",
+        "dismiss": "Dismiss"
       }
     }
   }

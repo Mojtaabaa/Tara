@@ -776,7 +776,7 @@ public sealed class LinkResolverMiddleware(
             Guid.NewGuid().ToString("N"));
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "text/html; charset=utf-8";
-        ApplySecurityHeaders(context.Response, allowForm: true);
+        ApplySecurityHeaders(context.Response, allowForm: true, formOrigin: DestinationOrigin(link.DestinationUrl));
         context.Response.Headers.CacheControl = "no-store";
         if (retryAfterSeconds.HasValue)
             context.Response.Headers.RetryAfter = retryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture);
@@ -853,7 +853,7 @@ public sealed class LinkResolverMiddleware(
             Guid.NewGuid().ToString("N"));
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "text/html; charset=utf-8";
-        ApplySecurityHeaders(context.Response, allowForm: true);
+        ApplySecurityHeaders(context.Response, allowForm: true, formOrigin: DestinationOrigin(link.DestinationUrl));
         context.Response.Headers.CacheControl = "no-store";
         if (isHead) return;
 
@@ -948,14 +948,26 @@ public sealed class LinkResolverMiddleware(
         return trimmed;
     }
 
-    private static void ApplySecurityHeaders(HttpResponse response, bool allowForm = false)
+    private static void ApplySecurityHeaders(HttpResponse response, bool allowForm = false, string? formOrigin = null)
     {
         response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
         response.Headers.TryAdd("X-Frame-Options", "DENY");
         response.Headers.TryAdd("Referrer-Policy", "no-referrer");
         var formAction = allowForm ? "'self'" : "'none'";
+        if (allowForm && !string.IsNullOrWhiteSpace(formOrigin))
+            formAction += " " + formOrigin;
         response.Headers.TryAdd("Content-Security-Policy",
             $"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action {formAction}; frame-ancestors 'none'");
+    }
+
+    private static string? DestinationOrigin(string? destinationUrl)
+    {
+        if (string.IsNullOrWhiteSpace(destinationUrl) ||
+            !Uri.TryCreate(destinationUrl, UriKind.Absolute, out var uri) ||
+            uri.Scheme is not ("http" or "https") ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+            return null;
+        return uri.GetLeftPart(UriPartial.Authority);
     }
 
     public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, LinkResolverOptions settings)

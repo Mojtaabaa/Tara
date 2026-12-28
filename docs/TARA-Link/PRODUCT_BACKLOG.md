@@ -417,7 +417,7 @@
 - **Test Scenarios:** TC-24/29 (L2)؛ ثبت Abuse؛ Quarantine/Publish؛ Blocklist URL/Redirect؛ Brute-Force رمز؛ Spoofed IP/Host.
 
 ### LINK-L2-014 — Frontend L2
-- **Phase:** L2 | **Priority:** P1 | **Estimate:** 3d | **Status:** Completed — L2 Vue UI (QR/Secure/Import/Jobs/Policies/Analytics); L2 browser E2E pending execution
+- **Phase:** L2 | **Priority:** P1 | **Estimate:** 3d | **Status:** Completed — L2 Vue UI + Moderation; real Playwright browser E2E passed (3/3; FA/EN/RTL/LTR/dark/light/responsive)
 - **Description:** فرم‌های QR/کنترل‌های دسترسی/رمز/Single-Limited/Scheduled، صفحه Analytics کامل و گزارش‌ها، Import Wizard، Bulk UI، وضعیت Redis/Cache/Queue، Permission-Aware UI.
 - **Dependencies:** LINK-L2-001..013, LINK-L2-017..019
 - **Existing Components:** Wizard/Stepper، Charts، `TaraPagination`، Vue 3/Vuetify/i18n
@@ -426,7 +426,7 @@
 - **Test Scenarios:** TC-66؛ فرم‌های QR/Policy/Password/Usage/Schedule؛ Import Preview/Progress؛ گزارش/Export؛ Viewer Denied؛ چهار حالت UI.
 
 ### LINK-L2-015 — Automated Tests L2
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Completed — L2 automated tests (Unit/Proxy/OpenAPI); L2 browser E2E pending
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 3d | **Status:** Completed — automated tests + real L2 browser E2E (3/3); multi-node resolver/security re-review passed
 - **Description:** تست‌های خودکار L2 شامل Unit/Integration/Concurrency/Failover/Security/QR Decode/Password/Usage/Import-Export/Analytics/Retention/Regression؛ استفاده از ZXing.Net در تست در صورت تأیید D-04.
 - **Dependencies:** LINK-L2-001..014, LINK-L2-017..019, LINK-L2-010
 - **Existing Components:** L1 تست‌ها، LocalDB/SQL Lab، Redis/RabbitMQ Lab در صورت وجود
@@ -435,7 +435,7 @@
 - **Test Scenarios:** TC-35..49, 67؛ Single-Use concurrent؛ Redis down؛ RabbitMQ down/DLQ؛ Password brute-force؛ Retention boundary؛ QR decode؛ Formula/CSV.
 
 ### LINK-L2-016 — L2 Acceptance، Security Review و Phase Report
-- **Phase:** L2 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** In Progress — development acceptance report complete; staging evidence/sign-off pending
+- **Phase:** L2 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** In Progress — L2 Development Gate passed (E2E 3/3, security re-review); staging/operational evidence pending
 - **Description:** Regression کامل MVP + L2، Security Review، Load/Soak نهایی (هماهنگ با Operational Track)، مستندسازی، ADRها، Phase Report و تصمیم L3؛ هیچ قابلیت L3/L4 در این آیتم پیاده نشود.
 - **Dependencies:** LINK-L2-015, Git Checkpoint MVP, تأیید شروع L2
 - **Existing Components:** قالب گزارش فاز، `MVP_RELEASE_CHECKLIST`، `MVP_OPERATIONAL_BACKLOG`

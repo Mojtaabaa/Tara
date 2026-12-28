@@ -39,6 +39,7 @@ declare module 'vue-router/auto-routes' {
     'links-import': RouteRecordInfo<'links-import', '/links/import', Record<never, never>, Record<never, never>>,
     'links-jobs': RouteRecordInfo<'links-jobs', '/links/jobs', Record<never, never>, Record<never, never>>,
     'links-list': RouteRecordInfo<'links-list', '/links/list', Record<never, never>, Record<never, never>>,
+    'links-moderation': RouteRecordInfo<'links-moderation', '/links/moderation', Record<never, never>, Record<never, never>>,
     'links-policies': RouteRecordInfo<'links-policies', '/links/policies', Record<never, never>, Record<never, never>>,
     'links-qr': RouteRecordInfo<'links-qr', '/links/qr', Record<never, never>, Record<never, never>>,
     'links-secure': RouteRecordInfo<'links-secure', '/links/secure', Record<never, never>, Record<never, never>>,

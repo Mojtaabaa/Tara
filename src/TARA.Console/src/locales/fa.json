@@ -843,7 +843,8 @@
       "secure": "امنیت لینک",
       "import": "ورود/خروجی گروهی",
       "jobs": "تاریخچه کارها",
-      "policies": "سیاست‌ها و نگهداری"
+      "policies": "سیاست‌ها و نگهداری",
+      "moderation": "کنترل و تخلفات"
     },
     "common": {
       "refresh": "به‌روزرسانی",
@@ -1238,6 +1239,33 @@
       "settingsExtra": {
         "aggregateRetention": "نگهداری آمار تجمیعی (ماه)",
         "features": "قابلیت‌های L2"
+      },
+      "moderation": {
+        "title": "کنترل محتوا و گزارش تخلف",
+        "subtitle": "بلک‌لیست، قرنطینه و آزادسازی و گزارش‌های تخلف.",
+        "quarantineSection": "قرنطینه",
+        "quarantine": "قرنطینه لینک",
+        "release": "آزادسازی لینک",
+        "reason": "دلیل",
+        "publishHint": "تغییرات قرنطینه/آزادسازی پس از انتشار Snapshot بعدی روی Proxy اعمال می‌شود.",
+        "blocklistSection": "بلک‌لیست",
+        "kind": "نوع",
+        "pattern": "دامنه یا پیشوند URL",
+        "addBlocklist": "افزودن به بلک‌لیست",
+        "delete": "حذف",
+        "blocklistAdded": "ورودی بلک‌لیست اضافه شد.",
+        "blocklistDeleted": "ورودی بلک‌لیست حذف شد.",
+        "quarantined": "لینک قرنطینه شد.",
+        "released": "لینک آزاد شد.",
+        "abuseSection": "گزارش‌های تخلف",
+        "category": "دسته",
+        "reportedUrl": "آدرس گزارش‌شده (اختیاری)",
+        "message": "پیام",
+        "createReport": "ثبت گزارش تخلف",
+        "reportCreated": "گزارش تخلف ثبت شد.",
+        "reportResolved": "گزارش تخلف بررسی شد.",
+        "review": "بررسی",
+        "dismiss": "رد"
       }
     }
   }

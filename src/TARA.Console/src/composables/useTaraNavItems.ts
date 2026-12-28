@@ -96,6 +96,13 @@ function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
       },
     )
   }
+  if (can('links.security.manage')) {
+    items.push({
+      title: 'links.menu.moderation',
+      to: { name: 'links-moderation' },
+      icon: { icon: 'ri-shield-user-line' },
+    })
+  }
   if (can('links.settings.manage')) {
     items.push(
       {

@@ -152,12 +152,12 @@ whenReady(load)
         <VCol cols="12" md="6">
           <TaraPageCard :title="t('links.l2.policies.retention')">
             <VRow>
-              <VCol cols="12" md="6"><VTextField v-model.number="rawDays" type="number" min="1" max="365" :label="t('links.l2.policies.rawDays')" /></VCol>
-              <VCol cols="12" md="6"><VTextField v-model.number="aggregateMonths" type="number" min="1" max="120" :label="t('links.l2.policies.aggregateMonths')" /></VCol>
+              <VCol cols="12" md="6"><VTextField v-model.number="rawDays" type="number" min="1" max="365" :label="t('links.l2.policies.rawDays')" data-testid="retention-raw-days" /></VCol>
+              <VCol cols="12" md="6"><VTextField v-model.number="aggregateMonths" type="number" min="1" max="120" :label="t('links.l2.policies.aggregateMonths')" data-testid="retention-aggregate-months" /></VCol>
             </VRow>
             <div class="d-flex flex-wrap ga-2 mt-2">
-              <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" @click="saveRetention">{{ t('links.l2.policies.saveRetention') }}</VBtn>
-              <VBtn variant="tonal" :loading="busy" :disabled="!linkCaps.feature('retention')" prepend-icon="ri-delete-bin-7-line" @click="runRetention">
+              <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" data-testid="retention-save" @click="saveRetention">{{ t('links.l2.policies.saveRetention') }}</VBtn>
+              <VBtn variant="tonal" :loading="busy" :disabled="!linkCaps.feature('retention')" prepend-icon="ri-delete-bin-7-line" data-testid="retention-run" @click="runRetention">
                 {{ t('links.l2.policies.runRetention') }}
               </VBtn>
             </div>

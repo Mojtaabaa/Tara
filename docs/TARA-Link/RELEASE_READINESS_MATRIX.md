@@ -13,7 +13,7 @@
 | Pilot Readiness | **Conditionally Accepted** | Only in controlled scope after required staging/operational evidence and approvals; no unrestricted exposure |
 | Production Readiness | **Pending** | Requires completion of `LINK-OPS-001..011` with real evidence and approvals |
 | Operational Validation | **Pending** | Independent Release Validation Track (`MVP_OPERATIONAL_BACKLOG.md`); no item Complete without evidence |
-| L2 Development | **Implemented / Accepted for development** | All `LINK-L2-001..019` implemented on `feature/tara-link-l2`; automated tests green; staging evidence/Broker/Redis/GeoIP labs and L2 browser E2E pending; not Production-released |
+| L2 Development | **Implemented / Accepted for development** | All `LINK-L2-001..019` implemented on `feature/tara-link-l2`; automated tests green; staging evidence/Broker/Redis/GeoIP labs and L2 browser E2E 3/3 passed; security re-review passed; staging/Redis/RabbitMQ labs pending; not Production-released |
 
 ## 2. Development & Quality Gate Matrix
 

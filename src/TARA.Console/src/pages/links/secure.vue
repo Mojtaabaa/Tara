@@ -103,10 +103,13 @@ function toIsoOrNull(value: string) {
 
 async function loadSecurity() {
   if (!environmentId.value || !selectedLinkId.value) return
+  const targetLinkId = selectedLinkId.value
   const [detail, sec] = await Promise.all([
-    $api<LinkDetail>(`/environments/${environmentId.value}/links/${selectedLinkId.value}`),
-    $api<SecurityDto>(`/environments/${environmentId.value}/links/${selectedLinkId.value}/security`),
+    $api<LinkDetail>(`/environments/${environmentId.value}/links/${targetLinkId}`),
+    $api<SecurityDto>(`/environments/${environmentId.value}/links/${targetLinkId}/security`),
   ])
+  if (selectedLinkId.value !== targetLinkId)
+    return
   linkDetail.value = detail
   security.value = sec
   usageLimit.value = sec.usageLimit ?? null
@@ -279,13 +282,14 @@ whenReady(load)
               <VTextField
                 v-model="password"
                 type="password"
+                data-testid="secure-password"
                 :label="t('links.l2.secure.password')"
                 autocomplete="new-password"
                 class="mb-2"
               />
               <div class="d-flex flex-wrap ga-2">
-                <VBtn color="primary" :loading="busy" :disabled="!password" prepend-icon="ri-lock-line" @click="setPassword">{{ t('links.l2.secure.setPassword') }}</VBtn>
-                <VBtn variant="tonal" color="error" :loading="busy" :disabled="!security.hasPassword" prepend-icon="ri-lock-unlock-line" @click="clearPassword">{{ t('links.l2.secure.clearPassword') }}</VBtn>
+                <VBtn color="primary" :loading="busy" :disabled="!password" prepend-icon="ri-lock-line" data-testid="secure-password-set" @click="setPassword">{{ t('links.l2.secure.setPassword') }}</VBtn>
+                <VBtn variant="tonal" color="error" :loading="busy" :disabled="!security.hasPassword" prepend-icon="ri-lock-unlock-line" data-testid="secure-password-clear" @click="clearPassword">{{ t('links.l2.secure.clearPassword') }}</VBtn>
               </div>
             </template>
           </TaraPageCard>
@@ -299,9 +303,9 @@ whenReady(load)
                 <VChip variant="tonal">{{ t('links.l2.secure.usageLimit') }}: {{ security.usageLimit ?? '—' }}</VChip>
                 <VChip v-if="security.usageLimit" variant="tonal">{{ t('links.l2.secure.remaining') }}: {{ Math.max(0, security.usageLimit - security.usedCount) }}</VChip>
               </div>
-              <VTextField v-model.number="usageLimit" type="number" min="1" :label="t('links.l2.secure.usageLimit')" class="mb-2" />
-              <VCheckbox v-model="resetUsage" :label="t('links.l2.secure.resetUsage')" hide-details class="mb-2" />
-              <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" @click="saveUsage">{{ t('links.l2.secure.setUsage') }}</VBtn>
+              <VTextField v-model.number="usageLimit" type="number" min="1" :label="t('links.l2.secure.usageLimit')" class="mb-2" data-testid="secure-usage-limit" />
+              <VCheckbox v-model="resetUsage" :label="t('links.l2.secure.resetUsage')" hide-details class="mb-2" data-testid="secure-usage-reset" />
+              <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" data-testid="secure-usage-save" @click="saveUsage">{{ t('links.l2.secure.setUsage') }}</VBtn>
             </template>
           </TaraPageCard>
         </VCol>
@@ -309,10 +313,10 @@ whenReady(load)
 
       <TaraPageCard class="mt-4" :title="t('links.l2.secure.scheduleSection')">
         <VRow>
-          <VCol cols="12" md="4"><VTextField v-model="scheduleFrom" type="datetime-local" :label="t('links.l2.secure.validFrom')" /></VCol>
-          <VCol cols="12" md="4"><VTextField v-model="scheduleUntil" type="datetime-local" :label="t('links.l2.secure.validUntil')" /></VCol>
+          <VCol cols="12" md="4"><VTextField v-model="scheduleFrom" type="datetime-local" :label="t('links.l2.secure.validFrom')" data-testid="schedule-from" /></VCol>
+          <VCol cols="12" md="4"><VTextField v-model="scheduleUntil" type="datetime-local" :label="t('links.l2.secure.validUntil')" data-testid="schedule-until" /></VCol>
           <VCol cols="12" md="4" class="d-flex align-center">
-            <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" @click="saveSchedule">{{ t('links.l2.secure.saveSchedule') }}</VBtn>
+            <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" data-testid="schedule-save" @click="saveSchedule">{{ t('links.l2.secure.saveSchedule') }}</VBtn>
           </VCol>
         </VRow>
       </TaraPageCard>
@@ -322,26 +326,26 @@ whenReady(load)
         <template v-else>
           <VAlert type="info" variant="tonal" density="compact" class="mb-3">{{ t('links.l2.secure.geoHint') }}</VAlert>
           <VRow>
-            <VCol cols="12" md="6"><VTextField v-model="policyForm.allowedCidrs" :label="t('links.l2.secure.allowedCidrs')" :hint="t('links.l2.secure.commaHint')" persistent-hint dir="ltr" /></VCol>
-            <VCol cols="12" md="6"><VTextField v-model="policyForm.deniedCidrs" :label="t('links.l2.secure.deniedCidrs')" :hint="t('links.l2.secure.commaHint')" persistent-hint dir="ltr" /></VCol>
+            <VCol cols="12" md="6"><VTextField v-model="policyForm.allowedCidrs" :label="t('links.l2.secure.allowedCidrs')" :hint="t('links.l2.secure.commaHint')" persistent-hint dir="ltr" data-testid="policy-allowed-cidrs" /></VCol>
+            <VCol cols="12" md="6"><VTextField v-model="policyForm.deniedCidrs" :label="t('links.l2.secure.deniedCidrs')" :hint="t('links.l2.secure.commaHint')" persistent-hint dir="ltr" data-testid="policy-denied-cidrs" /></VCol>
             <VCol cols="12" md="6"><VTextField v-model="policyForm.allowedCountries" :label="t('links.l2.secure.allowedCountries')" :hint="t('links.l2.secure.commaHint')" persistent-hint dir="ltr" /></VCol>
             <VCol cols="12" md="6"><VTextField v-model="policyForm.deniedCountries" :label="t('links.l2.secure.deniedCountries')" :hint="t('links.l2.secure.commaHint')" persistent-hint dir="ltr" /></VCol>
             <VCol cols="12" md="6">
               <VSelect v-model="policyForm.allowedDevices" :items="deviceOptions" multiple chips :label="t('links.l2.secure.allowedDevices')" />
             </VCol>
             <VCol cols="12" md="6">
-              <VSelect v-model="policyForm.deniedDevices" :items="deviceOptions" multiple chips :label="t('links.l2.secure.deniedDevices')" />
+              <VSelect v-model="policyForm.deniedDevices" :items="deviceOptions" multiple chips :label="t('links.l2.secure.deniedDevices')" data-testid="policy-denied-devices" />
             </VCol>
             <VCol cols="12" md="6"><VTextField v-model="policyForm.allowedBrowsers" :label="t('links.l2.secure.allowedBrowsers')" :hint="t('links.l2.secure.commaHint')" persistent-hint /></VCol>
             <VCol cols="12" md="6"><VTextField v-model="policyForm.deniedBrowsers" :label="t('links.l2.secure.deniedBrowsers')" :hint="t('links.l2.secure.commaHint')" persistent-hint /></VCol>
             <VCol cols="12" md="6"><VTextField v-model="policyForm.allowedOperatingSystems" :label="t('links.l2.secure.allowedOperatingSystems')" :hint="t('links.l2.secure.commaHint')" persistent-hint /></VCol>
             <VCol cols="12" md="6"><VTextField v-model="policyForm.deniedOperatingSystems" :label="t('links.l2.secure.deniedOperatingSystems')" :hint="t('links.l2.secure.commaHint')" persistent-hint /></VCol>
-            <VCol cols="12" md="3" class="d-flex align-center"><VSwitch v-model="policyForm.blockBots" :label="t('links.l2.secure.blockBots')" hide-details /></VCol>
-            <VCol cols="12" md="3"><VTextField v-model.number="policyForm.rateLimitPerMinute" type="number" min="1" :label="t('links.l2.secure.rateLimit')" /></VCol>
-            <VCol cols="12" md="3" class="d-flex align-center"><VSwitch v-model="policyForm.rateLimitDistributed" :label="t('links.l2.secure.distributedRateLimit')" hide-details /></VCol>
-            <VCol cols="12" md="3" class="d-flex align-center"><VSwitch v-model="policyForm.rateLimitFailOpen" :label="t('links.l2.secure.failOpen')" hide-details /></VCol>
+            <VCol cols="12" md="3" class="d-flex align-center"><VSwitch v-model="policyForm.blockBots" :label="t('links.l2.secure.blockBots')" hide-details data-testid="policy-block-bots" /></VCol>
+            <VCol cols="12" md="3"><VTextField v-model.number="policyForm.rateLimitPerMinute" type="number" min="1" :label="t('links.l2.secure.rateLimit')" data-testid="policy-rate-limit" /></VCol>
+            <VCol cols="12" md="3" class="d-flex align-center"><VSwitch v-model="policyForm.rateLimitDistributed" :label="t('links.l2.secure.distributedRateLimit')" hide-details data-testid="policy-distributed" /></VCol>
+            <VCol cols="12" md="3" class="d-flex align-center"><VSwitch v-model="policyForm.rateLimitFailOpen" :label="t('links.l2.secure.failOpen')" hide-details data-testid="policy-fail-open" /></VCol>
           </VRow>
-          <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" @click="savePolicy">{{ t('links.l2.secure.savePolicy') }}</VBtn>
+          <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" data-testid="policy-save" @click="savePolicy">{{ t('links.l2.secure.savePolicy') }}</VBtn>
         </template>
       </TaraPageCard>
     </template>

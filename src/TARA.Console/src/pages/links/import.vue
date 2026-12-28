@@ -10,6 +10,7 @@ interface PreviewDto { totalRows: number; validRows: number; invalidRows: number
 interface JobCreated { id: string; status: string }
 
 const { t } = useI18n()
+const router = useRouter()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
@@ -88,7 +89,7 @@ async function startImport() {
       body: buildImportForm(true),
     })
     showNotice(`${t('links.l2.bulk.jobCreated')}: ${job.id.slice(0, 8)}`)
-    await navigateTo('/links/jobs')
+    await router.push('/links/jobs')
   }
   catch (e) { error.value = parseApiError(e) }
   finally { busy.value = false }
@@ -108,7 +109,7 @@ async function startExport() {
       },
     })
     showNotice(`${t('links.l2.bulk.jobCreated')}: ${job.id.slice(0, 8)}`)
-    await navigateTo('/links/jobs')
+    await router.push('/links/jobs')
   }
   catch (e) { error.value = parseApiError(e) }
   finally { busy.value = false }
@@ -140,28 +141,28 @@ whenReady(load)
           <VAlert type="info" variant="tonal" density="compact" class="mb-3">{{ t('links.l2.bulk.hint') }}</VAlert>
           <VRow>
             <VCol cols="12" md="5">
-              <VFileInput :label="t('links.l2.bulk.file')" accept=".csv,.xlsx" prepend-icon="ri-upload-2-line" @change="onFileChange" />
+              <VFileInput :label="t('links.l2.bulk.file')" accept=".csv,.xlsx" prepend-icon="ri-upload-2-line" data-testid="import-file" @change="onFileChange" />
             </VCol>
             <VCol cols="12" md="3">
-              <VSelect v-model="duplicatePolicy" :label="t('links.l2.bulk.duplicatePolicy')" :items="[
+              <VSelect v-model="duplicatePolicy" :label="t('links.l2.bulk.duplicatePolicy')" data-testid="import-duplicate-policy" :items="[
                 { title: t('links.l2.bulk.skip'), value: 'Skip' },
                 { title: t('links.l2.bulk.update'), value: 'Update' },
                 { title: t('links.l2.bulk.fail'), value: 'Fail' },
               ]" />
             </VCol>
             <VCol cols="12" md="4" class="d-flex align-center flex-wrap ga-2">
-              <VBtn variant="tonal" :loading="previewLoading" :disabled="!file" prepend-icon="ri-eye-line" @click="previewImport">{{ t('links.l2.bulk.preview') }}</VBtn>
-              <VBtn color="primary" :loading="busy" :disabled="!file" prepend-icon="ri-play-line" @click="startImport">{{ t('links.l2.bulk.startImport') }}</VBtn>
+              <VBtn variant="tonal" :loading="previewLoading" :disabled="!file" prepend-icon="ri-eye-line" data-testid="import-preview" @click="previewImport">{{ t('links.l2.bulk.preview') }}</VBtn>
+              <VBtn color="primary" :loading="busy" :disabled="!file" prepend-icon="ri-play-line" data-testid="import-start" @click="startImport">{{ t('links.l2.bulk.startImport') }}</VBtn>
             </VCol>
           </VRow>
           <template v-if="previewResult">
             <div class="d-flex flex-wrap ga-2 mb-3">
-              <VChip variant="tonal">{{ t('links.l2.bulk.validRows') }}: {{ previewResult.validRows }}</VChip>
-              <VChip variant="tonal" color="error">{{ t('links.l2.bulk.invalidRows') }}: {{ previewResult.invalidRows }}</VChip>
+              <VChip variant="tonal" data-testid="import-valid-count">{{ t('links.l2.bulk.validRows') }}: {{ previewResult.validRows }}</VChip>
+              <VChip variant="tonal" color="error" data-testid="import-invalid-count">{{ t('links.l2.bulk.invalidRows') }}: {{ previewResult.invalidRows }}</VChip>
               <VChip variant="tonal">Rows: {{ previewResult.totalRows }}</VChip>
             </div>
             <template v-if="previewResult.errors.length">
-              <h3 class="text-subtitle-2 mb-2">{{ t('links.l2.bulk.errors') }}</h3>
+              <h3 class="text-subtitle-2 mb-2" data-testid="import-errors-title">{{ t('links.l2.bulk.errors') }}</h3>
               <VTable density="compact" class="mb-4">
                 <thead><tr><th>#</th><th>{{ t('links.l2.bulk.errors') }}</th></tr></thead>
                 <tbody>
@@ -198,10 +199,10 @@ whenReady(load)
         <VTabsWindowItem value="export">
           <VRow>
             <VCol cols="12" md="3">
-              <VSelect v-model="exportFormat" :items="['csv', 'xlsx']" :label="t('links.l2.bulk.format')" />
+              <VSelect v-model="exportFormat" :items="['csv', 'xlsx']" :label="t('links.l2.bulk.format')" data-testid="export-format" />
             </VCol>
             <VCol cols="12" md="3">
-              <VSelect v-model="exportStatus" :items="[
+              <VSelect v-model="exportStatus" data-testid="export-status" :items="[
                 { title: t('links.l2.common.all'), value: 'all' },
                 { title: t('links.status.active'), value: 'active' },
                 { title: t('links.status.disabled'), value: 'disabled' },
@@ -213,7 +214,7 @@ whenReady(load)
               <VSelect v-model="exportDomainId" :items="[{ title: t('links.l2.common.all'), value: '' }, ...domains.map(d => ({ title: d.host, value: d.id }))]" :label="t('links.table.domain')" />
             </VCol>
             <VCol cols="12" md="3" class="d-flex align-center">
-              <VBtn color="primary" :loading="busy" prepend-icon="ri-file-download-line" @click="startExport">{{ t('links.l2.bulk.startExport') }}</VBtn>
+              <VBtn color="primary" :loading="busy" prepend-icon="ri-file-download-line" data-testid="export-start" @click="startExport">{{ t('links.l2.bulk.startExport') }}</VBtn>
             </VCol>
           </VRow>
         </VTabsWindowItem>

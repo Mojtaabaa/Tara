@@ -24,6 +24,8 @@ public sealed class LinkL2ResolverProxyTests
     private static readonly Guid DistId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd07");
     private static readonly Guid DistOpenId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd08");
     private static readonly Guid ExhaustedId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd09");
+    private static readonly Guid MultiToggleId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd10");
+    private static readonly Guid MultiQuarantineId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd11");
     private const string Password = "Correct!Pass123";
 
     [Fact]
@@ -278,6 +280,92 @@ public sealed class LinkL2ResolverProxyTests
             Assert.Equal(HttpStatusCode.Found, failOpen.StatusCode);
     }
 
+    [Fact]
+    public async Task Multi_node_single_use_and_snapshot_quarantine_disable_share_authoritative_state()
+    {
+        var shared = new FakeProtectionClient();
+        using var nodeA = new Harness(sharedProtection: shared);
+        using var nodeB = new Harness(sharedProtection: shared);
+
+        var csrfA = await GetCsrfAsync(nodeA.Client, "once");
+        var csrfB = await GetCsrfAsync(nodeB.Client, "once");
+        Assert.NotEqual(csrfA, csrfB);
+
+        using (var first = await PostFormAsync(nodeA.Client, "once", new Dictionary<string, string>
+               {
+                   ["__csrf"] = csrfA, ["action"] = "confirm",
+               }, "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36"))
+        {
+            Assert.Equal(HttpStatusCode.SeeOther, first.StatusCode);
+            Assert.Contains("no-store", first.Headers.CacheControl?.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        using (var second = await PostFormAsync(nodeB.Client, "once", new Dictionary<string, string>
+               {
+                   ["__csrf"] = csrfB, ["action"] = "confirm",
+               }, "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36"))
+        {
+            Assert.Equal(HttpStatusCode.Gone, second.StatusCode);
+            Assert.Contains("no-store", second.Headers.CacheControl?.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Same signed confirmation token is idempotent across nodes (same consumption key), no extra use.
+        using (var replayOnOtherNode = await PostFormAsync(nodeB.Client, "once", new Dictionary<string, string>
+               {
+                   ["__csrf"] = csrfA, ["action"] = "confirm",
+               }, "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36"))
+            Assert.Equal(HttpStatusCode.SeeOther, replayOnOtherNode.StatusCode);
+        Assert.Equal(1, shared.SuccessfulConsumptions);
+
+        // Both nodes serve link initially; then disabled config propagation and snapshot quarantine exclusion.
+        using (var a1 = await Send(nodeA.Client, HttpMethod.Get, "multi-toggle", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.Found, a1.StatusCode);
+        using (var b1 = await Send(nodeB.Client, HttpMethod.Get, "multi-toggle", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.Found, b1.StatusCode);
+        using (var q1 = await Send(nodeA.Client, HttpMethod.Get, "multi-quarantine", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.Found, q1.StatusCode);
+        using (var q2 = await Send(nodeB.Client, HttpMethod.Get, "multi-quarantine", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.Found, q2.StatusCode);
+        nodeA.WriteSnapshot(multiEnabled: false, includeQuarantined: false);
+        nodeB.WriteSnapshot(multiEnabled: false, includeQuarantined: false);
+        nodeA.Factory.Services.GetRequiredService<LinkResolverPolicyProvider>().Reload();
+        nodeB.Factory.Services.GetRequiredService<LinkResolverPolicyProvider>().Reload();
+        using (var a2 = await Send(nodeA.Client, HttpMethod.Get, "multi-toggle", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.Gone, a2.StatusCode);
+        using (var b2 = await Send(nodeB.Client, HttpMethod.Get, "multi-toggle", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.Gone, b2.StatusCode);
+        using (var q3 = await Send(nodeA.Client, HttpMethod.Get, "multi-quarantine", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.NotFound, q3.StatusCode);
+        using (var q4 = await Send(nodeB.Client, HttpMethod.Get, "multi-quarantine", "Mozilla/5.0"))
+            Assert.Equal(HttpStatusCode.NotFound, q4.StatusCode);
+    }
+
+    [Fact]
+    public async Task Disconnect_after_commit_fails_closed_and_does_not_reuse_consumed_link()
+    {
+        using var harness = new Harness();
+        harness.Protection.ReturnNullAfterCommit = true;
+        var csrf = await GetCsrfAsync(harness.Client, "once");
+        using (var uncertain = await PostFormAsync(harness.Client, "once", new Dictionary<string, string>
+               {
+                   ["__csrf"] = csrf, ["action"] = "confirm",
+               }, "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36"))
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, uncertain.StatusCode);
+            Assert.Contains("no-store", uncertain.Headers.CacheControl?.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.Equal(1, harness.Protection.SuccessfulConsumptions);
+        var csrf2 = await GetCsrfAsync(harness.Client, "once");
+        using (var retryNewToken = await PostFormAsync(harness.Client, "once", new Dictionary<string, string>
+               {
+                   ["__csrf"] = csrf2, ["action"] = "confirm",
+               }, "Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36"))
+        {
+            Assert.Equal(HttpStatusCode.Gone, retryNewToken.StatusCode);
+        }
+        Assert.Equal(1, harness.Protection.SuccessfulConsumptions);
+    }
+
     private static async Task<HttpResponseMessage> Send(
         HttpClient client, HttpMethod method, string path, string userAgent, string? acceptLanguage = null,
         string? cookie = null)
@@ -324,11 +412,12 @@ public sealed class LinkL2ResolverProxyTests
         private readonly string _linksFile;
         public ProxyFactory Factory { get; }
         public HttpClient Client { get; }
-        public FakeProtectionClient Protection { get; } = new();
+        public FakeProtectionClient Protection { get; }
         public FakeDistributedLimiter Distributed { get; } = new();
 
-        public Harness(bool allowFailOpen = false)
+        public Harness(bool allowFailOpen = false, FakeProtectionClient? sharedProtection = null)
         {
+            Protection = sharedProtection ?? new FakeProtectionClient();
             _linksFile = Path.Combine(Path.GetTempPath(), $"tara-l2-links-{Guid.NewGuid():N}.json");
             WriteSnapshot();
             Factory = new ProxyFactory(_linksFile, Protection, Distributed, allowFailOpen);
@@ -340,7 +429,7 @@ public sealed class LinkL2ResolverProxyTests
             });
         }
 
-        public void WriteSnapshot(long passwordEpoch = 100)
+        public void WriteSnapshot(long passwordEpoch = 100, bool multiEnabled = true, bool includeQuarantined = true)
         {
             var links = new List<LinkResolverLink>
             {
@@ -370,7 +459,13 @@ public sealed class LinkL2ResolverProxyTests
                 new(ExhaustedId, DomainId, TenantId, "exhausted", "https://dest.example.test/exhausted", 302, true, false, null, null,
                     new LinkResolverQueryPolicy("None", [], new Dictionary<string, string>(), null),
                     UsageLimit: 1, UsedCount: 1),
+                new(MultiToggleId, DomainId, TenantId, "multi-toggle", "https://dest.example.test/multi-toggle", 302, multiEnabled, false, null, null,
+                    new LinkResolverQueryPolicy("None", [], new Dictionary<string, string>(), null)),
+                new(MultiQuarantineId, DomainId, TenantId, "multi-quarantine", "https://dest.example.test/multi-quarantine", 302, true, false, null, null,
+                    new LinkResolverQueryPolicy("None", [], new Dictionary<string, string>(), null)),
             };
+            if (!includeQuarantined)
+                links.RemoveAll(l => l.Id == MultiQuarantineId);
             var document = new LinkResolverDocument(
                 EnvId,
                 [new LinkResolverDomain(DomainId, "go.example.test", TenantId, true, true, 410, 600, 302)],
@@ -448,6 +543,7 @@ public sealed class LinkL2ResolverProxyTests
         public List<string> PasswordCalls { get; } = [];
         public List<string> UsageCalls { get; } = [];
         public bool ReturnNullForUsage { get; set; }
+        public bool ReturnNullAfterCommit { get; set; }
         private readonly Dictionary<string, int> _usageByKey = new(StringComparer.Ordinal);
         private int _used;
         public int SuccessfulConsumptions { get; private set; }
@@ -476,6 +572,8 @@ public sealed class LinkL2ResolverProxyTests
             _used++;
             _usageByKey[consumptionKey] = 1;
             SuccessfulConsumptions++;
+            if (ReturnNullAfterCommit)
+                return Task.FromResult<LinkUsageConsumeResponse?>(null);
             return Task.FromResult<LinkUsageConsumeResponse?>(new LinkUsageConsumeResponse(true, "consumed", _used, 0));
         }
     }

@@ -229,13 +229,13 @@ whenReady(load)
     <template v-if="canUse">
       <VRow>
         <VCol cols="12" md="4">
-          <VSelect v-model="selectedLinkId" :items="linkItems" :label="t('links.l2.common.selectLink')" :no-data-text="t('links.common.empty')" />
+          <VSelect v-model="selectedLinkId" :items="linkItems" :label="t('links.l2.common.selectLink')" :no-data-text="t('links.common.empty')" data-testid="qr-link-select" />
         </VCol>
         <VCol cols="6" md="2">
-          <VSelect v-model="options.format" :items="['png', 'svg']" :label="t('links.l2.qr.format')" />
+          <VSelect v-model="options.format" :items="['png', 'svg']" :label="t('links.l2.qr.format')" data-testid="qr-format" />
         </VCol>
         <VCol cols="6" md="2">
-          <VTextField v-model.number="options.size" type="number" min="128" max="2048" :label="t('links.l2.qr.size')" />
+          <VTextField v-model.number="options.size" type="number" min="128" max="2048" :label="t('links.l2.qr.size')" data-testid="qr-size" />
         </VCol>
         <VCol cols="6" md="2">
           <VSelect v-model="options.errorCorrectionLevel" :items="['L', 'M', 'Q', 'H']" :label="t('links.l2.qr.ecc')" />
@@ -268,8 +268,8 @@ whenReady(load)
       </VRow>
 
       <div class="d-flex flex-wrap ga-2 mb-4">
-        <VBtn color="primary" :loading="busy" prepend-icon="ri-eye-line" @click="preview">{{ t('links.l2.qr.preview') }}</VBtn>
-        <VBtn variant="tonal" :loading="busy" prepend-icon="ri-download-2-line" @click="download">{{ t('links.l2.qr.download') }}</VBtn>
+        <VBtn color="primary" :loading="busy" prepend-icon="ri-eye-line" data-testid="qr-preview" @click="preview">{{ t('links.l2.qr.preview') }}</VBtn>
+        <VBtn variant="tonal" :loading="busy" prepend-icon="ri-download-2-line" data-testid="qr-download" @click="download">{{ t('links.l2.qr.download') }}</VBtn>
       </div>
 
       <VRow>
@@ -277,8 +277,8 @@ whenReady(load)
           <TaraPageCard :title="t('links.l2.qr.preview')">
             <div class="d-flex justify-center align-center" style="min-height: 260px">
               <template v-if="previewUrl">
-                <VImg v-if="previewKind === 'png'" :src="previewUrl" max-height="420" max-width="100%" contain :alt="t('links.l2.qr.preview')" />
-                <object v-else :data="previewUrl" type="image/svg+xml" width="100%" height="420" />
+                <img v-if="previewKind === 'png'" :src="previewUrl" :alt="t('links.l2.qr.preview')" style="max-height: 420px; max-width: 100%" data-testid="qr-preview-image">
+                <object v-else :data="previewUrl" type="image/svg+xml" width="100%" height="420" data-testid="qr-preview-svg" />
               </template>
               <span v-else class="text-medium-emphasis">{{ t('links.l2.qr.previewEmpty') }}</span>
             </div>
@@ -296,8 +296,8 @@ whenReady(load)
               <VBtn size="small" variant="tonal" :disabled="!selectedTemplateId" @click="applyTemplate">{{ t('links.l2.qr.loadTemplate') }}</VBtn>
               <VBtn size="small" variant="tonal" color="error" :disabled="!selectedTemplateId || busy" @click="deleteTemplate">{{ t('links.l2.qr.deleteTemplate') }}</VBtn>
             </div>
-            <VTextField v-model="templateName" :label="t('links.l2.qr.templateName')" class="mb-2" />
-            <VBtn size="small" color="primary" :loading="busy" :disabled="!templateName.trim()" @click="saveTemplate">{{ t('links.l2.qr.saveTemplate') }}</VBtn>
+            <VTextField v-model="templateName" :label="t('links.l2.qr.templateName')" class="mb-2" data-testid="qr-template-name" />
+            <VBtn size="small" color="primary" :loading="busy" :disabled="!templateName.trim()" data-testid="qr-template-save" @click="saveTemplate">{{ t('links.l2.qr.saveTemplate') }}</VBtn>
           </TaraPageCard>
         </VCol>
       </VRow>
@@ -311,7 +311,7 @@ whenReady(load)
             @change="toggleAllBulk"
           />
           <VBtn size="small" variant="text" @click="selectedBulk = []">{{ t('links.l2.qr.clearSelection') }}</VBtn>
-          <VBtn color="primary" size="small" :loading="busy" :disabled="!selectedBulk.length" prepend-icon="ri-file-zip-line" @click="downloadBulkZip">
+          <VBtn color="primary" size="small" :loading="busy" :disabled="!selectedBulk.length" prepend-icon="ri-file-zip-line" data-testid="qr-bulk-download" @click="downloadBulkZip">
             {{ t('links.l2.qr.downloadZip') }}
           </VBtn>
         </div>
@@ -319,7 +319,7 @@ whenReady(load)
           <thead><tr><th /><th>{{ t('links.table.title') }}</th><th>{{ t('links.table.shortUrl') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in links" :key="row.id">
-              <td><VCheckbox v-model="selectedBulk" :value="row.id" hide-details /></td>
+              <td><VCheckbox v-model="selectedBulk" :value="row.id" hide-details data-testid="qr-bulk-check" /></td>
               <td>{{ row.title }}</td>
               <td dir="ltr">{{ row.shortUrl }}</td>
             </tr>

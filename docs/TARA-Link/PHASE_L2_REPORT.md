@@ -256,3 +256,11 @@ CIDR/device/bot/geo-fail-closed; distributed rate limit policy scoping/fail-clos
 - **L3: Not Started; awaiting explicit owner approval after L2 acceptance.**
 - No L3/L4 code, routing rules, experiments, campaigns, webhooks, consumers or integrations were implemented.
 - L2 phase report is ready for owner review; L3 should start only after owner accepts L2 and confirms operational scope.
+
+
+## L2 Development Gate Addendum (2026-12-28)
+
+- Real Playwright/Chrome L2 E2E executed and passed **3/3** (128,035 ms; 14 screenshots, ignored artifacts); see `L2_DEVELOPMENT_GATE_REPORT.md`.
+- Security re-review added multi-node resolver single-use/idempotency/replay, disconnect-after-commit fail-closed, quarantine/disable multi-host snapshot propagation; Proxy tests **28 passed / 1 skipped**; Unit **178 passed**.
+- Real Redis/RabbitMQ local services unavailable -> labs remain Pending (harness/tests ready); `LINK-OPS-001..011` remain Pending.
+- L2 Checkpoint created after gate; see `L2_CHECKPOINT_REVIEW.md`.
