@@ -38,6 +38,14 @@ $mgmt.Tara.Link.Analytics.Enabled = $true
 $mgmt.Tara.Link.Analytics.IngestApiKey = 'e2e-ingest-key'
 $mgmt.Tara.Publish.RequireProductionApproval = $false
 $mgmt.Tara.Analytics.ProxyBaseUri = "http://127.0.0.1:$ProxyPort"
+if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'Routing') {
+    $mgmt.Tara.Link.Routing.Enabled = $true
+    $mgmt.Tara.Link.Routing.ExperimentsEnabled = $true
+}
+if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'Health') {
+    $mgmt.Tara.Link.Health.Enabled = $true
+    $mgmt.Tara.Link.Health.ProbeWorkerEnabled = $false
+}
 ($mgmt | ConvertTo-Json -Depth 30) | Set-Content $mgmtPath -Encoding UTF8
 
 $proxyPath = Join-Path $TempRoot 'TARA.Proxy.Host\appsettings.Development.json'
@@ -49,6 +57,9 @@ $proxy.Tara.Link.Analytics.IngestionUrl = "http://127.0.0.1:$ApiPort/api/v1/link
 $proxy.Tara.Link.Analytics.IngestApiKey = 'e2e-ingest-key'
 $proxy.Tara.Link.Analytics.NodeId = 'e2e-proxy'
 $proxy.Tara.Link.RateLimit.Enabled = $false
+if ($proxy.Tara.Link.PSObject.Properties.Name -contains 'Routing') {
+    $proxy.Tara.Link.Routing.Enabled = $true
+}
 ($proxy | ConvertTo-Json -Depth 30) | Set-Content $proxyPath -Encoding UTF8
 
 if (-not $SkipBuild) {

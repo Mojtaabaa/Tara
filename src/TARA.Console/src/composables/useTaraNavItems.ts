@@ -75,6 +75,45 @@ function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
       icon: { icon: 'ri-qr-code-line' },
     })
   }
+  if (can('links.routing.view')) {
+    items.push(
+      {
+        title: 'links.l3.menu.dashboard',
+        to: { name: 'links-smart' },
+        icon: { icon: 'ri-route-line' },
+      },
+      {
+        title: 'links.l3.menu.destinations',
+        to: { name: 'links-destinations' },
+        icon: { icon: 'ri-shuffle-line' },
+      },
+      {
+        title: 'links.l3.menu.rules',
+        to: { name: 'links-rules' },
+        icon: { icon: 'ri-git-branch-line' },
+      },
+      {
+        title: 'links.l3.menu.simulator',
+        to: { name: 'links-simulator' },
+        icon: { icon: 'ri-play-circle-line' },
+      },
+      {
+        title: 'links.l3.menu.experiments',
+        to: { name: 'links-experiments' },
+        icon: { icon: 'ri-flask-line' },
+      },
+      {
+        title: 'links.l3.menu.health',
+        to: { name: 'links-health' },
+        icon: { icon: 'ri-heart-pulse-line' },
+      },
+      {
+        title: 'links.l3.menu.history',
+        to: { name: 'links-routing-history' },
+        icon: { icon: 'ri-history-line' },
+      },
+    )
+  }
   if (can('links.analytics.view')) {
     items.push({
       title: 'links.menu.analytics',
