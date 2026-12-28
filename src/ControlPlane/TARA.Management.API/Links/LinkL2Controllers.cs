@@ -232,8 +232,16 @@ public sealed class LinkSecurityController(LinkTenantStore tenants, LinkSecurity
 [TypeFilter(typeof(LinkFeatureGate))]
 [TypeFilter(typeof(LinkApiRateLimitFilter))]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/links/{{linkId:guid}}/qr")]
-public sealed class LinkQrController(LinkTenantStore tenants, LinkQrService qr) : LinkControllerBase(tenants)
+public sealed class LinkQrController(LinkTenantStore tenants, LinkQrService qr, LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
+    private async Task EnsureQrQuotaAsync(LinkAccessContext access, Guid linkId, CancellationToken cancellationToken)
+    {
+        var tenantId = await policies.GetLinkTenantIdAsync(access.EnvironmentId, linkId, cancellationToken);
+        await policies.EnsureFeatureAllowedAsync(access.EnvironmentId, tenantId, "qr", cancellationToken);
+        var effective = await policies.GetEffectivePolicyAsync(access.EnvironmentId, tenantId, cancellationToken);
+        if (effective.QrGenerationsPerMonth is { } limit)
+            await policies.ConsumeMonthlyQuotaAsync(access.EnvironmentId, tenantId, "qr_month", limit, "qr_generations_per_month", cancellationToken);
+    }
     [HttpPost]
     [Authorize(Policy = LinkPolicies.QrCode)]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
@@ -244,6 +252,7 @@ public sealed class LinkQrController(LinkTenantStore tenants, LinkQrService qr) 
         {
             RequireFeature("Tara:Link:Qr:Enabled");
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            await EnsureQrQuotaAsync(access, linkId, cancellationToken);
             var result = await qr.GenerateForLinkAsync(access, linkId, options, cancellationToken);
             return File(result.Content, result.ContentType, result.FileName);
         });
@@ -269,6 +278,7 @@ public sealed class LinkQrController(LinkTenantStore tenants, LinkQrService qr) 
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
             var options = new LinkQrOptionsDto(format, size, foregroundColor, backgroundColor, transparentBackground,
                 quietZoneModules, errorCorrectionLevel, null, logoSizePercent);
+            await EnsureQrQuotaAsync(access, linkId, cancellationToken);
             var result = await qr.GenerateForLinkAsync(access, linkId, options, cancellationToken);
             return File(result.Content, result.ContentType, result.FileName);
         });
@@ -344,7 +354,8 @@ public sealed class LinkBulkController(
     LinkTenantStore tenants,
     LinkService links,
     LinkQrService qr,
-    LinkImportExportService jobs) : LinkControllerBase(tenants)
+    LinkImportExportService jobs,
+    LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
     [HttpPost("create")]
     [Authorize(Policy = LinkPolicies.Bulk)]
@@ -407,7 +418,10 @@ public sealed class LinkBulkController(
             RequireFeature("Tara:Link:Bulk:Enabled");
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
             var content = await ReadFileAsync(file, cancellationToken);
-            return Ok(await jobs.PreviewImportAsync(access, content, file!.FileName, cancellationToken));
+            var preview = await jobs.PreviewImportAsync(access, content, file!.FileName, cancellationToken);
+            var rowError = await policies.GetMaxBulkImportRowsErrorAsync(environmentId, access.IsTenantScoped ? access.TenantId : null, preview.TotalRows, cancellationToken);
+            if (rowError is not null) throw new LinkPolicyException([rowError]);
+            return Ok(preview);
         });
 
     [HttpPost("import")]
@@ -422,6 +436,9 @@ public sealed class LinkBulkController(
             RequireFeature("Tara:Link:Bulk:Enabled");
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
             var content = await ReadFileAsync(file, cancellationToken);
+            var preview = await jobs.PreviewImportAsync(access, content, file!.FileName, cancellationToken);
+            var rowError = await policies.GetMaxBulkImportRowsErrorAsync(environmentId, access.IsTenantScoped ? access.TenantId : null, preview.TotalRows, cancellationToken);
+            if (rowError is not null) throw new LinkPolicyException([rowError]);
             var job = await jobs.CreateImportJobAsync(access, content, file!.FileName, duplicatePolicy, cancellationToken);
             return Accepted(job);
         });
@@ -525,7 +542,8 @@ public sealed class LinkAdvancedAnalyticsController(
     LinkAnalyticsRollupService rollups,
     LinkAnalyticsPipeline pipeline,
     LinkCacheService cache,
-    TaraDbContext db) : LinkControllerBase(tenants)
+    TaraDbContext db,
+    LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
     [HttpGet("advanced")]
     [Authorize(Policy = LinkPolicies.AnalyticsView)]
@@ -578,6 +596,10 @@ public sealed class LinkAdvancedAnalyticsController(
         RunAsync(async () =>
         {
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            var policyTenant = access.IsTenantScoped ? access.TenantId : tenantId;
+            var effective = await policies.GetEffectivePolicyAsync(environmentId, policyTenant, cancellationToken);
+            if (effective.AnalyticsExportsPerMonth is { } exportLimit)
+                await policies.ConsumeMonthlyQuotaAsync(environmentId, policyTenant, "analytics_export_month", exportLimit, "analytics_exports_per_month", cancellationToken);
             var result = await exporter.ExportAsync(access, fromUtc, toUtc, domainId, categoryId, tagId, tenantId, linkId, format, cancellationToken);
             return File(result.Content, result.ContentType, result.FileName);
         });

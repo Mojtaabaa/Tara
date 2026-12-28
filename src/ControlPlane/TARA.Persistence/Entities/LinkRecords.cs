@@ -74,6 +74,9 @@ public sealed class LinkRecord
     public string? Description { get; set; }
     public Guid? CategoryId { get; set; }
     public Guid? CampaignId { get; set; }
+    public Guid? ApplicationId { get; set; }
+    public string? Owner { get; set; }
+    public DateTime? ArchivedUtc { get; set; }
     public int RedirectType { get; set; } = 302;
     public bool IsPermanent { get; set; }
     public bool IsEnabled { get; set; } = true;

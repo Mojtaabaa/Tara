@@ -59,6 +59,20 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<LinkDestinationHealthRecord> LinkDestinationHealthStates => Set<LinkDestinationHealthRecord>();
     public DbSet<LinkDestinationHealthHistoryRecord> LinkDestinationHealthHistory => Set<LinkDestinationHealthHistoryRecord>();
     public DbSet<LinkRoutingHistoryRecord> LinkRoutingHistory => Set<LinkRoutingHistoryRecord>();
+    public DbSet<LinkEnterprisePolicyRecord> LinkEnterprisePolicies => Set<LinkEnterprisePolicyRecord>();
+    public DbSet<LinkApplicationRecord> LinkApplications => Set<LinkApplicationRecord>();
+    public DbSet<LinkApiConsumerRecord> LinkApiConsumers => Set<LinkApiConsumerRecord>();
+    public DbSet<LinkApiConsumerUsageRecord> LinkApiConsumerUsage => Set<LinkApiConsumerUsageRecord>();
+    public DbSet<LinkWebhookSubscriptionRecord> LinkWebhookSubscriptions => Set<LinkWebhookSubscriptionRecord>();
+    public DbSet<LinkWebhookDeliveryRecord> LinkWebhookDeliveries => Set<LinkWebhookDeliveryRecord>();
+    public DbSet<LinkCampaignRecord> LinkCampaigns => Set<LinkCampaignRecord>();
+    public DbSet<LinkGoalConversionRecord> LinkGoalConversions => Set<LinkGoalConversionRecord>();
+    public DbSet<LinkNotificationRuleRecord> LinkNotificationRules => Set<LinkNotificationRuleRecord>();
+    public DbSet<LinkNotificationRecord> LinkNotifications => Set<LinkNotificationRecord>();
+    public DbSet<LinkScheduledReportRecord> LinkScheduledReports => Set<LinkScheduledReportRecord>();
+    public DbSet<LinkScheduledReportRunRecord> LinkScheduledReportRuns => Set<LinkScheduledReportRunRecord>();
+    public DbSet<LinkEventInboxRecord> LinkEventInbox => Set<LinkEventInboxRecord>();
+    public DbSet<LinkQuotaCounterRecord> LinkQuotaCounters => Set<LinkQuotaCounterRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -762,6 +776,205 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.ResponseJson).IsRequired();
             b.HasIndex(x => new { x.EnvironmentId, x.Scope, x.Key }).IsUnique();
             b.HasIndex(x => x.ExpiresUtc);
+        });
+
+        modelBuilder.Entity<LinkEnterprisePolicyRecord>(b =>
+        {
+            b.ToTable("EnterprisePolicies", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128);
+            b.Property(x => x.AllowedDestinationDomainsJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.BlockedDestinationDomainsJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.AllowedRedirectStatusCodesJson).HasMaxLength(512).IsRequired();
+            b.Property(x => x.AllowedFeaturesJson).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId });
+        });
+
+        modelBuilder.Entity<LinkApplicationRecord>(b =>
+        {
+            b.ToTable("Applications", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.ExternalKey).HasMaxLength(128);
+            b.Property(x => x.Owner).HasMaxLength(128).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.Name });
+            b.HasIndex(x => new { x.EnvironmentId, x.ExternalKey });
+        });
+
+        modelBuilder.Entity<LinkApiConsumerRecord>(b =>
+        {
+            b.ToTable("ApiConsumers", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.KeyPrefix).HasMaxLength(32).IsRequired();
+            b.Property(x => x.KeyHash).HasMaxLength(128).IsRequired();
+            b.Property(x => x.ScopesJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.AllowedIpCidrsJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => x.KeyPrefix).IsUnique();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.IsActive });
+        });
+
+        modelBuilder.Entity<LinkApiConsumerUsageRecord>(b =>
+        {
+            b.ToTable("ApiConsumerUsage", "links");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => new { x.ConsumerId, x.HourUtc }).IsUnique();
+            b.HasIndex(x => new { x.EnvironmentId, x.HourUtc });
+        });
+
+        modelBuilder.Entity<LinkWebhookSubscriptionRecord>(b =>
+        {
+            b.ToTable("WebhookSubscriptions", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Url).HasMaxLength(2048).IsRequired();
+            b.Property(x => x.EventTypesJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(16).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(1000);
+            b.Property(x => x.SecretProtected).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.AllowedPrivateHostsJson).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.Status });
+        });
+
+        modelBuilder.Entity<LinkWebhookDeliveryRecord>(b =>
+        {
+            b.ToTable("WebhookDeliveries", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.EventType).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(24).IsRequired();
+            b.Property(x => x.LastError).HasMaxLength(512);
+            b.Property(x => x.Payload).IsRequired();
+            b.HasIndex(x => new { x.Status, x.NextAttemptUtc });
+            b.HasIndex(x => new { x.SubscriptionId, x.EventId });
+            b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
+        });
+
+        modelBuilder.Entity<LinkCampaignRecord>(b =>
+        {
+            b.ToTable("Campaigns", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(1000);
+            b.Property(x => x.Owner).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(24).IsRequired();
+            b.Property(x => x.TagsJson).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.GoalsJson).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.DefaultUtmJson).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.Status });
+            b.HasIndex(x => new { x.EnvironmentId, x.Name });
+        });
+
+        modelBuilder.Entity<LinkGoalConversionRecord>(b =>
+        {
+            b.ToTable("GoalConversions", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.GoalType).HasMaxLength(64).IsRequired();
+            b.Property(x => x.VisitorKeyHash).HasMaxLength(64).IsRequired();
+            b.Property(x => x.ExternalConversionId).HasMaxLength(128);
+            b.Property(x => x.Value).HasMaxLength(256);
+            b.Property(x => x.AttributionModel).HasMaxLength(32).IsRequired();
+            b.Property(x => x.IdempotencyKey).HasMaxLength(128);
+            b.HasIndex(x => new { x.EnvironmentId, x.ExternalConversionId });
+            b.HasIndex(x => new { x.EnvironmentId, x.IdempotencyKey });
+            b.HasIndex(x => new { x.CampaignId, x.OccurredUtc });
+            b.HasIndex(x => new { x.LinkId, x.OccurredUtc });
+        });
+
+        modelBuilder.Entity<LinkNotificationRuleRecord>(b =>
+        {
+            b.ToTable("NotificationRules", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.EventType).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Channel).HasMaxLength(24).IsRequired();
+            b.Property(x => x.Severity).HasMaxLength(16).IsRequired();
+            b.Property(x => x.RecipientRefsJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.TemplateRef).HasMaxLength(128);
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.EnvironmentId, x.EventType, x.Enabled });
+        });
+
+        modelBuilder.Entity<LinkNotificationRecord>(b =>
+        {
+            b.ToTable("Notifications", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Channel).HasMaxLength(24).IsRequired();
+            b.Property(x => x.Severity).HasMaxLength(16).IsRequired();
+            b.Property(x => x.RecipientRef).HasMaxLength(256).IsRequired();
+            b.Property(x => x.TemplateRef).HasMaxLength(128);
+            b.Property(x => x.Subject).HasMaxLength(256).IsRequired();
+            b.Property(x => x.BodySummary).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.DedupKey).HasMaxLength(256).IsRequired();
+            b.Property(x => x.Status).HasMaxLength(24).IsRequired();
+            b.Property(x => x.Provider).HasMaxLength(64);
+            b.Property(x => x.ProviderMessageId).HasMaxLength(128);
+            b.Property(x => x.LastError).HasMaxLength(512);
+            b.HasIndex(x => new { x.Status, x.NextAttemptUtc });
+            b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
+            b.HasIndex(x => new { x.EnvironmentId, x.DedupKey });
+        });
+
+        modelBuilder.Entity<LinkScheduledReportRecord>(b =>
+        {
+            b.ToTable("ScheduledReports", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            b.Property(x => x.Frequency).HasMaxLength(16).IsRequired();
+            b.Property(x => x.TimeZone).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Scope).HasMaxLength(32).IsRequired();
+            b.Property(x => x.Format).HasMaxLength(8).IsRequired();
+            b.Property(x => x.Channel).HasMaxLength(16).IsRequired();
+            b.Property(x => x.RecipientRefsJson).HasMaxLength(4000).IsRequired();
+            b.Property(x => x.LastError).HasMaxLength(512);
+            b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
+            b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.RowVersion).IsRowVersion();
+            b.HasIndex(x => new { x.Enabled, x.Paused, x.NextRunUtc });
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId });
+        });
+
+        modelBuilder.Entity<LinkScheduledReportRunRecord>(b =>
+        {
+            b.ToTable("ScheduledReportRuns", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Status).HasMaxLength(24).IsRequired();
+            b.Property(x => x.ContentType).HasMaxLength(128).IsRequired();
+            b.Property(x => x.FileName).HasMaxLength(256).IsRequired();
+            b.Property(x => x.Error).HasMaxLength(512);
+            b.Property(x => x.TriggeredBy).HasMaxLength(128).IsRequired();
+            b.HasIndex(x => new { x.ReportId, x.StartedUtc });
+        });
+
+        modelBuilder.Entity<LinkEventInboxRecord>(b =>
+        {
+            b.ToTable("EventInbox", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Handler).HasMaxLength(128).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.EventId, x.Handler }).IsUnique();
+        });
+
+        modelBuilder.Entity<LinkQuotaCounterRecord>(b =>
+        {
+            b.ToTable("QuotaCounters", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.CounterType).HasMaxLength(64).IsRequired();
+            b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.CounterType, x.PeriodStartUtc }).IsUnique();
         });
     }
 }

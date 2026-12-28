@@ -73,6 +73,10 @@ builder.Services.AddSingleton<LinkDestinationHealthMetrics>();
 builder.Services.AddSingleton<ILinkProbeDnsResolver, SystemLinkProbeDnsResolver>();
 builder.Services.AddScoped<LinkDestinationProbeRunner>();
 builder.Services.AddHostedService<LinkDestinationHealthProbeHostedService>();
+builder.Services.AddHostedService<LinkWebhookDeliveryHostedService>();
+builder.Services.AddHostedService<LinkNotificationHostedService>();
+builder.Services.AddHostedService<LinkScheduledReportHostedService>();
+builder.Services.AddHostedService<LinkLifecycleAutomationHostedService>();
 builder.Services.AddSingleton(sp => new TaraForwardedHeadersPolicy(
     sp.GetRequiredService<IConfiguration>(),
     sp.GetRequiredService<ILogger<TaraForwardedHeadersPolicy>>(),
@@ -92,6 +96,7 @@ app.UseTaraCorrelationId();
 app.UseTaraManagementForwardedHeaders();
 app.UseAuthentication();
 app.UseTaraNodeClientCertificateAuthentication();
+app.UseMiddleware<LinkApiConsumerAuthenticationMiddleware>();
 app.UseTaraAuditLogging();
 app.UseTaraActivityLogging();
 app.UseAuthorization();

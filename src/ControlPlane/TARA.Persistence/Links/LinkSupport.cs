@@ -20,6 +20,14 @@ public sealed class LinkValidationException(IReadOnlyList<string> errors) : Exce
     public IReadOnlyList<string> Errors { get; } = errors;
 }
 public sealed class LinkFeatureDisabledException(string message = "TARA Link feature is disabled.") : Exception(message);
+public sealed class LinkQuotaExceededException(string quota, int? limit, int current, bool rateLimited = false) : Exception($"Quota '{quota}' exceeded ({current}/{limit ?? int.MaxValue}).")
+{
+    public string Quota { get; } = quota;
+    public int? Limit { get; } = limit;
+    public int Current { get; } = current;
+    public bool RateLimited { get; } = rateLimited;
+    public int RetryAfterSeconds => RateLimited ? 60 : 0;
+}
 
 public sealed record LinkAccessContext(
     Guid EnvironmentId,

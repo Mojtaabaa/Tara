@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TARA.Persistence;
+using TARA.Management.API.Links;
+using TARA.Persistence.Links;
 
 namespace TARA.Management.API.Integrations;
 
@@ -29,6 +31,8 @@ public sealed class OutboxDispatcherHostedService(
         await using var scope = serviceProvider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
         var broker = scope.ServiceProvider.GetRequiredService<IIntegrationBroker>();
+        var webhooks = scope.ServiceProvider.GetService<LinkWebhookService>();
+        var notifications = scope.ServiceProvider.GetService<LinkNotificationService>();
 
         var now = DateTime.UtcNow;
         var pending = await db.Outbox
@@ -46,6 +50,15 @@ public sealed class OutboxDispatcherHostedService(
             }
 
             var sent = await broker.TryPublishAsync(item.EventType, item.Payload, cancellationToken);
+            try
+            {
+                if (webhooks is not null) await webhooks.FanoutFromOutboxAsync(item.EventId, item.EventType, item.Payload, cancellationToken);
+                if (notifications is not null) await notifications.EnqueueFromOutboxAsync(item.EventId, item.EventType, item.Payload, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Outbox Link fanout failed for {EventType}.", item.EventType);
+            }
             item.Attempts += 1;
             if (sent)
             {

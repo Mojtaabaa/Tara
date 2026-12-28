@@ -34,6 +34,12 @@ public abstract class LinkControllerBase(LinkTenantStore tenants) : ControllerBa
         {
             return Error(StatusCodes.Status409Conflict, "Conflict", ex.Message, ex.Code);
         }
+        catch (LinkQuotaExceededException ex)
+        {
+            if (ex.RetryAfterSeconds > 0) Response.Headers.RetryAfter = ex.RetryAfterSeconds.ToString();
+            return Error(ex.RateLimited ? StatusCodes.Status429TooManyRequests : StatusCodes.Status409Conflict,
+                ex.RateLimited ? "Quota rate exceeded" : "Quota exceeded", ex.Message, "quota_exceeded");
+        }
         catch (LinkPreconditionRequiredException ex)
         {
             return Error(StatusCodes.Status428PreconditionRequired, "Precondition required", ex.Message);

@@ -13,6 +13,9 @@ public static class LinkControllerScope
         CancellationToken cancellationToken)
     {
         var user = httpContext.User;
+        var environmentClaim = user.FindFirstValue(TaraClaimTypes.EnvironmentId);
+        if (!string.IsNullOrWhiteSpace(environmentClaim) && Guid.TryParse(environmentClaim, out var claimedEnv) && claimedEnv != environmentId)
+            throw new LinkForbiddenException("API consumer is not scoped to this environment.");
         var roles = user.FindAll(ClaimTypes.Role)
             .Concat(user.FindAll("role"))
             .Select(c => c.Value)

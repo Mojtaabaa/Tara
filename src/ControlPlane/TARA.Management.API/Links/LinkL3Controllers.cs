@@ -16,7 +16,8 @@ public sealed class LinkDestinationsController(
     LinkTenantStore tenants,
     LinkDestinationService destinations,
     LinkHealthService health,
-    LinkDestinationProbeRunner probeRunner) : LinkControllerBase(tenants)
+    LinkDestinationProbeRunner probeRunner,
+    LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
     [HttpGet]
     [Authorize(Policy = LinkPolicies.RoutingView)]
@@ -40,6 +41,11 @@ public sealed class LinkDestinationsController(
         {
             RequireFeature("Tara:Link:Routing:Enabled");
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            var linkTenantId = await policies.GetLinkTenantIdAsync(environmentId, linkId, cancellationToken);
+            await policies.EnsureDestinationAllowedAsync(access, linkTenantId ?? access.TenantId ?? Guid.Empty, request.TargetUrl, null, "routing", cancellationToken);
+            var current = await destinations.ListAsync(access, linkId, cancellationToken);
+            var maxDestinations = await policies.GetMaxDestinationsAsync(environmentId, linkTenantId, cancellationToken);
+            if (current.Count >= maxDestinations) throw new LinkQuotaExceededException("max_destinations_per_link", maxDestinations, current.Count);
             var created = await destinations.CreateAsync(access, linkId, request, cancellationToken);
             if (!string.IsNullOrEmpty(created.ETag)) Response.Headers.ETag = created.ETag;
             return StatusCode(StatusCodes.Status201Created, created);
@@ -181,7 +187,7 @@ public sealed class LinkRoutingPolicyController(LinkTenantStore tenants, LinkDes
 [TypeFilter(typeof(LinkFeatureGate))]
 [TypeFilter(typeof(LinkApiRateLimitFilter))]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/links/{{linkId:guid}}/routing-rules")]
-public sealed class LinkRoutingRulesController(LinkTenantStore tenants, LinkRoutingRuleService rules) : LinkControllerBase(tenants)
+public sealed class LinkRoutingRulesController(LinkTenantStore tenants, LinkRoutingRuleService rules, LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
     [HttpGet]
     [Authorize(Policy = LinkPolicies.RoutingView)]
@@ -204,6 +210,10 @@ public sealed class LinkRoutingRulesController(LinkTenantStore tenants, LinkRout
         {
             RequireFeature("Tara:Link:Routing:Enabled");
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            var linkTenantId = await policies.GetLinkTenantIdAsync(environmentId, linkId, cancellationToken);
+            var currentRules = await rules.ListAsync(access, linkId, cancellationToken);
+            var maxRules = await policies.GetMaxRulesAsync(environmentId, linkTenantId, cancellationToken);
+            if (currentRules.Count >= maxRules) throw new LinkQuotaExceededException("max_rules_per_link", maxRules, currentRules.Count);
             var created = await rules.CreateAsync(access, linkId, request, cancellationToken);
             if (!string.IsNullOrEmpty(created.ETag)) Response.Headers.ETag = created.ETag;
             return StatusCode(StatusCodes.Status201Created, created);

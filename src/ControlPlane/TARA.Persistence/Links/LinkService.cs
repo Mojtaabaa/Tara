@@ -23,7 +23,10 @@ public sealed record LinkListQuery(
     string? SortBy = null,
     string? SortDir = null,
     int Page = 1,
-    int PageSize = 20);
+    int PageSize = 20,
+    Guid? ApplicationId = null,
+    string? Owner = null,
+    Guid? CampaignId = null);
 
 public sealed class LinkService(
     TaraDbContext db,
@@ -59,6 +62,12 @@ public sealed class LinkService(
             q = q.Where(l => l.CategoryId == query.CategoryId.Value);
         if (query.TagId.HasValue)
             q = q.Where(l => l.TagMappings.Any(m => m.TagId == query.TagId.Value));
+        if (query.ApplicationId.HasValue)
+            q = q.Where(l => l.ApplicationId == query.ApplicationId.Value);
+        if (!string.IsNullOrWhiteSpace(query.Owner))
+            q = q.Where(l => l.Owner == query.Owner.Trim());
+        if (query.CampaignId.HasValue)
+            q = q.Where(l => l.CampaignId == query.CampaignId.Value);
         if (query.FromUtc.HasValue)
             q = q.Where(l => l.CreatedUtc >= query.FromUtc.Value);
         if (query.ToUtc.HasValue)
@@ -126,7 +135,10 @@ public sealed class LinkService(
                 l.CategoryId,
                 l.TagMappings.Select(m => m.TagId).ToList(),
                 l.TenantId,
-                l.Tenant?.ExternalKey);
+                l.Tenant?.ExternalKey,
+                l.ApplicationId,
+                l.Owner,
+                l.CampaignId);
         }).ToList();
 
         return new PagedResult<LinkListItemDto>(items, page, pageSize, total);
@@ -1258,7 +1270,10 @@ public sealed class LinkService(
             link.RateLimitDistributed,
             link.RateLimitFailOpen,
             link.IsQuarantined,
-            link.QuarantinedReason);
+            link.QuarantinedReason,
+            link.ApplicationId,
+            link.Owner,
+            link.CampaignId);
     }
 
     private string BuildShortUrl(string host, string slug)

@@ -109,6 +109,93 @@ public sealed class TaraLinkOpenApiOperationTransformer : IOpenApiOperationTrans
             return method == "PUT";
         }
 
+        if (path.Contains("/link-enterprise-policies", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-enterprise-policies", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.EndsWith("/effective", StringComparison.OrdinalIgnoreCase) || path.EndsWith("/usage", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-applications", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-applications", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-api-consumers", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-api-consumers", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.EndsWith("/rotate", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.EndsWith("/activate", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/deactivate", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/revoke", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/usage", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-webhooks", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.Contains("/deliveries", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/stats", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/test", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/pause", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/resume", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/rotate-secret", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (path.EndsWith("/link-webhooks", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-campaigns", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-campaigns", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.EndsWith("/utm/preview", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/utm/apply", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/analytics", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/duplicate", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/links", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (path.Contains("/links/", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (path.EndsWith("/schedule", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/activate", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/pause", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/complete", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/archive", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-notification-rules", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-notification-rules", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-scheduled-reports", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-scheduled-reports", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.Contains("/runs", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/pause", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/resume", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/run", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/ownership", StringComparison.OrdinalIgnoreCase))
+            return false;
+
         if (!path.Contains("/links", StringComparison.OrdinalIgnoreCase))
             return false;
 

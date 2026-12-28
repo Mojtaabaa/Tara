@@ -52,6 +52,11 @@ public static class LinkPolicies
     public const string RoutingView = "TaraLinkRoutingView";
     public const string RoutingManage = "TaraLinkRoutingManage";
     public const string RoutingPublish = "TaraLinkRoutingPublish";
+    public const string CampaignsManage = "TaraLinkCampaignsManage";
+    public const string ExperimentsManage = "TaraLinkExperimentsManage";
+    public const string TenantsManage = "TaraLinkTenantsManage";
+    public const string IntegrationsManage = "TaraLinkIntegrationsManage";
+    public const string WebhooksManage = "TaraLinkWebhooksManage";
 }
 
 public static class LinkPermissionCatalog

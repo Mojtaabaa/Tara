@@ -1,3 +1,4 @@
+using TARA.Common.Links;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,18 @@ public static class DependencyInjection
         services.AddScoped<LinkRoutingSimulatorService>();
         services.AddScoped<LinkRoutingTraceService>();
         services.AddScoped<LinkSnapshotCompiler>();
+        services.AddSingleton<LinkSecretProtector>();
+        services.AddScoped<LinkEventPublisher>();
+        services.AddScoped<LinkEnterprisePolicyService>();
+        services.AddScoped<LinkApiConsumerService>();
+        services.AddSingleton<ILinkHostResolver, SystemLinkHostResolver>();
+        services.AddScoped<LinkWebhookService>();
+        services.AddScoped<LinkCampaignService>();
+        services.AddSingleton<ILinkRasaNotificationClient, ConfigurableRasaNotificationClient>();
+        services.AddScoped<LinkNotificationService>();
+        services.AddScoped<LinkScheduledReportService>();
+        services.AddScoped<LinkEnterpriseDashboardService>();
+        services.AddScoped<LinkAutomationService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<IActivityLogWriter, ActivityLogWriter>();
         services.AddScoped<IErrorLogWriter, ErrorLogWriter>();

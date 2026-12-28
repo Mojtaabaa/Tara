@@ -25,11 +25,19 @@ public sealed class LinkSnapshotCompiler(
             .ToListAsync(cancellationToken);
         var domainIds = domains.Select(d => d.Id).ToHashSet();
 
+        var enterprisePolicies = await db.LinkEnterprisePolicies.AsNoTracking()
+            .Where(p => p.EnvironmentId == environmentId)
+            .ToListAsync(cancellationToken);
+        var environmentDisabled = enterprisePolicies.Any(p => p.TenantId == null && !p.ServiceEnabled);
+        var disabledTenantIds = enterprisePolicies.Where(p => p.TenantId != null && !p.ServiceEnabled)
+            .Select(p => p.TenantId!.Value).ToHashSet();
         var links = await db.Links.AsNoTracking()
             .Where(l => l.EnvironmentId == environmentId && l.DeletedUtc == null && !l.IsQuarantined)
             .Include(l => l.Destinations)
             .OrderBy(l => l.DomainId).ThenBy(l => l.Slug)
             .ToListAsync(cancellationToken);
+        if (environmentDisabled) links.Clear();
+        else if (disabledTenantIds.Count > 0) links.RemoveAll(l => disabledTenantIds.Contains(l.TenantId));
         var linkIds = links.Select(l => l.Id).ToList();
         var rules = await db.LinkRoutingRules.AsNoTracking()
             .Where(r => r.EnvironmentId == environmentId && linkIds.Contains(r.LinkId))

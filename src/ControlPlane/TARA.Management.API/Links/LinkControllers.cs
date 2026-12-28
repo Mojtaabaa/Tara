@@ -14,7 +14,7 @@ namespace TARA.Management.API.Links;
 [TypeFilter(typeof(LinkFeatureGate))]
 [TypeFilter(typeof(LinkApiRateLimitFilter))]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/links")]
-public sealed class LinksController(LinkTenantStore tenants, LinkService links) : LinkControllerBase(tenants)
+public sealed class LinksController(LinkTenantStore tenants, LinkService links, LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
     [HttpGet]
     [Authorize(Policy = LinkPolicies.View)]
@@ -32,6 +32,9 @@ public sealed class LinksController(LinkTenantStore tenants, LinkService links) 
         [FromQuery] Guid? categoryId,
         [FromQuery] Guid? tagId,
         [FromQuery] Guid? tenantId,
+        [FromQuery] Guid? applicationId,
+        [FromQuery] string? owner,
+        [FromQuery] Guid? campaignId,
         [FromQuery] DateTime? fromUtc,
         [FromQuery] DateTime? toUtc,
         [FromQuery] string? sortBy,
@@ -44,7 +47,7 @@ public sealed class LinksController(LinkTenantStore tenants, LinkService links) 
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
             var result = await links.ListAsync(
                 access,
-                new LinkListQuery(q, status, domainId, categoryId, tagId, tenantId, fromUtc, toUtc, sortBy, sortDir, page, pageSize),
+                new LinkListQuery(q, status, domainId, categoryId, tagId, tenantId, fromUtc, toUtc, sortBy, sortDir, page, pageSize, applicationId, owner, campaignId),
                 cancellationToken);
             return Ok(result);
         });
@@ -68,7 +71,18 @@ public sealed class LinksController(LinkTenantStore tenants, LinkService links) 
         RunAsync(async () =>
         {
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
-            var outcome = await links.CreateAsync(access, request, idempotencyKey, cancellationToken);
+            var tenantForPolicy = access.IsTenantScoped ? access.TenantId : request.TenantId;
+            var gate = LinkEnterprisePolicyService.GetGate(environmentId, tenantForPolicy);
+            await gate.WaitAsync(cancellationToken);
+            TARA.Persistence.Links.LinkCreateOutcome outcome;
+            try
+            {
+                var effectiveRequest = await policies.ApplyCreateDefaultsAsync(access, request, cancellationToken);
+                await policies.EnsureCanCreateLinkAsync(access, effectiveRequest, cancellationToken);
+                outcome = await links.CreateAsync(access, effectiveRequest, idempotencyKey, cancellationToken);
+                await policies.RecordLinkCreatedAsync(access, outcome.Link.TenantId, cancellationToken);
+            }
+            finally { gate.Release(); }
             if (!string.IsNullOrEmpty(outcome.Link.ETag))
                 Response.Headers.ETag = outcome.Link.ETag;
             return StatusCode(outcome.Replayed ? StatusCodes.Status200OK : StatusCodes.Status201Created, outcome.Link);
@@ -110,6 +124,8 @@ public sealed class LinksController(LinkTenantStore tenants, LinkService links) 
         RunAsync(async () =>
         {
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            var existing = await links.GetAsync(access, linkId, cancellationToken);
+            await policies.EnsureLinkUpdateAsync(access, existing.TenantId, existing.ValidFromUtc, request, cancellationToken);
             var link = await links.UpdateAsync(access, linkId, request, ifMatch, cancellationToken);
             return OkWithEtag(link, link.ETag);
         });
@@ -282,7 +298,7 @@ public sealed class LinksController(LinkTenantStore tenants, LinkService links) 
 [TypeFilter(typeof(LinkFeatureGate))]
 [TypeFilter(typeof(LinkApiRateLimitFilter))]
 [Route($"{ApiRoutes.ManagementApiBase}/environments/{{environmentId:guid}}/link-domains")]
-public sealed class LinkDomainsController(LinkTenantStore tenants, LinkDomainService domains) : LinkControllerBase(tenants)
+public sealed class LinkDomainsController(LinkTenantStore tenants, LinkDomainService domains, LinkEnterprisePolicyService policies) : LinkControllerBase(tenants)
 {
     [HttpGet]
     [Authorize(Policy = LinkPolicies.DomainsView)]
@@ -315,6 +331,7 @@ public sealed class LinkDomainsController(LinkTenantStore tenants, LinkDomainSer
         RunAsync(async () =>
         {
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            await policies.EnsureCustomDomainAllowedAsync(access, access.IsTenantScoped ? access.TenantId : request.TenantId, cancellationToken);
             var created = await domains.CreateAsync(access, request, cancellationToken);
             if (!string.IsNullOrEmpty(created.ETag))
                 Response.Headers.ETag = created.ETag;
@@ -663,6 +680,17 @@ public sealed class LinkCapabilitiesController(IConfiguration configuration) : C
             ["routing"] = configuration.GetValue("Tara:Link:Routing:Enabled", false),
             ["routingExperiments"] = configuration.GetValue("Tara:Link:Routing:ExperimentsEnabled", false),
             ["routingHealth"] = configuration.GetValue("Tara:Link:Health:Enabled", false),
+            ["enterprise"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false),
+            ["enterprisePolicies"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:PoliciesEnabled", false),
+            ["applications"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:ApplicationsEnabled", false),
+            ["apiConsumers"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:ApiConsumersEnabled", false),
+            ["webhooks"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:WebhooksEnabled", false),
+            ["campaigns"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:CampaignsEnabled", false),
+            ["conversions"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:ConversionsEnabled", false),
+            ["notifications"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:NotificationsEnabled", false),
+            ["scheduledReports"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:ScheduledReportsEnabled", false),
+            ["enterpriseDashboard"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:DashboardEnabled", false),
+            ["automation"] = configuration.GetValue("Tara:Link:Enterprise:Enabled", false) && configuration.GetValue("Tara:Link:Enterprise:AutomationEnabled", false),
         };
         return Ok(new LinkCapabilitiesDto(enabled, permissions, features));
     }

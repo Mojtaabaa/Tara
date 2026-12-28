@@ -18,7 +18,10 @@ public sealed record LinkListItemDto(
     Guid? CategoryId,
     IReadOnlyList<Guid> TagIds,
     Guid TenantId,
-    string? TenantExternalKey = null);
+    string? TenantExternalKey = null,
+    Guid? ApplicationId = null,
+    string? Owner = null,
+    Guid? CampaignId = null);
 
 public sealed record LinkDto(
     Guid Id,
@@ -58,7 +61,10 @@ public sealed record LinkDto(
     bool RateLimitDistributed = false,
     bool RateLimitFailOpen = false,
     bool IsQuarantined = false,
-    string? QuarantinedReason = null);
+    string? QuarantinedReason = null,
+    Guid? ApplicationId = null,
+    string? Owner = null,
+    Guid? CampaignId = null);
 
 public sealed record LinkAccessPolicyDto(
     IReadOnlyList<string>? AllowedCidrs = null,
