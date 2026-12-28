@@ -118,3 +118,19 @@ L0-Gate
 | Gate L2→L3 | AC-L2 کامل، Load/Soak/امنیت، تصمیم بسته/Health | مالک محصول/معمار |
 | Gate L3→L4 | AC-L3 کامل، تست آماری/Failover/SSRF | مالک محصول/امنیت |
 | Gate L4→Release | AC-L4 کامل، E2E واقعی یا Pending شفاف، DR/امنیت | مالک محصول/عملیات |
+
+## L4 Addendum (2026-12-28) - L4 Work Breakdown Status
+
+| Work Package | Status | Deliverables |
+| --- | --- | --- |
+| Contracts/entities/migration | Done (local) | `LinkEnterpriseContracts.cs`, `LinkEnterpriseRecords.cs`, `LinkL4` migration `20261228062624_L4_Enterprise`, snapshot |
+| Policies/quotas/applications/ownership | Done (local) | `LinkEnterprisePolicyService`, hooks, APIs, UI pages, tests |
+| API consumers/middleware | Done (local) | `LinkApiConsumerService`, middleware, APIs, UI, tests, E2E rotation |
+| Events/outbox fan-out/webhooks | Done (local); real broker/external Pending | `LinkWebhookService`, `LinkEventCatalog`, outbox integration, workers, UI, tests/E2E loopback |
+| Notifications/RASA boundary | Adapter + test double Done; real RASA Pending | `LinkNotificationService`, `ILinkRasaNotificationClient`, rule/history UI, tests/E2E Simulated |
+| Campaigns/UTM/conversions | Done (local) | `LinkCampaignService`, APIs, UI pages, tests/E2E |
+| Scheduled reports/automation | Done (local); real delivery/DR Pending | `LinkScheduledReportService`, `LinkAutomationService`, workers, UI, tests/E2E |
+| Enterprise dashboard/usage | Done (local) | Dashboard/usage/quota APIs, UI, tests/E2E |
+| SDKs/developer docs | Done (local build/test); publication Pending | `TARA.Link.Client` + tests, `tara-link-js` + tests, docs/UI page |
+| Tests/OpenAPI/security docs | Done (local evidence); independent sign-off Pending | Unit 208, proxy 33+1skip, PoC 3+2skip, L4 E2E 2/2, L1/L2/L3 regression, OpenAPI export, vuln scan, reports |
+| Operational validation | Pending | LINK-OPS-001..011, multi-node, DR, staging/load/soak, RASA/RabbitMQ real, key rotation drills |

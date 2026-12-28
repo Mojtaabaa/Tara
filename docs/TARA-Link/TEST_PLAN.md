@@ -200,3 +200,18 @@ Automated accessibility (axe/WCAG) and keyboard-only audit are not yet in the au
 | HTTP/probe real external lab, SQL Server 2022 migration, multi-node snapshot lab, HTTPS load, 24h soak | staging/operational labs | **Pending** (`LINK-OPS-001..011`; local InMemory/SQL LocalDB results are not staging evidence) |
 
 L3 test classes added: `LinkRoutingEngineTests` (determinism/statistical weights/timezone DST/operators/groups/header allowlist/experiments/health/failover/validation/perf), `LinkL3ApiTests` (destination/rule/policy CRUD+ETag+validation, simulator zero side effects, experiment lifecycle/analytics/conversions, health policies/override/history, permissions/isolation), `LinkL3HealthProbeTests` (SSRF/DNS/loopback/metadata/size/timeout), `LinkL3ResolverProxyTests` (rules/stable split/experiment/health failover-fallback-503/access policy/usage confirm/doc route). L3 E2E spec `src/TARA.Console/e2e/link-l3.spec.ts`.
+
+## L4 Addendum (2026-12-28) - L4 Test Plan and Results
+
+### New/Extended Suites
+- `tests/TARA.UnitTests/Links/LinkL4ApiTests.cs` (8): policies/inheritance/quota/concurrent creates; applications/ownership/isolation; API consumers auth/scope/rotation/revocation/IP/usage; webhooks HMAC/redaction/retry/DLQ/SSRF/pause/resume/rotation/stats; campaigns/UTM/lifecycle/conversion attribution/idempotency/late/analytics honesty/anti-fraud; notifications test double/dedup/cooldown; scheduled reports CSV+XLSX/auth/notifications; dashboard/usage/automation/viewer restrictions.
+- `tests/TARA.UnitTests/Links/LinkL4SdkTests.cs` (3): .NET SDK headers/idempotency/ProblemDetails/no secret leak; safe/idempotent retry only; DI registration.
+- `sdk/tara-link-js/test/client.test.mjs` (3, run after local TS build): API key header/parse; ProblemDetails map/no unsafe retry; AbortSignal forwarding.
+- `src/TARA.Console/e2e/link-l4.spec.ts` (2): admin workflow incl. dashboard/policies/quotas/apps/ownership/consumers/webhooks/loopback receiver/deliveries/notifications/campaigns/UTM/conversions/reports/docs/automation; viewer/tenant restrictions; EN/FA RTL/LTR/dark/light/mobile; diagnostics checks.
+- OpenAPI contract test updated by re-exported snapshot (L4 paths/DTOs/ETag headers/401/403; 199 paths total, 48 L4-related paths).
+
+### L4 Test Scenarios (mapped to backlog/AC)
+TC-L4-01 policy inheritance/quota; TC-L4-02 quota concurrency (in-process); TC-L4-03 API consumer lifecycle/scopes/rotation/revocation/IP; TC-L4-04 event fan-out/idempotency; TC-L4-05 webhook signing/SSRF/retry/DLQ/replay/stats; TC-L4-06 notification rules/dedup/test double honesty; TC-L4-07 campaigns/UTM/lifecycle; TC-L4-08 conversion idempotency/attribution/anti-fraud/honesty; TC-L4-09 scheduled reports CSV/XLSX/download auth; TC-L4-10 dashboard/usage/automation/viewer restrictions; TC-L4-11 SDK behavior; TC-L4-12 real browser E2E; TC-L4-13 regression L1/L2/L3; TC-L4-14 OpenAPI/build/vuln scan.
+
+### Actual Results (2026-12-28)
+Unit 208/208; Proxy 33 passed +1 skipped; PoC 3 passed +2 skipped; L4 E2E 2/2 standalone; L1 3/3, L2 3/3, L3 2/2 regression standalone; console build pass (253 precache); TS SDK local build + 3 tests; .NET SDK 3 tests; OpenAPI snapshot match; vulnerability scan clean; migration pending-check clean. Details/caveats incl. combined-run L3 shared-DB isolation failure and all Pending operational items are in `L4_TEST_REPORT.md`, `L4_RELEASE_CHECKLIST.md`, `L4_SECURITY_REVIEW.md`.

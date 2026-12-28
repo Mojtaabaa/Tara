@@ -134,3 +134,20 @@ Residual risks and staging labs remain tracked in `PHASE_L2_REPORT.md` and `LINK
 | Probe worker resource exhaustion | Bounded concurrency, timeout, max response size, candidate cap, per-probe policy validation; worker only runs when flags enabled |
 
 Residual staging validation (real outbound network, multi-node snapshot propagation, HTTPS load/soak, external probe targets) remains Pending under `LINK-OPS-001..011` and `PHASE_L3_REPORT.md`.
+
+## L4 Addendum (2026-12-28) - L4 Threats and Controls
+
+| Threat ID | Scenario | Control / Status |
+| --- | --- | --- |
+| T-L4-01 | Stolen/leaked API consumer key or key enumeration | One-time raw secret, SHA-256 hash storage, constant-time compare, prefix lookup, expiry/revocation/IP CIDR, rotation immediately invalidates old key; no key in logs/events. Tested. |
+| T-L4-02 | Scope/tenant escape via API consumer | Middleware maps only configured permission claims; LinkControllerScope enforces environment claim and tenant scoping; negative tests + E2E tenant check. |
+| T-L4-03 | Webhook SSRF / DNS rebinding / redirect abuse | Shared LinkAddressPolicy blocks metadata/private/loopback by default; private requires global+subscription+exact host allowlist; pinned IP connect; no auto-redirect; bounded size/time. Tested including loopback allowlist E2E. |
+| T-L4-04 | Webhook secret exposure | AES-GCM encrypted at rest with required config key; returned once; rotation supported; redacted payload/events; no secret in DTO lists/logs. Tested. |
+| T-L4-05 | Webhook replay/forgery/duplicate delivery | HMAC-SHA256 over timestamp.eventId.payload; headers documented; at-least-once semantics with receiver dedupe guidance; manual replay audited and creates new delivery. Tested signature verification. |
+| T-L4-06 | Quota bypass/concurrency | Policy hooks fail closed with 409/429; process-local gate serializes create checks (tested); multi-node race is residual risk L4-SEC-01 Pending. |
+| T-L4-07 | Conversion spam/PII leakage | Visitor key hashed only; per-visitor hourly cap; idempotency/external ID dedupe; events exclude visitor data; limits validated. |
+| T-L4-08 | Report CSV/XLSX injection or unauthorized download | Existing spreadsheet cell sanitization; view/export permission split; download re-checks export permission; run content scoped by environment/tenant. |
+| T-L4-09 | RASA misconfiguration/notification spoofing | Disabled by default; real adapter only with explicit config; test double clearly marked Simulated and never Sent; recipient refs only. Real RASA validation Pending (L4-SEC-05). |
+| T-L4-10 | Automated action causing destructive loss | Automation never auto-purges; archive only when configured; quarantine gated by config; flags default off; expiry disable expected behavior; events/audit. |
+
+Residual risks and required Production follow-up are detailed in `L4_SECURITY_REVIEW.md` (process-local gates/workers, key rotation drills, real RASA contract, DB uniqueness for conversions, independent pen test). Independent security sign-off remains Pending.

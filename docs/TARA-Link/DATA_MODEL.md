@@ -384,3 +384,17 @@ Additive EF migration: `20261228041907_L3_SmartRouting` (SQL Server backup befor
   - `DestinationHealthHistory`: Id, DestinationId, Status, PreviousStatus, CheckedUtc, LatencyMs, Error, Source; index `(DestinationId, CheckedUtc)`.
   - `RoutingHistory`: Id, EnvironmentId, TenantId nullable, LinkId nullable, EntityType, EntityId nullable, Action, Actor, CreatedUtc, Summary nvarchar(1000); index for environment/link history queries.
 - **Integrity/retention:** all routing entities scoped by environment/tenant; destination deletion rejected while referenced by rule/variant or when last destination; experiments/conversion records retained with link lifecycle; ClickEvents retention/rollups continue to apply (routing trace columns inherit ClickEvents retention); secrets/raw visitor keys never stored. Rollback: disable feature flags + keep additive schema (Down migration only in test environments).
+
+## L4 Addendum (2026-12-28) - L4 Tables and Columns
+
+Additive migration `20261228062624_L4_Enterprise` (+ Designer + model snapshot). New tables/entities:
+- `LinkEnterprisePolicies` (`LinkEnterprisePolicyRecord`) - env/tenant policy fields, allow/block lists, audit/RowVersion.
+- `LinkApplications` (`LinkApplicationRecord`) - application name/external key/owner/default domain/policy, tenant/env, audit/RowVersion.
+- `LinkApiConsumers`, `LinkApiConsumerUsage` - scoped consumer credential hash/prefix/scopes/CIDRs/status/expiry/revocation/totals + hourly usage buckets.
+- `LinkWebhookSubscriptions`, `LinkWebhookDeliveries` - subscription metadata/encrypted secret/status/limits; delivery payload/status/attempts/error/replay link/NextAttemptUtc.
+- `LinkCampaigns`, `LinkGoalConversions` - campaign lifecycle/default UTM; conversion goal/value/visitor hash/external/idempotency/attribution/late/occurred/received.
+- `LinkNotificationRules`, `LinkNotifications` - rule event/channel/severity/recipients/template/dedup/cooldown; notification subject/body summary/status/provider/attempts/error.
+- `LinkScheduledReports`, `LinkScheduledReportRuns` - schedule/timezone/scope/format/channel/recipients/next/last status; run content/content bytes/status/rows/file/error.
+- `LinkEnterpriseQuotaCounters` (`LinkQuotaCounterRecord`) and `LinkEventInbox` (`LinkEventInboxRecord`) - process counters and dedupe inbox claims.
+
+Additive columns on `links.Links`: `ApplicationId` (nullable FK/index), `Owner` (nullable, <=128), `ArchivedUtc` (nullable), plus existing `CampaignId` used by L4 campaigns; indexes added for L4 lookup/filter paths. Existing tables/columns were not destructively altered. Full schema is in the EF model/migration and `docs/API/management-openapi.v1.json` exposes additive DTO fields (`applicationId`, `owner`, `campaignId`). Rollback guidance: keep additive schema; disable flags.

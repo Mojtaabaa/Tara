@@ -288,3 +288,22 @@ Status legend: **Pass** = evidence executed and passed; **Partial** = local/subs
 | AC-L3-14 regression existing TARA | Pass (local) | Unit 197 pass; Proxy 33 pass/1 skip; PoC 3 pass/2 skip; L2 E2E 3/3; Console build; OpenAPI; scan clean |
 
 **L3 Production Release remains Not Approved:** staging/real infrastructure evidence for `LINK-OPS-001..011` (SQL Server 2022 migration/backup, HTTPS load/soak, multi-node, real outbound health probes, security sign-off) is still Pending. No L4 implementation is included.
+
+## L4 Addendum (2026-12-28) - Acceptance Criteria Status
+
+| AC | Criterion (summary) | Evidence | Status |
+| --- | --- | --- | --- |
+| AC-L4-01 | Tenant/env policies and non-weakening effective merge; isolation | `LinkL4ApiTests` policy test; UI/E2E | Implemented / Automatically Tested / Locally Validated |
+| AC-L4-02 | Quotas enforced with 409/429/Retry-After; concurrent creates serialized in process | API tests; documented multi-node Pending | Implemented / Automatically Tested |
+| AC-L4-03 | API consumer lifecycle: one-time secret, hash, scopes, IP, expiry, rotation/revocation immediate | API tests + E2E old key 401/new key 200 | Implemented / Automatically Tested / Locally Validated |
+| AC-L4-04 | Lifecycle events via outbox; idempotent fan-out; event catalog | API tests, E2E link-created event | Implemented / Automatically Tested / Locally Validated; real RabbitMQ Pending |
+| AC-L4-05 | Webhooks signed/retried/DLQ/replay/SSRF controls; test delivery | API tests incl. HMAC/redaction/SSRF; E2E loopback signature verification | Implemented / Automatically Tested / Locally Validated |
+| AC-L4-06 | Notification rules and honest RASA boundary; real RASA explicitly Pending | API tests; E2E history Simulated/rasa-testdouble | Implemented for adapter + test double; real RASA Pending |
+| AC-L4-07 | Tenant usage/dashboard/service status isolation | API tests + E2E dashboard KPIs/quotas; viewer/tenant restrictions | Implemented / Automatically Tested / Locally Validated |
+| AC-L4-08 | Observability/runbook/DR readiness | Docs/hooks/runbook additions; PRTG/DR/backup lab Pending | Partial / Pending operational validation |
+| AC-L4-09 | Policy/quota management UI permission-aware | E2E policies/quotas; viewer forbidden | Implemented / Locally Validated |
+| AC-L4-10 | Campaigns/UTM/conversions/analytics honest | API tests + E2E campaign/UTM/conversion flow | Implemented / Automatically Tested / Locally Validated |
+| AC-L4-11 | API consumers/webhooks UI permission-aware, secret shown once, delivery history | E2E admin + viewer restrictions | Implemented / Locally Validated |
+| AC-L4-12 | Integration contracts/mock/SDKs documented; external contracts not claimed | .NET SDK tests 3; TS build+tests 3; docs; real RASA/JAM/LMS/TMS/RAAVI/CDN Pending | Partial (SDK/docs/RASA port/test double); external Pending |
+| AC-L4-13 | RAAVI/CDN signed AuthZ integration | Not implemented | Pending |
+| AC-L4-14 | L4 regression/load/soak/security review/release readiness | Unit 208/208, proxy 33+1skip, PoC 3+2skip, L4 E2E 2/2, regression E2E, build, OpenAPI, vuln scan; staging/load/soak/independent security Pending | Local verification Done; Staging/Production Pending |

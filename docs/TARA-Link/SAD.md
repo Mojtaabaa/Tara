@@ -274,3 +274,7 @@ sequenceDiagram
 
 جزئیات هر تصمیم در پوشه `ADR/`:
 `ADR-LINK-01` ساختار ماژولار، `02` Snapshot/LKG، `03` Resolver/Pipeline، `04` Slug/URL، `05` حساس‌ها و Redis، `06` Analytics، `07` Tenant/RBAC، `08` API/Idempotency، `09` Routing/Experiments، `10` بسته‌های QR/Excel، `11` Event/Webhook/Integration، `12` دامنه و گواهی.
+
+## L4 Addendum (2026-12-28) - Architecture Extension
+
+L4 adds only Control Plane modules in `src/ControlPlane/TARA.Persistence/Links` and Management API controllers/workers; Data Plane (Proxy/Gateway/LinkResolver) hot path is unchanged. Components: `LinkEnterprisePolicyService`, `LinkApiConsumerService` + `LinkApiConsumerAuthenticationMiddleware`, `LinkWebhookService` + delivery worker, `LinkNotificationService` + notification worker, `LinkCampaignService`, `LinkScheduledReportService` + report worker, `LinkEnterpriseDashboardService`/`LinkAutomationService` + automation worker. Events reuse the existing `LinkOutbox`/`LinkEventEnvelope` and `OutboxDispatcherHostedService` fan-out; no parallel event bus, identity provider, permission catalog or audit store was introduced. Shared SSRF address policy lives in `TARA.Common.Links` (`LinkOutboundSecurity.cs`). Webhook secrets use AES-GCM with configuration-provided key; API consumer secrets are SHA-256 hashed. Quota gates and hosted workers are process-local/single-instance in L4 and require distributed leasing/serialization for multi-node Production. Full design in `ENTERPRISE_INTEGRATION_DESIGN.md`; decisions in ADR-LINK-15 and ADR-LINK-16.

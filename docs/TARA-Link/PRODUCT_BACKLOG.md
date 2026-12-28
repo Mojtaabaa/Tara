@@ -13,7 +13,7 @@
 | L1 | 20 | 31 | Not Started |
 | L2 | 16 | 27 | Not Started |
 | L3 | 14 | 29 | Not Started |
-| L4 | 15 | 28 | Not Started |
+| L4 | 18 | 67 | Done (local) / Staging & Production Pending (see L4 Scope Extension) |
 
 ---
 
@@ -605,7 +605,7 @@
 ## L4 — Enterprise Link Platform
 
 ### LINK-L4-001 — Tenant Policies و Quotas (API و Model)
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Done (Implemented / Automatically Tested / Locally Validated)
 - **Description:** تکمیل `LinkTenantPolicies`، CRUD سیاست‌ها، Default Domain/Expiry، ServiceEnabled، Quotaها، Blocklist/Allowlist، Retention per Tenant.
 - **Dependencies:** LINK-L3-014
 - **Existing Components:** `TenantRecord`, `GatewayAdminService`, `LinkTenantPolicies` (L1 schema)
@@ -614,7 +614,7 @@
 - **Security Considerations:** Permission `links.tenants.manage`؛ عدم اعتماد به Tenant Header؛ Audit.
 
 ### LINK-L4-002 — اجرای اتمیک Quota و گزارش مصرف
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Done (Implemented / Automatically Tested; multi-node quota enforcement Pending)
 - **Description:** شمارنده اتمیک Quota (لینک کل، ساخت در دقیقه، API، Analytics)، پاسخ 409/429 با Retry-After، گزارش مصرف per Tenant، رویداد `quota_exceeded`.
 - **Dependencies:** LINK-L4-001, LINK-L2-004
 - **Existing Components:** Redis Lua pattern، Rate Limiter، Outbox
@@ -623,7 +623,7 @@
 - **Security Considerations:** عدم Bypass با چند Consumer؛ شمارنده مشترک؛ Audit.
 
 ### LINK-L4-003 — Event Envelope، Outbox توسعه‌یافته و Inbox
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Done (Implemented / Automatically Tested; real RabbitMQ publish Pending)
 - **Description:** پیاده‌سازی Envelope استاندارد `tara.link.*`، ثبت در Outbox در Transaction، Dispatcher با Retry/Backoff، Inbox/Dedup پایدار، DLQ برای Consumer، Event Catalog.
 - **Dependencies:** LINK-L4-001
 - **Existing Components:** `OutboxWriter`, `OutboxDispatcherHostedService`, `RabbitMqIntegrationBroker`, `IntegrationContracts`
@@ -632,7 +632,7 @@
 - **Security Considerations:** Payload حداقلی؛ امضای Webhook جدا؛ Auth Broker.
 
 ### LINK-L4-004 — Webhook Subscription/Delivery
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 3.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 3.5d | **Status:** Done (Implemented / Automatically Tested / Locally Validated loopback; external/staging Pending)
 - **Description:** CRUD Subscription، انتخاب Event، Secret امن، Delivery با HMAC/Timestamp/Replay، Retry/Backoff، DLQ، History، Manual Retry، Test Webhook، Rate/Concurrency Limit.
 - **Dependencies:** LINK-L4-003
 - **Existing Components:** `SlaWebhookDelivery` (الگوی Delivery)، `HttpClientFactory`، Background Jobs
@@ -641,7 +641,7 @@
 - **Security Considerations:** SSRF Guard/DNS Rebinding، Secret فقط یک‌بار، HMAC Constant-Time، عدم Follow Redirect ناامن.
 
 ### LINK-L4-005 — API Consumer Management (Scope/Key/Rotation/Revoke)
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 3d | **Status:** Done (Implemented / Automatically Tested / Locally Validated)
 - **Description:** ثبت Consumer، Scopeها، API Key/OAuth، Rotation/Overlap، Expiry، IP Restriction، Revoke فوری، Quota/Usage Report، Audit؛ Authentication Handler برای Management API.
 - **Dependencies:** LINK-L4-001
 - **Existing Components:** `GatewayApiKeys`, `GatewayApiKeyHasher`, `JwtTokenService`, `TaraAuthExtensions`
@@ -650,7 +650,7 @@
 - **Security Considerations:** Hash کلید، Salt، عدم نمایش مجدد، Constant-Time Compare، JWT/TLS.
 
 ### LINK-L4-006 — Campaign Management و UTM
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 2d | **Status:** Done (Implemented / Automatically Tested / Locally Validated)
 - **Description:** CRUD Campaign، Owner، UTM Generator، اتصال لینک‌ها، Start/End، Campaign Analytics/Compare/Export/Scheduled Report، اعلان RASA در صورت وجود.
 - **Dependencies:** LINK-L4-003, LINK-L4-004
 - **Existing Components:** `LinkCampaigns` (L1 schema)، Analytics
@@ -659,7 +659,7 @@
 - **Security Considerations:** Permission campaigns؛ عدم ثبت Query حساس؛ Tenant Isolation.
 
 ### LINK-L4-007 — Integration Contracts و Mock (RASA/JAM/LMS/TMS/RAAVI/CDN)
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 2d | **Status:** Partial (RASA port + test double Implemented/Tested; JAM/LMS/TMS/RAAVI/CDN Pending)
 - **Description:** نهایی‌سازی قرارداد REST/SDK نازک، Mock/Stub، تست‌های Contract، نمونه استفاده برای هر سامانه؛ ثبت صریح وضعیت Mocked/Verified.
 - **Dependencies:** LINK-L4-003
 - **Existing Components:** `INTEGRATION_GUIDE.md`, `IntegrationsController` (الگو)
@@ -668,7 +668,7 @@
 - **Security Considerations:** Timeout/Circuit Breaker در SDK؛ عدم ذخیره Secret در Mock.
 
 ### LINK-L4-008 — RASA Integration (واقعی یا Pending)
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Pending (RASA adapter + test double Implemented/Tested; real RASA delivery Pending)
 - **Description:** پیاده‌سازی Adapter/Endpoint ایجاد لینک با `externalRefs` (NotificationId/MessageId/CampaignId)، رویداد کلیک/گزارش، تاریخ اعتبار؛ آزمون E2E با RASA در صورت دسترسی.
 - **Dependencies:** LINK-L4-005, LINK-L4-007
 - **Existing Components:** `IntegrationContracts`، Outbox
@@ -677,7 +677,7 @@
 - **Security Considerations:** Scope محدود، عدم قرار دادن Token در URL، Audit.
 
 ### LINK-L4-009 — RAAVI/CDN و لینک‌های اشتراک‌گذاری
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 2d | **Status:** Pending (not implemented in this phase)
 - **Description:** پشتیبانی لینک زمان‌دار/محدود برای اشتراک‌گذاری محتوا، اتصال به Authorization مقصد/Signed URL، مستندسازی عدم دور زدن AuthZ، نمونه و تست.
 - **Dependencies:** LINK-L3-005, LINK-L4-007
 - **Existing Components:** Access Policies L2، Campaign
@@ -686,7 +686,7 @@
 - **Security Considerations:** هشدار عدم استفاده از Signed URL طولانی در مقصد؛ Audit؛ عدم ذخیره توکن در Analytics.
 
 ### LINK-L4-010 — JAM/LMS/TMS Integration Samples
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Pending (not implemented in this phase)
 - **Description:** قرارداد و Sample برای ثبت‌نام، کلاس، دوره، آزمون، فرم و اطلاع‌رسانی؛ اتصال به Category/Campaign؛ Mock و در صورت دسترسی E2E.
 - **Dependencies:** LINK-L4-007
 - **Existing Components:** API L1/L2
@@ -695,7 +695,7 @@
 - **Security Considerations:** عدم ثبت PII/Token در Query؛ Permission.
 
 ### LINK-L4-011 — Frontend L4
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 3.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 3.5d | **Status:** Done (Implemented / Locally Validated via Playwright E2E)
 - **Description:** صفحات Campaigns، Integrations (API Consumers/Webhooks/Events)، Tenant Policies/Quotas، Security Policies/Blocklist/Abuse، History/Audit فیلترشده، Scheduled Reports.
 - **Dependencies:** LINK-L4-001..010
 - **Existing Components:** Components/Charts/Tables موجود
@@ -704,7 +704,7 @@
 - **Security Considerations:** نمایش Secret فقط یک‌بار؛ عدم نمایش Payload حساس؛ Permission Backend.
 
 ### LINK-L4-012 — Tenant Usage Reports و Service Status
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Done (Implemented / Automatically Tested / Locally Validated)
 - **Description:** گزارش مصرف تفکیکی Tenant (لینک، API، Analytics، Quota)، وضعیت سرویس Link هر Tenant، Export.
 - **Dependencies:** LINK-L4-002, LINK-L4-011
 - **Existing Components:** Analytics/Redis counters
@@ -713,7 +713,7 @@
 - **Security Considerations:** Tenant Scope اجباری؛ عدم افشای مصرف Tenant دیگر به Operator.
 
 ### LINK-L4-013 — امنیت L4 و تست‌های جامع
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Done (Implemented / Automatically Tested; independent security sign-off Pending)
 - **Description:** تست‌های Webhook Replay/SSRF، API Key Lifecycle، Quota Concurrency، Event Contract، Tenant Isolation، Regression امنیتی.
 - **Dependencies:** LINK-L4-001..012
 - **Existing Components:** `SECURITY_THREAT_MODEL.md`
@@ -722,7 +722,7 @@
 - **Security Considerations:** عدم Fixture Secret واقعی؛ Redaction.
 
 ### LINK-L4-014 — Observability/PRTG/Runbook L4 و DR
-- **Phase:** L4 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Partial (L4 hooks/docs; PRTG/DR/backup-restore/rotation drills Pending)
 - **Description:** تکمیل متریک‌ها/Alertها/PRTG، Runbook Webhook/Queue/Tenant Quota، تست Backup/Restore/DR، Graceful Shutdown و Rolling Upgrade مستند.
 - **Dependencies:** LINK-L4-013
 - **Existing Components:** `docs/Development/P2-*`، `deployment/WindowsService/*`، Telemetry
@@ -731,7 +731,7 @@
 - **Security Considerations:** عدم جزئیات حساس در Health/Alerts؛ ACL.
 
 ### LINK-L4-015 — پذیرش L4، E2E واقعی و گزارش نهایی
-- **Phase:** L4 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L4 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Done (local verification; staging/load/soak Pending)
 - **Description:** Regression کامل، Load/Soak نهایی، Security Review، E2E با سامانه واقعی در دسترس، گزارش پایان فاز و Release Readiness.
 - **Dependencies:** LINK-L4-014
 - **Existing Components:** قالب گزارش فاز
@@ -852,3 +852,28 @@ All `LINK-L3-001..014` implemented at L3 Development scope on `feature/tara-link
 | LINK-L3-014 | Done (Development; L4 approval pending) | Regression, security review, phase report; L4 not started; Production not approved |
 
 Operational validation `LINK-OPS-001..011` remains Pending and Production remains Not Approved; no L4 implementation.
+
+## L4 Scope Extension (2026-12-28)
+
+Extension IDs added for L4 delivery transparency (existing LINK-L4-001..015 retained):
+
+### LINK-L4-016 - .NET and TypeScript SDKs + Developer Documentation
+- **Phase:** L4 | **Priority:** P1 | **Status:** unknown
+- **Deliverables:** `src/Sdk/TARA.Link.Client` (net10.0, DI, API key/bearer providers, ProblemDetails, safe retries, ETag/idempotency, README) + `LinkL4SdkTests` (3); `sdk/tara-link-js` (zero-dependency server-side TS SDK, tests 3, local dist ignored); `SDK_DEVELOPER_GUIDE.md`; `/links/developer-docs` page; OpenAPI export/snapshot.
+- **Pending:** package publication approval, staging usage, broadening endpoint coverage.
+
+### LINK-L4-017 - Scheduled Reports and Lifecycle Automation
+- **Phase:** L4 | **Priority:** P1 | **Status:** unknown
+- **Deliverables:** `LinkScheduledReportService` + `LinkScheduledReportHostedService` (Daily/Weekly/Monthly/Custom, timezone, Environment/Tenant/Campaign scope, CSV/XLSX, DownloadOnly/Rasa, runs/download, ETag/If-Match, permission split); `LinkAutomationService` + `LinkLifecycleAutomationHostedService` (expiry disable, expiring event once/hour via inbox, optional archive, policy violation detection/optional quarantine, report-only inactive links, no auto-purge); `SCHEDULED_REPORTING_DESIGN.md`; UI `/links/scheduled-reports` + dashboard automation action.
+- **Pending:** report run retention/cleanup, object storage/streaming for large reports, multi-node automation claiming, real RASA/email report delivery, DR/soak validation.
+
+### LINK-L4-018 - Notification Orchestration and RASA Boundary
+- **Phase:** L4 | **Priority:** P0 | **Status:** unknown
+- **Deliverables:** `ILinkRasaNotificationClient` port, `ConfigurableRasaNotificationClient`, honest test double (`Simulated`/`rasa-testdouble`), rules CRUD/dedup/cooldown/retries, history API/list, workers, UI rules/history, `RASA_INTEGRATION_GUIDE.md`, E2E asserts Simulated and never Sent.
+- **Pending:** real RASA contract/endpoint/credentials/delivery E2E, provider callbacks, secret rotation drill.
+
+### L4 Local Status Summary (2026-12-28)
+
+**Implemented / Automatically Tested / Locally Validated (local evidence only):** LINK-L4-001, 002, 003, 004, 005, 006, 011, 012, 013, 015, 016, 017, 018 (with explicit limitations).
+**Partial / Pending:** LINK-L4-007/008 (real RASA/external integrations Pending), LINK-L4-014 (PRTG/DR/backup-restore/rotation drills Pending), LINK-L4-009/010 (not implemented in this phase).
+**Staging Validated:** No. **Production Ready:** No. **Operational blockers:** LINK-OPS-001..011 plus L4 ops items remain Pending. See `PHASE_L4_REPORT.md`, `L4_RELEASE_CHECKLIST.md` and `TARA_LINK_FINAL_DEVELOPMENT_REPORT.md`.

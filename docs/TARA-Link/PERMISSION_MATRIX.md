@@ -129,3 +129,14 @@ Role mapping note: `Viewer` has analytics view but no export/create/update/secur
 | `links.update` | `TaraLinkUpdate` (existing) | `POST /links/{linkId}/experiments/{experimentId}/conversions` |
 
 Role mapping (from `LinkPermissionCatalog`): `Admin` all; `LinkManager` includes RoutingView/RoutingManage/RoutingPublish; `Viewer` and `LinkAnalyst` include RoutingView + AnalyticsView only; `TenantOperator` includes RoutingView only (tenant-scoped reads/simulate, no routing manage/publish); `LinkCreator` lacks routing permissions. All L3 mutations enforce Environment/Tenant scope in services; UI hides/disables controls without permission/capability; feature flags `routing`, `routingExperiments`, `routingHealth` exposed via `/link-capabilities` default off.
+
+## L4 Addendum (2026-12-28) - L4 Permissions
+
+New permissions registered in `TaraPermissions`/`LinkPermissionCatalog`/ASP.NET policies:
+- `links.campaigns.manage` (CampaignsManage policy) - campaign CRUD, status, links, UTM, analytics.
+- `links.tenants.manage` (TenantsManage policy) - enterprise policies CRUD/effective/usage, automation run.
+- `links.integrations.manage` (IntegrationsManage policy) - API consumers CRUD/rotate/state/usage, notification rules CRUD, notification list.
+- `links.webhooks.manage` (WebhooksManage policy) - webhook subscriptions, deliveries, replay, stats, test.
+- `links.experiments.manage` (existing L3 permission) remains for experiments; L4 uses existing `links.view`, `links.update`, `links.analytics.view`, `links.analytics.export` for applications/ownership/conversions/reports/dashboard.
+
+Role mapping (as implemented in `LinkPermissionCatalog`): Admin / LinkAdministrator = all; LinkManager = includes campaigns.manage, webhooks.manage, analytics.export, etc. (not tenants.manage/integrations.manage); TenantOperator = webhooks.manage + link update/view/analytics view (tenant-scoped, not policies/consumers/campaigns); LinkAnalyst = view/analytics view+export (scheduled report read/write/download) but not campaign/webhook/integration/tenant management; LinkCreator = view/create/update/enable/disable/analytics view/QR; Viewer = view/domains view/analytics view/routing view/audit view (read-only UI, no create/run/download/automation). Backend policies remain authoritative; UI controls are hidden/disabled based on `/link-capabilities` permissions and features. API consumer scopes use the same permission names and are further restricted by environment/tenant scoping.

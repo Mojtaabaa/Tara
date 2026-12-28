@@ -111,3 +111,7 @@ timeline
 - **Staging / Operational:** SQL Server 2022 migration, external health probe network, multi-node snapshot/health propagation, HTTPS load/24h soak, alert delivery and final security review remain Pending via `LINK-OPS-001..011`.
 - **Production:** Not Approved / Pending; L3 feature flags default off.
 - **L4:** Not Started; awaiting explicit owner approval after L3 review.
+
+## L4 Addendum (2026-12-28) - Roadmap Status
+
+Phase L4 (Enterprise Integration & Automation) local development is **Implemented / Automatically Tested / Locally Validated** on independent branch `feature/tara-link-l4` (local commits only; no push/merge/tag/Production change). Delivered: enterprise policies/quotas, applications/ownership, API consumers, outbox event fan-out + signed webhooks, RASA notification boundary with honest test double, campaigns/UTM/conversions, scheduled reports, lifecycle automation, enterprise dashboard, developer docs and .NET/TS SDKs. **Not yet achieved:** Staging Validated, Production Ready. Next gate requires owner review/approval, staging deployment/validation, real RASA/RabbitMQ/external webhook receiver labs, multi-node worker/lease/quota design, secret rotation drills, DR/backup-restore, load/soak, and independent security review (`LINK-OPS-001..011` + L4 ops items). Production feature flags remain off.

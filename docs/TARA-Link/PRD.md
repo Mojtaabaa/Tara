@@ -118,3 +118,7 @@ TARA Link به سازمان‌ها امکان می‌دهد لینک‌های ک
 ## ۱۰. استراتژی مستندسازی
 
 مستندات حاضر «طراحی‌شده» هستند. پس از هر فاز، بخش‌های «پیاده‌سازی‌شده» با شواهد تست و فایل‌های تغییریافته به‌روزرسانی می‌شوند و «برنامه‌ریزی‌شده» بودن موارد باقی‌مانده حفظ می‌شود.
+
+## L4 Addendum (2026-12-28) - Enterprise Integration & Automation
+
+Local L4 scope delivered: enterprise policies/quotas, application & link ownership, API consumers (scoped keys, rotation/revocation/IP/expiry/usage), event catalog on existing outbox, signed webhooks (retry/DLQ/replay/SSRF controls), RASA notification adapter + clearly labelled test double, campaigns/UTM, goal conversion tracking, scheduled reports (CSV/XLSX), lifecycle automation, enterprise dashboard, developer docs and .NET/TypeScript SDKs. All new capabilities are behind default-off feature flags and do not add SQL/Redis/RabbitMQ/external calls to the redirect hot path. Real RASA/RabbitMQ/webhook external delivery, staging validation, DR and independent security sign-off remain Pending; Production readiness is not claimed. See `PHASE_L4_REPORT.md`, `ENTERPRISE_INTEGRATION_DESIGN.md` and `TARA_LINK_FINAL_DEVELOPMENT_REPORT.md`.

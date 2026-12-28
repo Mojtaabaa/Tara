@@ -216,3 +216,20 @@ Generated contract re-exported to `docs/API/management-openapi.v1.json` (OpenAPI
 - **Traces/history:** `GET /link-routing/traces?linkId&fromUtc&toUtc&limit` (privacy-safe routing metadata projection); `GET /link-routing/history?linkId&page&pageSize`.
 - **Capabilities:** `/link-capabilities` features now include `routing`, `routingExperiments`, `routingHealth` in addition to L2 flags; existing permissions catalog gains enforced policies `TaraLinkRoutingView`, `TaraLinkRoutingManage`, `TaraLinkRoutingPublish` (permissions `links.routing.view`, `links.routing.manage`, `links.routing.publish`).
 - **Additive DTOs:** Link destination/rules/policy/experiment/conversion/health/trace/simulation contracts in `TARA.Contracts.Links`; `LinkClickEventDto` gains optional `DestinationId`, `RuleId`, `ExperimentId`, `VariantId`, `DecisionReason`, `PolicyVersion`, `CorrelationId`; snapshot adds optional `Destinations`, `RoutingPolicy`, `Settings.AllowedHeaders` (backward-compatible v1).
+
+## L4 Addendum (2026-12-28) - L4 API Contract
+
+All L4 routes are under `/api/v1/environments/{environmentId}/` and require `Tara:Link:Enterprise:Enabled` plus the feature flag for the area. Auth: existing JWT/OIDC bearer or `X-Tara-Api-Key: tara_l4_<prefix>.<secret>` for API consumers. Mutations use ETag/If-Match where documented; errors are ProblemDetails/ValidationProblemDetails with `traceId`; quota/rate errors use `code` + `409`/`429` + `Retry-After`. OpenAPI snapshot: `docs/API/management-openapi.v1.json` (re-exported; includes 48 L4 paths and ETag response headers).
+
+Resource groups (full schemas/statuses in OpenAPI and controllers `LinkL4Controllers.cs`):
+- `link-enterprise-policies` (CRUD, `/effective`, `/usage`) - `links.tenants.manage`, feature PoliciesEnabled.
+- `link-applications` (CRUD) + `links/{linkId}/ownership` (GET/PUT) - View/Update, feature ApplicationsEnabled; returns `LinkOwnershipDto`.
+- `link-api-consumers` (CRUD, `/rotate`, `/activate`, `/deactivate`, `/revoke`, `/usage`) - `links.integrations.manage`, feature ApiConsumersEnabled; raw secret returned only on create/rotate.
+- `link-webhooks` (CRUD, `/pause`, `/resume`, `/rotate-secret`, `/test`, `/deliveries`, `/deliveries/{id}`, `/deliveries/{id}/retry`, `/stats`) - `links.webhooks.manage`, feature WebhooksEnabled.
+- `link-campaigns` (CRUD, `/duplicate`, `/{id}/{change}`, `/links`, `/links/{linkId}`, `/utm/preview`, `/utm/apply`, `/analytics`) - `links.campaigns.manage`, feature CampaignsEnabled.
+- `link-conversions` (POST record, GET list) - Update/AnalyticsView, feature ConversionsEnabled; POST returns 200 on idempotent replay or 201 new.
+- `link-notification-rules` (CRUD), `link-notifications` (GET list) - `links.integrations.manage`, feature NotificationsEnabled.
+- `link-scheduled-reports` (CRUD, `/pause`, `/resume`, `/run`, `/runs`, `/runs/{runId}/download`) - AnalyticsView read, AnalyticsExport write/download, feature ScheduledReportsEnabled.
+- `link-enterprise` (`/dashboard`, `/usage`, `/inactive-links`, `/automation/run`, `/info`) - View except automation run `links.tenants.manage`; feature DashboardEnabled/AutomationEnabled as applicable.
+
+Also additive optional fields on existing link DTOs: `applicationId`, `owner`, `campaignId`; list query filters `applicationId`, `owner`, `campaignId`. Existing L1-L3 endpoints/contracts remain compatible. Details and honest caveats: `API_CONSUMER_GUIDE.md`, `ENTERPRISE_INTEGRATION_DESIGN.md`, `EVENT_CATALOG.md`.

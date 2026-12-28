@@ -123,3 +123,21 @@
 | L2 | LINK-L2-001..016 | AC-L2-01..17 | TC-35..49, 66..68 | 05, 06, 10 |
 | L3 | LINK-L3-001..014 | AC-L3-01..14 | TC-50..57, 66..68 | 09 |
 | L4 | LINK-L4-001..015 | AC-L4-01..14 | TC-55, 58..68 | 11 |
+
+## L4 Addendum (2026-12-28) - L4 Requirements
+
+| ID | Requirement | Phase | Verification / Status |
+| --- | --- | --- | --- |
+| SRS-LINK-L4-001 | Environment/tenant enterprise policies with non-weakening inheritance, validation, CRUD/effective/usage APIs and ETag concurrency | L4 | Implemented / Automatically Tested (`LinkL4ApiTests`) |
+| SRS-LINK-L4-002 | Quotas for links, domains, destinations, rules, QR, bulk rows, exports, webhooks, API requests with 409/429/Retry-After and explicit process-local concurrency limitation | L4 | Implemented / Automatically Tested; multi-node Pending |
+| SRS-LINK-L4-003 | Scoped API consumer credentials with one-time secret, hash storage, rotation/revocation/expiry/IP allowlist/usage, environment/tenant scoping | L4 | Implemented / Automatically Tested / E2E rotation check |
+| SRS-LINK-L4-004 | Lifecycle events via existing outbox/envelope; event catalog; idempotent webhook and notification fan-out | L4 | Implemented / Automatically Tested / Locally Validated; real RabbitMQ Pending |
+| SRS-LINK-L4-005 | Webhook subscriptions/deliveries with encrypted secret, HMAC-SHA256 signing, SSRF-safe pinned delivery, retries, circuit breaker, DLQ, manual replay, test send, stats | L4 | Implemented / Automatically Tested / E2E loopback receiver; external/staging Pending |
+| SRS-LINK-L4-006 | RASA-compatible notification rules/history with dedup/cooldown/retry; test double emits `Simulated` and never `Sent` | L4 | Implemented / Automatically Tested / E2E Simulated history; real RASA Pending |
+| SRS-LINK-L4-007 | Campaign lifecycle, default UTM, UTM builder, link attach/detach, honest conversion-aware analytics | L4 | Implemented / Automatically Tested / E2E |
+| SRS-LINK-L4-008 | Goal conversion recording with visitor hash only, idempotency/external ID, last/first click attribution, late flag, per-visitor hourly limit, honest `Not Available` rate | L4 | Implemented / Automatically Tested / E2E |
+| SRS-LINK-L4-009 | Scheduled reports (frequencies, timezone, scopes, CSV/XLSX, DownloadOnly/Rasa) reusing existing export/report pipeline with permission split view vs export | L4 | Implemented / Automatically Tested / E2E CSV download; real RASA delivery Pending |
+| SRS-LINK-L4-010 | Lifecycle automation: expiry disable, expiring events once/hour, optional archive, policy violation detection/optional quarantine, report-only inactive identification, no auto-purge | L4 | Implemented / Automatically Tested / E2E run; DR/soak Pending |
+| SRS-LINK-L4-011 | Enterprise dashboard/usage/quota utilization + L4 Vue/Vuetify pages with permission/feature-aware UI, EN/FA RTL/LTR, dark/light, mobile | L4 | Implemented / Locally Validated (Playwright) |
+| SRS-LINK-L4-012 | .NET 10 and TypeScript SDKs + developer docs with API key/bearer providers, ProblemDetails mapping, idempotency/ETag, safe retries, no browser secrets | L4 | Implemented / Automatically Tested (.NET 3 tests); TS locally built + 3 tests; not published |
+| SRS-LINK-L4-013 | Feature flags default off, OpenAPI contract/ETag docs, regression preservation, no new packages | L4 | Implemented / Verified by build/OpenAPI/vuln scan/regression |

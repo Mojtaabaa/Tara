@@ -118,3 +118,17 @@ All 11 items are **Release Blocking** for Production and remain **Pending** unti
 | L3 staging labs | **Pending** | Real SQL Server 2022 migration, external health probe network, multi-node snapshot/health propagation, HTTPS load/24h soak, alert delivery drill remain in `LINK-OPS` / staging validation |
 | L4 | **Not Started** | Requires explicit owner approval after L3 review; no L4 code or docs scope implemented |
 | Production | **Not Approved** | `LINK-OPS-001..011` remain Pending blockers; L3 does not change Production flags (default off) |
+
+## L4 Addendum (2026-12-28) - L4 Readiness
+
+| Area | Implemented | Automatically Tested | Locally Validated | Staging Validated | Production Ready | Pending / Blocked |
+| --- | --- | --- | --- | --- | --- | --- |
+| Policies/quotas/apps/ownership | Yes | Yes | Yes | No | No | Multi-node quota gate; staging |
+| API consumers | Yes | Yes | Yes (E2E) | No | No | Secret manager/staging rotation drill |
+| Events/outbox/webhooks | Yes (stub broker locally) | Yes | Yes (E2E loopback) | No | No | Real RabbitMQ/external webhook receiver/staging, multi-node workers, key-rotation drill |
+| Notifications/RASA boundary | Yes (adapter + test double) | Yes | Yes (Simulated only) | No | No | Real RASA contract/credentials/delivery E2E |
+| Campaigns/UTM/conversions | Yes | Yes | Yes (E2E) | No | No | Staging traffic validation; DB uniqueness hardening recommended |
+| Scheduled reports/automation | Yes | Yes | Yes (E2E CSV + run) | No | No | Real RASA/email delivery, report retention, DR/soak |
+| Dashboard/usage/UI | Yes | Yes | Yes (E2E incl. FA/EN, themes, mobile, viewer/tenant) | No | No | Accessibility/pen test |
+| SDKs/developer docs | Yes | .NET Yes; TS local 3 tests | Local builds | No | No | Package publication approval; staging usage |
+| Overall phase L4 | Yes (local) | Yes (local suites) | Yes (local harness) | No | No | Staging + Operational gates LINK-OPS-001..011 + final security review |

@@ -173,3 +173,19 @@
 - **BR-L3-07 Conversions/analytics:** conversion needs event name + visitor key; assignment deterministic by VisitorKey hash; explicit variant must match assignment; idempotency key unique per environment (replay returns existing, reuse for another experiment/link 409); conversions blocked for Draft/RolledBack; analytics must not claim conversions when none recorded — display Not Available; no automatic winner/statistical claims.
 - **BR-L3-08 Traces/audit/privacy:** routing metadata in click events/traces contains IDs, reason, policy version, outcome, ms, correlation only; no query values, headers, user agent or secrets; simulator writes nothing; all configuration mutations audited to RoutingHistory + outbox; ETag/If-Match concurrency enforced.
 - **BR-L3-09 Feature flags/permissions:** L3 capability flags default off; all endpoints gate on flags plus `links.routing.view/manage/publish` / `links.analytics.view`; environment/tenant scoping enforced in services.
+
+## L4 Addendum (2026-12-28) - Enterprise Business Rules
+
+| Rule | Statement |
+| --- | --- |
+| BR-L4-001 | Enterprise policies are defined per environment default and optional per-tenant override; effective limits are stricter (min), allowed domains/redirect codes/features intersect, blocked domains union, service enabled only when environment and tenant (if set) are enabled. |
+| BR-L4-002 | Policy/quota violations return 409/429 with ProblemDetails and `Retry-After` where rate-limited; quota checks serialize within one process and are not claimed globally consistent across replicas. |
+| BR-L4-003 | API consumer raw key is returned only once at creation/rotation; only SHA-256 hash is stored; rotation invalidates the previous key immediately; revocation is irreversible. |
+| BR-L4-004 | Webhook signing secret is returned once, stored encrypted; deliveries are at-least-once, signed `sha256=HMAC_SHA256(secret, timestamp.eventId.payload)`, retried with bounded attempts/backoff/circuit breaker, dead-lettered, and manually replayable with audit. |
+| BR-L4-005 | Private-network webhook delivery requires global `AllowPrivateNetworks=true`, subscription `allowPrivateNetwork=true` and exact `AllowedPrivateHosts`; metadata/loopback/private are blocked otherwise. |
+| BR-L4-006 | Notifications use recipient references only; test-double deliveries are `Simulated` (`rasa-testdouble`); `Sent` is reserved for real adapter success. |
+| BR-L4-007 | Goal conversions require link or campaign, store SHA-256 visitor hash only, dedupe by external conversion id/idempotency key, use last/first-click attribution in configured window, flag late conversions and limit per-visitor hourly rate. |
+| BR-L4-008 | Conversion rate/analytics show `Not Available`/null when valid conversions or redirect denominator are unavailable; no fabricated metrics. |
+| BR-L4-009 | Scheduled report creation/update/run/download requires `links.analytics.export`; view/list requires `links.analytics.view`; recipients 1-20 references; download enforces export permission. |
+| BR-L4-010 | Lifecycle automation disables expired links, emits expiring events at most once per link/hour, optionally archives after configured days, detects policy violations and optionally quarantines; it never auto-purges/deletes links and does not auto-change campaign status. |
+| BR-L4-011 | All L4 capabilities are default-off behind feature flags; disabling flags stops API/workers without altering legacy redirects. |

@@ -3,6 +3,17 @@
 > قالب: تاریخ — شناسه فاز/آیتم — خلاصه — فایل‌ها — تست/شواهد.  
 > تا زمان پیاده‌سازی L1، تمام ردیف‌ها فقط مستندات L0 هستند.
 
+## 2026-12-28 - Phase L4 - Enterprise Integration & Automation (Local Implementation)
+
+- **Scope**: enterprise policies/quotas, applications/ownership, API consumers + `X-Tara-Api-Key` middleware, outbox event catalog/fan-out, signed webhooks with SSRF controls/retry/DLQ/replay, RASA notification adapter + honest test double, campaigns/UTM, goal conversions, scheduled reports (CSV/XLSX), lifecycle automation, enterprise dashboard, developer docs and .NET 10/TypeScript SDKs.
+- **Branch/commits**: `feature/tara-link-l4` at `C:\Projects\Tara-link-l4` from L3 head `99d6677`; local commits only (backend/tests, console/E2E, SDK, docs); no push/merge/tag/Production/external-system change.
+- **Schema**: additive migration `20261228062624_L4_Enterprise` (new L4 tables/indexes + additive `Links.ApplicationId/Owner/ArchivedUtc`).
+- **Feature flags**: all default off (`Tara:Link:Enterprise:*`); dev sandbox/E2E temp config only; Production untouched.
+- **Security**: SHA-256 API keys one-time/rotation/revocation; AES-GCM webhook secrets; HMAC-SHA256 signatures; shared SSRF address policy; tenant/isolation/permission tests; no new packages; vulnerability scan clean.
+- **Verification**: unit 208/208; proxy 33 passed +1 skipped; PoC 3 passed +2 skipped; L4 E2E 2/2; L1/L2/L3 regression E2E re-run; console production build pass; OpenAPI snapshot re-exported/matched; TypeScript SDK local build + 3 tests; .NET SDK tests 3.
+- **Docs**: `PHASE_L4_REPORT.md`, `L4_IMPLEMENTATION_PLAN.md`, `ENTERPRISE_INTEGRATION_DESIGN.md`, `API_CONSUMER_GUIDE.md`, `ENTERPRISE_POLICY_DESIGN.md`, `CAMPAIGN_MANAGEMENT_DESIGN.md`, `CONVERSION_TRACKING_DESIGN.md`, `WEBHOOK_DESIGN.md`, `EVENT_CATALOG.md`, `RASA_INTEGRATION_GUIDE.md`, `SDK_DEVELOPER_GUIDE.md`, `SCHEDULED_REPORTING_DESIGN.md`, `L4_SECURITY_REVIEW.md`, `L4_TEST_REPORT.md`, `L4_RELEASE_CHECKLIST.md`, `TARA_LINK_FINAL_DEVELOPMENT_REPORT.md`, ADR-LINK-15/16 + addenda to existing docs.
+- **Pending/Explicit**: real RASA/RabbitMQ/external webhook endpoints, multi-node quota/worker leasing, secret rotation drills, staging/HTTPS/load/soak/DR, independent security review, `LINK-OPS-001..011` — all Pending, not claimed complete.
+
 ## 2026-12-27 — Phase L0 — Discovery & Architecture Design (Documentation only)
 
 - ایجاد بسته مستندات `docs/TARA-Link/` شامل README، PRD، SRS، SAD، BUSINESS_RULES، DATA_MODEL، API_CONTRACT، openapi.yaml، SECURITY_THREAT_MODEL، PERMISSION_MATRIX، INTEGRATION_GUIDE، TEST_PLAN، ACCEPTANCE_CRITERIA، PRODUCT_BACKLOG، WBS، ROADMAP، IMPLEMENTATION_PLAN، DEPLOYMENT_GUIDE، OPERATIONS_RUNBOOK، TROUBLESHOOTING، CHANGELOG و PHASE_L0_REPORT.
