@@ -29,7 +29,7 @@
 8. **Filtered unique delivery index** — upgrade to RC on existing DB with duplicate non-replay delivery rows could fail migration; pre-upgrade duplicate check documented.
 9. **Backlog items not implemented** — `LINK-L4-007` non-RASA JAM/LMS/TMS integration contracts/samples, `LINK-L4-009` RAAVI/CDN signed authZ, `LINK-L4-010` JAM/LMS/TMS samples, `LINK-L4-014` PRTG/DR/runbook validation remain Pending; `LINK-L4-008` real RASA Pending.
 10. **L3 per-node counters** — RoundRobin/WeightedRandom/WeightedRoundRobin state per proxy process memory resets on restart (L3 ADR limitation unchanged).
-11. **Build warnings** — 27 unique warning lines remain: existing package prune advisories (NU1510), test-only xUnit analyzer/CA2014/unused test fields; no suppression added; in-scope nullability/unread parameter warnings fixed. See `FINAL_BUILD_REPORT.md`.
+11. **Build warnings** — 18 unique warning lines in final build (initial full scan 27 incl. 3 in-scope warnings fixed) remain: existing package prune advisories (NU1510), test-only xUnit analyzer/CA2014/unused test fields; no suppression added; in-scope nullability/unread parameter warnings fixed. See `FINAL_BUILD_REPORT.md`.
 12. **Accessibility** — FA/EN RTL/LTR, dark/light, responsive, mobile overflow and permission UI validated; formal WCAG/axe/keyboard audit Pending.
 13. **SDK publication** — SDK packages built locally only, not published/signed; SDK endpoint coverage limited to documented core methods.
 14. **GeoIP** — disabled in local environment; GeoIP data source validation Pending (backlog L4 ops).

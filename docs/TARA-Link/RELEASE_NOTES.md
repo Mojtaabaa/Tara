@@ -18,7 +18,7 @@
 
 ## Verification Snapshot (actual local RC runs)
 
-- Locked restore success; Release build 0 errors (27 unique warning lines, mostly existing package prune/test-only; in-scope nullability/unread fixed; none suppressed).
+- Locked restore success; Release build 0 errors (18 unique warning lines in final build (initial full scan 27 incl. 3 in-scope warnings fixed), mostly existing package prune/test-only; in-scope nullability/unread fixed; none suppressed).
 - Unit/API/OpenAPI: **217 passed / 0 failed / 0 skipped** (includes 8 SQL coordination tests + 1 .NET SDK real pipeline integration + prior 208).
 - Proxy: **33 passed / 0 failed / 1 skipped** (existing placeholder). PoC: **3 passed / 0 failed / 2 skipped** (existing placeholders).
 - Combined Browser E2E: **10/10 passed**. Local HA lab: **15/15 passed**. Two-process RC lab: **9/9 passed**.

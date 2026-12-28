@@ -34,7 +34,7 @@ These are pre-existing timing/parallel-sensitive tests, not skipped/deleted/rela
 - `TARA.Poc.IntegrationTests.YarpProxyHealthTests.Placeholder_LiveSmokeInScript`; `...YarpProxyRoutingTests.Placeholder_LiveSmokeInScript` — 2 skipped (pre-existing placeholders).
 - No test was skipped/deleted/disabled to pass RC; new tests all executed.
 
-## 3. Build Warnings Audit (27 unique warning lines in full no-incremental build; no errors)
+## 3. Build Warnings Audit (final no-incremental build: 18 unique warning lines; initial scan 27 included 3 in-scope warnings now fixed; no errors)
 
 | Warning | Projects / Files | Root Cause | Severity | Recommended Resolution | Status |
 | --- | --- | --- | --- | --- | --- |
