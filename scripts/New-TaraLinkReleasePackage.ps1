@@ -316,3 +316,9 @@ Write-Utf8 (Join-Path $Stage 'SHA256SUMS.txt') (($sums -join "`n") + "`n")
 
 Write-Host "Created $Stage"
 Write-Host "Package checksums: $(Join-Path $Stage 'SHA256SUMS.txt')"
+$zipPath = Join-Path $OutRoot ("tara-link-rc-$Version.zip")
+if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+Compress-Archive -Path $Stage -DestinationPath $zipPath -Force
+$zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+Write-Utf8 (Join-Path $OutRoot ("tara-link-rc-$Version.zip.sha256")) "$zipHash  tara-link-rc-$Version.zip`n"
+Write-Host "Package archive: $zipPath ($zipHash)"

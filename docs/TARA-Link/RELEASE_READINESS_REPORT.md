@@ -37,7 +37,7 @@ Generated locally by `scripts/New-TaraLinkReleasePackage.ps1 -Version 1.0.0-rc.1
 - `config-templates/` management/proxy/node-agent templates with placeholders; `feature-flag-reference.md`.
 - `sdk/` local `.nupkg` and `.tgz` (not published).
 - `docs/` release notes/checklist/deployment/rollback/DR/known limitations/configuration reference; `api/management-openapi.v1.json`.
-- `version-manifest.json`, `SHA256SUMS.txt` (all package files, checksums). No real secrets included; package not installed anywhere.
+- `version-manifest.json`, `SHA256SUMS.txt` (SHA-256 of all package files excluding the checksum file itself), plus archive `artifacts/TARA-Link-RC/tara-link-rc-1.0.0-rc.1.zip` with sidecar `tara-link-rc-1.0.0-rc.1.zip.sha256` (actual hash recorded in sidecar after final local package run). No real secrets/dev-pilot credential examples included (console static template guide directory omitted from package; package text scan clean); package not installed anywhere.
 
 ## 4. Production Release Blockers (All Pending/Open)
 
