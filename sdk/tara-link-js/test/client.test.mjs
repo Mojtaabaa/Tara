@@ -47,3 +47,16 @@ test('abort signal is forwarded', async () => {
   const controller = new AbortController()
   await client.getDeveloperInfo('env-1', controller.signal)
 })
+
+test('pre-aborted signal rejects before fetch and aborts without retry', async () => {
+  let called = 0
+  const client = new TaraLinkClient({
+    baseUrl: 'https://tara.example',
+    maxRetries: 2,
+    fetchImpl: async () => { called++; return new Response('{}', { status: 200 }) },
+  })
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(() => client.getLinks('env-1', 1, 20, controller.signal), /abort/i)
+  assert.equal(called, 0)
+})

@@ -78,6 +78,12 @@ public sealed class TaraLinkClient
     public async Task DeleteLinkAsync(Guid environmentId, Guid linkId, string ifMatch, CancellationToken cancellationToken = default)
         => await SendNoContentAsync(HttpMethod.Delete, $"api/v1/environments/{environmentId:D}/links/{linkId:D}", ifMatch, null, false, cancellationToken);
 
+    public Task<LinkDto> DisableLinkAsync(Guid environmentId, Guid linkId, string ifMatch, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<LinkDto>(HttpMethod.Post, $"api/v1/environments/{environmentId:D}/links/{linkId:D}/disable", null, ifMatch, null, false, cancellationToken);
+
+    public Task<LinkDto> EnableLinkAsync(Guid environmentId, Guid linkId, string ifMatch, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<LinkDto>(HttpMethod.Post, $"api/v1/environments/{environmentId:D}/links/{linkId:D}/enable", null, ifMatch, null, false, cancellationToken);
+
     // ---------- Domains / QR ----------
     public Task<IReadOnlyList<LinkDomainDto>> GetDomainsAsync(Guid environmentId, CancellationToken cancellationToken = default) =>
         SendJsonAsync<IReadOnlyList<LinkDomainDto>>(HttpMethod.Get, $"api/v1/environments/{environmentId:D}/link-domains", null, null, null, true, cancellationToken);

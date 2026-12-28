@@ -66,10 +66,16 @@ export class TaraLinkClient {
     const safeRetry = method === 'GET' || Boolean(options.idempotencyKey)
     const attempts = safeRetry ? this.options.maxRetries + 1 : 1
     for (let attempt = 1; ; attempt++) {
+      if (options.signal?.aborted) {
+        const aborted = new Error('The operation was aborted.')
+        aborted.name = 'AbortError'
+        throw aborted
+      }
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), this.options.timeoutMs)
       const onAbort = () => controller.abort()
       options.signal?.addEventListener('abort', onAbort, { once: true })
+      if (options.signal?.aborted) controller.abort()
       try {
         const headers: Record<string, string> = {
           accept: 'application/json',
