@@ -34,3 +34,9 @@
 13. **SDK publication** — SDK packages built locally only, not published/signed; SDK endpoint coverage limited to documented core methods.
 14. **GeoIP** — disabled in local environment; GeoIP data source validation Pending (backlog L4 ops).
 15. **No L5/product scope added** — no new features outside approved L1-L4; RC changes are hardening/coordination/security/tests/docs/package.
+
+## RC.1 Freeze Addendum (2026-12-28)
+
+- QR PNG renderer Open Finding RC1-TS-01: rare unscannable PNG for certain content/size combinations where requested pixel size is not an integer multiple of total modules (diagnostic 0.5-0.75% random URLs at 512px; SVG unaffected; deterministic failing URLs reproduce at 512 and improve at 513/ECC Q). Fix planned for 1.0.0-rc.2; RC.1 frozen package unchanged.
+- Test stability Open Findings RC1-TS-02 (100ms loopback probe timeout harness timing under full parallel suite load) and RC1-TS-03 (notification test early Any-Simulated polling race); both test-only, no product defect reproduced isolated/stress; fixes planned for 1.0.0-rc.2; no skip/removal/relaxation in RC.1. Details TEST_STABILITY_REPORT.md.
+- All 24 operational items (LINK-OPS-001..011, LINK-L4-OPS-001..013) remain Pending; Staging readiness docs/controlled package verifier prepared, no deployment or external integration executed.

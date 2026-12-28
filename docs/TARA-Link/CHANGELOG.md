@@ -82,3 +82,10 @@
 - **Tests**: combined real-Chrome E2E 10/10 after L3 health locator isolation fix; unit total 217/217 (adds 8 SQL coordination + 1 .NET SDK real API test); TS SDK 4 unit + 10 real API lab checks; HA lab 15/15; local performance profiles 100-2000 RPS (2000 RPS latency saturation documented).
 - **Docs/RC package**: RC review/test/security/db/HA/perf/workers/quotas/SDK/integration/known limitations/release/deployment/DR/rollback/acceptance docs; ADR-LINK-17; local package under ignored artifacts with manifest/checksums, sanitized config templates, SDK packages; no Production deploy/registry publish/Push/Merge/Tag.
 - **Pending**: real RASA/RabbitMQ/Redis/external webhook/TLS; secret manager/rotation drills; multi-host Staging HA/clock-skew/graceful shutdown/DB outage; SQL Server 2022/backup/restore/DR; load profiles/24h soak; independent security/accessibility review; `LINK-OPS-001..011` + L4 ops remain Pending.
+
+## 2026-12-28 - RC.1 Freeze & Staging Readiness (Documentation/Tooling Only; No Product/Package Change)
+
+- Verified frozen 1.0.0-rc.1 integrity: commit 7f393f1, archive SHA-256 cafc31ba11c141e4dd3ecd7478505ed025c5f864f8cfc823901b6f247467a85b (match), 663 checksum entries 0 mismatch, manifest/secrets/template/contents checks pass; added read-only scripts/Test-TaraLinkRcPackage.ps1.
+- Investigated test stability: RC1-TS-01 QR PNG scaling/decode edge case (product Open Finding for rc.2), RC1-TS-02 probe timeout test timing harness (test-only), RC1-TS-03 notification test early polling race (test-only); no RC.1 source/package modified.
+- Added staging readiness deliverables: RC_FREEZE_REPORT.md, TEST_STABILITY_REPORT.md, STAGING_ARCHITECTURE.md, STAGING_INFRASTRUCTURE_REQUIREMENTS.md, STAGING_DEPLOYMENT_RUNBOOK.md, STAGING_VALIDATION_PLAN.md, PERFORMANCE_QUALIFICATION_PLAN.md, PROPOSED_SLO.md, OPERATIONAL_ACCEPTANCE_CHECKLIST.md, ENTERPRISE_INTEGRATION_PILOT_PLAN.md, OWNER_APPROVAL_CHECKLIST.md; updated backlog/test plan/known limitations/readiness links.
+- No Staging/Production deployment, infrastructure change, Push, Merge, Tag, registry publish, or external-system change performed; all 24 operational items remain Pending.

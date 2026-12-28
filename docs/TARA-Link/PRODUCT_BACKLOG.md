@@ -988,3 +988,10 @@ L4-specific operational items (Owner roles are proposed; assign named owner befo
 - **Acceptance Criteria:** RPO/RTO approved metrics met; services/data/redirects/sensitive links restored per plan; no secret leak; rollback/DR repeatable; gaps tracked.
 - **Required Evidence:** Backup/restore logs/timings, validation outputs, health/smoke evidence, RPO/RTO measurement, owner sign-off.
 - **Release Blocking:** Yes | **Actual Status:** **Pending** (no DR drill executed)
+
+## RC.1 Freeze & Staging Readiness Addendum (2026-12-28)
+
+- Frozen baseline: TARA Link 1.0.0-rc.1, branch eature/tara-link-release-candidate at C:\Projects\Tara-link-rc, commit 7f393f1f8546648069f51827d81fe2def11b534d, package archive SHA-256 cafc31ba11c141e4dd3ecd7478505ed025c5f864f8cfc823901b6f247467a85b (integrity verified via scripts/Test-TaraLinkRcPackage.ps1). No source/package changes during freeze mission.
+- Open findings for next RC (1.0.0-rc.2): RC1-TS-01 QR PNG scaling/decode edge case; RC1-TS-02 probe timeout test timing harness; RC1-TS-03 notification test terminal-state polling (see TEST_STABILITY_REPORT.md).
+- All LINK-OPS-001..011 and LINK-L4-OPS-001..013 remain **Pending**; detailed execution/procedure/acceptance/evidence/rollback/blocking entries in OPERATIONAL_ACCEPTANCE_CHECKLIST.md; no item closed.
+- Staging readiness docs prepared: RC_FREEZE_REPORT.md, TEST_STABILITY_REPORT.md, STAGING_ARCHITECTURE.md, STAGING_INFRASTRUCTURE_REQUIREMENTS.md, STAGING_DEPLOYMENT_RUNBOOK.md, STAGING_VALIDATION_PLAN.md, PERFORMANCE_QUALIFICATION_PLAN.md, PROPOSED_SLO.md, OPERATIONAL_ACCEPTANCE_CHECKLIST.md, ENTERPRISE_INTEGRATION_PILOT_PLAN.md, OWNER_APPROVAL_CHECKLIST.md. No Staging/Production deployment executed; owner approval pending.

@@ -224,3 +224,7 @@ New RC tests executed:
 - TS SDK unit 4 (including pre-aborted signal) + local real API lab 10 checks.
 - Combined E2E all specs 10/10 (L3 locator isolation fix); HA lab 15/15; two-process SQL lab 9/9; local rate profiles 100/500/1000/2000 analytics-off + 1000 analytics-on.
 Actual results in `FINAL_BUILD_REPORT.md`, `FINAL_REGRESSION_TEST_REPORT.md`, `DISTRIBUTED_WORKERS_VALIDATION.md`, `DISTRIBUTED_QUOTAS_VALIDATION.md`, `SDK_VALIDATION_REPORT.md`, `FINAL_PERFORMANCE_ASSESSMENT.md`, `FINAL_HA_VALIDATION_REPORT.md`. Remaining operational tests Pending.
+
+## RC.1 Test Stability Addendum (2026-12-28)
+
+- Frozen RC.1 re-run stability investigation recorded in TEST_STABILITY_REPORT.md: QR random-URL test 19/20 isolated pass (deterministic raw URL/size renderer edge case, size 512 uneven module scaling; RC1-TS-01), 100ms loopback probe test 20/20 isolated + 10/10 CPU-stress pass but failed once under full parallel suite (timer/threadpool margin; RC1-TS-02), notification polling test 29/30 isolated pass (Any-Simulated early exit race; RC1-TS-03). Full solution runs: 6 in freeze mission (1 notification failure/5 pass); 9 total frozen-lineage runs 3 failures/6 pass, each 216/217 single flaky test, Proxy/PoC always pass. No test skipped/removed/relaxed and no RC.1 source/package changed; fixes recommended in versioned 1.0.0-rc.2 after owner approval/changelog.
