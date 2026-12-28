@@ -312,3 +312,9 @@ See `PHASE_L3_REPORT.md` and ADR-LINK-14. Summary:
 - **RASA**: `Tara:Integrations:Rasa:Enabled=false` default; when false the test double runs and records `Simulated`. Real mode requires owner-provided BaseUrl/credentials (contract validation Pending).
 - **Workers**: L4 hosted services register in Management API only; single-instance assumption documented. Outbox dispatcher (existing) fans out webhook/notification rows. No changes required to Proxy/Gateway hosts beyond ensuring normal snapshot/config. Production sandbox files were not enabled by L4 (dev sandbox/E2E only).
 - **Local E2E**: `scripts/Run-TaraLinkL1E2E.ps1` creates isolated temp config enabling L4 dev flags and private-network loopback delivery for the test harness only; artifacts ignored.
+
+## RC Addendum (2026-12-28)
+
+- Apply additive migration `20261228112531_RC_DistributedCoordination` via package `scripts/tara-link-migrations-idempotent.sql`; pre-check duplicate non-replay webhook deliveries before unique filtered index migration. Backup required; no Production execution in RC.
+- New/updated worker config: `Tara:Link:Webhooks:WorkerLeaseSeconds` (120), `Tara:Link:Notifications:WorkerLeaseSeconds` (60), `Tara:Link:ScheduledReports:WorkerLeaseSeconds` (180), `Tara:Link:Automation:WorkerLeaseSeconds` (240), `Tara:Integrations:Outbox:WorkerLeaseSeconds` (60), key ring `SecretEncryptionKeyId`/`SecretEncryptionPreviousKeys`, RASA `AllowPrivateNetwork`/`AllowedPrivateHosts`.
+- RC deployment package under ignored `artifacts/TARA-Link-RC/tara-link-rc-1.0.0-rc.1/` includes published binaries, console dist, idempotent migration SQL, sanitized config templates (placeholders only), feature/config references, local SDK packages, version manifest, SHA256SUMS, release docs, OpenAPI snapshot. Not installed/deployed; no secrets in package. See `PRODUCTION_DEPLOYMENT_PLAN.md` (draft, not executed).

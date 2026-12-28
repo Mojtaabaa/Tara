@@ -134,3 +134,24 @@ L0-Gate
 | SDKs/developer docs | Done (local build/test); publication Pending | `TARA.Link.Client` + tests, `tara-link-js` + tests, docs/UI page |
 | Tests/OpenAPI/security docs | Done (local evidence); independent sign-off Pending | Unit 208, proxy 33+1skip, PoC 3+2skip, L4 E2E 2/2, L1/L2/L3 regression, OpenAPI export, vuln scan, reports |
 | Operational validation | Pending | LINK-OPS-001..011, multi-node, DR, staging/load/soak, RASA/RabbitMQ real, key rotation drills |
+
+## RC Addendum (2026-12-28) - RC Work Packages
+
+| RC Package | Status | Evidence |
+| --- | --- | --- |
+| RC-00 Review plan | Done | `FINAL_REVIEW_PLAN.md` |
+| RC-01 Code review | Done | `FINAL_CODE_REVIEW.md` |
+| RC-02 Distributed workers | Done local; Staging multi-host Pending | `DISTRIBUTED_WORKERS_VALIDATION.md`; SQL claims/leases/fencing; 2-process lab 9/9 |
+| RC-03 Distributed quotas | Done local; Redis/Staging Pending | `DISTRIBUTED_QUOTAS_VALIDATION.md`; SQL applocks; cross-host tests/lab |
+| RC-04 Security review | Done local; independent review/real integrations Pending | `FINAL_SECURITY_REVIEW.md` |
+| RC-05 E2E regression | Done combined 10/10 | `FINAL_REGRESSION_TEST_REPORT.md` |
+| RC-06 Database/migration | Done local; SQL Server 2022/DR Pending | `FINAL_DATABASE_REVIEW.md`; migration `RC_DistributedCoordination` |
+| RC-07 Integration lab | Local loopback only; RASA/RabbitMQ/Redis/external Pending | `INTEGRATION_VALIDATION_MATRIX.md` |
+| RC-08 SDK validation | Done local | `SDK_VALIDATION_REPORT.md` |
+| RC-09 Performance | Local subset measured; 2000 RPS saturation/remaining profiles Pending | `FINAL_PERFORMANCE_ASSESSMENT.md` |
+| RC-10 Build quality | Done warnings audit/scans | `FINAL_BUILD_REPORT.md` |
+| RC-11 HA validation | Local HA lab 15/15; Staging HA Pending | `FINAL_HA_VALIDATION_REPORT.md` |
+| RC-12 Documentation | Done | RC docs + updates |
+| RC-13 RC package | Done local prepared | `RELEASE_READINESS_REPORT.md`, package artifacts |
+| RC-14 Operational backlog | Preserved/expanded Pending | `PRODUCT_BACKLOG.md` RC ops section |
+| RC-15 Acceptance | Development Complete local/Conditional; Production Not Ready | `FINAL_DEVELOPMENT_ACCEPTANCE.md` |

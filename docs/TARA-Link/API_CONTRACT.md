@@ -233,3 +233,10 @@ Resource groups (full schemas/statuses in OpenAPI and controllers `LinkL4Control
 - `link-enterprise` (`/dashboard`, `/usage`, `/inactive-links`, `/automation/run`, `/info`) - View except automation run `links.tenants.manage`; feature DashboardEnabled/AutomationEnabled as applicable.
 
 Also additive optional fields on existing link DTOs: `applicationId`, `owner`, `campaignId`; list query filters `applicationId`, `owner`, `campaignId`. Existing L1-L3 endpoints/contracts remain compatible. Details and honest caveats: `API_CONSUMER_GUIDE.md`, `ENTERPRISE_INTEGRATION_DESIGN.md`, `EVENT_CATALOG.md`.
+
+## RC Addendum (2026-12-28)
+
+- No public API route/DTO contract breaking changes in RC; OpenAPI snapshot re-exported and unchanged; contract/snapshot tests pass (217 suite).
+- Behavior clarifications: admin automation run (`POST /link-enterprise/automation/run`) rejects tenant-scoped callers (403); `GET /link-enterprise/inactive-links` is tenant/environment scoped; dashboard/usage/analytics aggregates tenant-filtered; quota hard limits now cross-process serialized on SQL Server; webhook test/delivery replay use claim semantics; SDK adds `POST .../links/{id}/enable|disable` typed methods (already existing routes).
+- Error contract unchanged: ProblemDetails/ValidationProblemDetails + traceId; quota 409/429 `quota_exceeded`/code + Retry-After where rate limited; ETag/If-Match preserved.
+- See `FINAL_SECURITY_REVIEW.md`, `DISTRIBUTED_QUOTAS_VALIDATION.md`, `DISTRIBUTED_WORKERS_VALIDATION.md` for limitation notes (per-node global rate limiter, at-least-once webhooks).

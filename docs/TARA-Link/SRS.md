@@ -141,3 +141,11 @@
 | SRS-LINK-L4-011 | Enterprise dashboard/usage/quota utilization + L4 Vue/Vuetify pages with permission/feature-aware UI, EN/FA RTL/LTR, dark/light, mobile | L4 | Implemented / Locally Validated (Playwright) |
 | SRS-LINK-L4-012 | .NET 10 and TypeScript SDKs + developer docs with API key/bearer providers, ProblemDetails mapping, idempotency/ETag, safe retries, no browser secrets | L4 | Implemented / Automatically Tested (.NET 3 tests); TS locally built + 3 tests; not published |
 | SRS-LINK-L4-013 | Feature flags default off, OpenAPI contract/ETag docs, regression preservation, no new packages | L4 | Implemented / Verified by build/OpenAPI/vuln scan/regression |
+
+## RC Hardening Addendum (2026-12-28)
+
+- Hard quotas now have SQL Server transactional `sp_getapplock` serialization across Management API processes; process-local fallback explicitly test-only; global client rate limiter remains per-node (Redis distributed Pending).
+- Workers now have atomic claims (`ClaimedBy/ClaimToken/ClaimedUntilUtc`, concurrency-token fencing) and resource leases; at-least-once external delivery semantics retained, no exactly-once claim.
+- Webhook secret protection supports key-id envelope + previous key ring legacy fallback; RASA HTTP adapter uses shared SSRF policy/DNS pinning/bounded response; tenant-scoped automation forbidden and inactive/dashboard usage/analytics aggregates tenant-filtered.
+- SDK additions: .NET enable/disable + real API integration test; TS pre-aborted AbortSignal fix + real API lab. E2E isolation fixed; combined L1-L4 suite passes 10/10.
+- Verification results/statuses: `FINAL_BUILD_REPORT.md`, `FINAL_REGRESSION_TEST_REPORT.md`, `DISTRIBUTED_WORKERS_VALIDATION.md`, `DISTRIBUTED_QUOTAS_VALIDATION.md`, `SDK_VALIDATION_REPORT.md`, `FINAL_PERFORMANCE_ASSESSMENT.md`, `FINAL_HA_VALIDATION_REPORT.md`, `FINAL_DEVELOPMENT_ACCEPTANCE.md`. Staging/Production gates remain Pending.

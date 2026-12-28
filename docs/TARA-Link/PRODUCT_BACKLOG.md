@@ -877,3 +877,114 @@ Extension IDs added for L4 delivery transparency (existing LINK-L4-001..015 reta
 **Implemented / Automatically Tested / Locally Validated (local evidence only):** LINK-L4-001, 002, 003, 004, 005, 006, 011, 012, 013, 015, 016, 017, 018 (with explicit limitations).
 **Partial / Pending:** LINK-L4-007/008 (real RASA/external integrations Pending), LINK-L4-014 (PRTG/DR/backup-restore/rotation drills Pending), LINK-L4-009/010 (not implemented in this phase).
 **Staging Validated:** No. **Production Ready:** No. **Operational blockers:** LINK-OPS-001..011 plus L4 ops items remain Pending. See `PHASE_L4_REPORT.md`, `L4_RELEASE_CHECKLIST.md` and `TARA_LINK_FINAL_DEVELOPMENT_REPORT.md`.
+
+## RC-14 L4 Operational Readiness Backlog (2026-12-28)
+
+Existing operational backlog items are preserved **Pending** (no real environment evidence; none closed by RC):
+- **LINK-OPS-001** Staging Deployment; **LINK-OPS-002** SQL Server 2022 Migration Validation; **LINK-OPS-003** Real DNS TXT Validation; **LINK-OPS-004** Real TLS Validation; **LINK-OPS-005** Trusted Proxy Validation; **LINK-OPS-006** Backup and Restore Drill; **LINK-OPS-007** Real Multi-Node HA; **LINK-OPS-008** HTTPS Fixed-Rate Load Testing; **LINK-OPS-009** 24-Hour Soak Testing; **LINK-OPS-010** Production Rollback Drill; **LINK-OPS-011** Independent Security Review. All remain **Pending** (Release Blocking for Production). Detailed procedure/fields remain in `MVP_OPERATIONAL_BACKLOG.md` and `RELEASE_CANDIDATE_CHECKLIST.md`.
+
+L4-specific operational items (Owner roles are proposed; assign named owner before Staging):
+
+### LINK-L4-OPS-001 - Real RASA Integration
+- **Priority:** P0 | **Owner:** Integration Lead + Security Engineer | **Dependencies:** LINK-OPS-001, LINK-OPS-004, signed-off RASA contract/credentials
+- **Required Environment / Access:** Staging RASA endpoint, auth token/secret-store entry, network egress/allowlist, approved contract/sample payload, feature flags controlled by owner.
+- **Procedure:** Confirm endpoint contract/auth (headers/payload/response/messageId/errors); configure `Tara:Integrations:Rasa:Enabled=true` + BaseUrl + ApiKey from secret store (+ explicit AllowPrivateNetwork/AllowedPrivateHosts only if approved); keep test double off; send test notification rules in staging; verify timeout/retry/dedup/status mapping; exercise provider failure and dead-letter; verify no secret in logs.
+- **Acceptance Criteria:** Real RASA accepts request and returns messageId; notification records become `Sent`/`rasa-http`; failures map/retry bounded; dedup honored; no SSRF/secret leak; owner signs contract/delivery.
+- **Required Evidence:** Redacted request/response, provider messageId, staging logs/audit, success/failure/timeout/dedup test outputs, config reference/secret-store proof.
+- **Release Blocking:** Yes (if RASA notifications enabled for release; otherwise keep disabled/test double and document not enabled) | **Actual Status:** **Pending**
+
+### LINK-L4-OPS-002 - Real RabbitMQ Integration
+- **Priority:** P0 | **Owner:** DevOps/Platform Lead + Integration Lead | **Dependencies:** LINK-OPS-001, LINK-OPS-006/007, RabbitMQ service/credentials
+- **Required Environment / Access:** Staging RabbitMQ virtual host/exchange/queue, credentials via secret store, management/observability access, approved broker topology.
+- **Procedure:** Configure `Tara:Integrations:RabbitMq:Enabled=true` with secret-store credentials; enable outbox dispatcher; verify actual publish/publisher confirmation (if supported)/consumer delivery; inject duplicate delivery, consumer restart, broker outage/recovery, queue growth/backpressure, retry/DLQ; verify event ordering/idempotency and outbox SentUtc/attempts; no hot-path dependency.
+- **Acceptance Criteria:** Events published/consumed with confirmations/retry/DLQ behavior documented; duplicate/restart/outage tests pass; outbox not lost/duplicated unscoped; no secret leak; redirects continue during broker outage.
+- **Required Evidence:** Broker queue/exchange stats, published/consumed counts, outage/recovery logs, DLQ/retry evidence, config proof.
+- **Release Blocking:** Yes (if RabbitMQ outbox mode enabled; local stub not accepted as real) | **Actual Status:** **Pending**
+
+### LINK-L4-OPS-003 - Redis Failover Validation
+- **Priority:** P1 | **Owner:** DevOps/Platform Lead + Security Engineer | **Dependencies:** LINK-OPS-001, LINK-OPS-007, approved Redis topology
+- **Required Environment / Access:** Staging Redis (or approved HA Redis) with credentials, network access, failover capability.
+- **Procedure:** Validate real connection/cache invalidation/expiry; if distributed rate limiter approved via ADR, implement/validate atomic operations/multi-node limits; simulate Redis unavailability/reconnection/failover; verify L2 sensitive-link fail-closed behavior and ordinary redirects unaffected; measure recovery.
+- **Acceptance Criteria:** Redis outage does not stop ordinary redirects; sensitive links fail closed per ADR; reconnection/atomic ops/failover validated; distributed limiter behavior (if enabled) documented/approved.
+- **Required Evidence:** Redis logs/metrics, failover timeline, redirect/sensitive-link behavior captures, load/rate test results.
+- **Release Blocking:** Yes if Redis features/sensitive links or distributed limiter required for release | **Actual Status:** **Pending** (local Redis unavailable; distributed limiter not implemented)
+
+### LINK-L4-OPS-004 - External Webhook Delivery
+- **Priority:** P0 | **Owner:** Security Engineer + Integration Lead | **Dependencies:** LINK-OPS-001, LINK-OPS-004, approved external receiver endpoint/TLS cert/allowlist
+- **Required Environment / Access:** External/staging HTTPS webhook receiver; DNS/TLS egress/firewall; subscription secret exchange; optional private-network policy approval.
+- **Procedure:** Create subscription with HTTPS endpoint; verify TLS chain/host/expiry; verify HMAC signature/timestamp/dedupe in receiver; inject timeout/5xx/429/connection failure/DLQ/manual replay; rotate secret and verify old signature rejection; test SSRF rejection (loopback/private/metadata/redirect/DNS rebinding); verify no secret/payload sensitive data leak.
+- **Acceptance Criteria:** All external deliveries signed/verified/deduped; retries/backoff/circuit/DLQ/replay behaved; secret rotation effective; SSRF blocked; audit/logs redacted.
+- **Required Evidence:** Receiver logs/signature verification, delivery history/stats, failure/DLQ/replay evidence, rotation/SSRF captures.
+- **Release Blocking:** Yes | **Actual Status:** **Pending** (local loopback E2E/lab only)
+
+### LINK-L4-OPS-005 - Secret Manager Integration
+- **Priority:** P0 | **Owner:** Security Engineer + DevOps | **Dependencies:** LINK-OPS-001, organizational secret store access/policy
+- **Required Environment / Access:** Approved secret manager/vault, service identities/ACLs, config injection mechanism (env/override), staging hosts.
+- **Procedure:** Store JWT signing key, DB/RabbitMQ/RASA credentials, Link node/ingest keys, `SecretEncryptionKey` ring, API consumer/RASA/webhook secrets in manager; inject at runtime without files/Git; verify rotation/ACL/audit/restart; verify no secret in logs/artifacts/exports/package.
+- **Acceptance Criteria:** No real secret in repo/config files/package; services retrieve secrets from store at deploy/runtime; ACL/rotation/audit verified; restart works; secret scan clean.
+- **Required Evidence:** Secret-store configuration/ACL screenshots/redacted audit, runtime proof (no plaintext), rotation/restart logs, scan results.
+- **Release Blocking:** Yes | **Actual Status:** **Pending**
+
+### LINK-L4-OPS-006 - Webhook Secret Rotation Drill
+- **Priority:** P1 | **Owner:** Security Engineer + Operations | **Dependencies:** LINK-L4-OPS-004/005
+- **Required Environment / Access:** Staging webhook subscription/receiver, secret store, key ring config, maintenance window.
+- **Procedure:** Rotate subscription signing secret via API/UI; update receiver; verify old secret signatures rejected/new accepted; rotate `SecretEncryptionKey` using new KeyId + previous key ring across all nodes; execute `Reencrypt` maintenance procedure/verify stored secrets decrypt; verify restart across nodes.
+- **Acceptance Criteria:** Subscription rotation immediate; key-ring rotation keeps existing ciphertext decryptable; no secret exposure; documented rollback.
+- **Required Evidence:** Before/after signatures, decrypt/restart logs, key-ring/version config evidence, audit entries.
+- **Release Blocking:** Yes for webhook production enablement | **Actual Status:** **Pending** (local key-ring unit test only)
+
+### LINK-L4-OPS-007 - API Consumer Credential Rotation Drill
+- **Priority:** P1 | **Owner:** Integration Lead + Security Engineer | **Dependencies:** LINK-OPS-001
+- **Required Environment / Access:** Staging API consumer + secret manager + enterprise client test harness.
+- **Procedure:** Create consumer with scoped permissions/CIDR/expiry; verify one-time secret; rotate via API/UI and update secret store/client; verify old key 401/new 200 immediately; deactivate/reactivate/revoke; verify usage/quota/audit; test expired/IP-denied requests.
+- **Acceptance Criteria:** Old key invalid immediately; scoped access and environment/tenant isolation hold; revoke irreversible; no raw secret in logs/DB/events; audit/usage captured.
+- **Required Evidence:** Redacted request statuses/timings, audit/usage, secret-store update proof, revocation output.
+- **Release Blocking:** Yes for API consumer production enablement | **Actual Status:** **Pending** (local API/E2E rotation checks only)
+
+### LINK-L4-OPS-008 - Scheduled Report Delivery
+- **Priority:** P1 | **Owner:** Operations + Integration Lead | **Dependencies:** LINK-L4-OPS-001, LINK-L4-OPS-009
+- **Required Environment / Access:** Staging scheduled report definitions, report recipients/notification path, object/DB storage validated, timezone/clock.
+- **Procedure:** Create Daily/Weekly/Monthly/Custom reports for Environment/Tenant/Campaign scopes and CSV/XLSX; run scheduler and manual; verify content rows/sanitization/permissions/download; verify Rasa channel delivery via real notification path or simulate failure; verify worker lease renewal/restart recovery and report retention/cleanup behavior.
+- **Acceptance Criteria:** Reports execute at schedule, content accurate/sanitized, permissions enforced, delivery/receipt verifiable, failure/retry/DLQ documented, no duplicate run corruption.
+- **Required Evidence:** Run history/download samples, scheduler logs, delivery receipts, failure/restart evidence.
+- **Release Blocking:** Yes if scheduled report delivery enabled | **Actual Status:** **Pending** (local CSV run/download + test double only)
+
+### LINK-L4-OPS-009 - Notification Delivery
+- **Priority:** P0 | **Owner:** Integration Lead + Operations | **Dependencies:** LINK-L4-OPS-001/005
+- **Required Environment / Access:** Staging notification rules/recipients, real RASA/email/SMS channel destination, monitoring for failures.
+- **Procedure:** Create rules for events/channels/severities; trigger events; verify real delivery status/provider message id; test dedup/cooldown/retries/timeout/dead-letter/provider failure; verify recipient refs resolved without raw PII leakage; verify Simulated only when test double (not Sent).
+- **Acceptance Criteria:** Real deliveries succeed/tracked; failure/retry/DLQ bounded; dedup/cooldown correct; no false Sent from test double; secrets/PII redacted.
+- **Required Evidence:** Notification history/provider receipts, failure/retry evidence, rule/event audit, redacted logs.
+- **Release Blocking:** Yes if notifications enabled for release | **Actual Status:** **Pending** (local test double Simulated only)
+
+### LINK-L4-OPS-010 - Multi-Node Worker Execution
+- **Priority:** P0 | **Owner:** DevOps + Backend Lead | **Dependencies:** LINK-OPS-001/002/007, LINK-OPS-006/008
+- **Required Environment / Access:** At least two Staging Management API hosts on separate VMs/machines sharing SQL Server 2022, optional broker/Redis, clock-sync monitoring, worker logs.
+- **Procedure:** Deploy two+ hosts with workers enabled; run concurrent quota creates (links/domains/webhooks/consumer quota); trigger outbox/webhook/notification/report/bulk job/automation/probe workloads; inject process crash/restart/lease expiry/clock skew/DB outage/graceful shutdown; verify claim/fencing/lease renewal, no duplicate destructive effects, bounded retries, recovery; compare with local lab findings.
+- **Acceptance Criteria:** No duplicate processing/corruption; quota boundaries hold across hosts; leases expire/renew/fence stale workers; crashes/shutdown recover; redirect hot path unaffected; metrics/logs evidence.
+- **Required Evidence:** Multi-host topology/logs, claim/lease/DB snapshots, concurrent test outputs, outage/restart timelines.
+- **Release Blocking:** Yes | **Actual Status:** **Pending** (local two-process SQL LocalDB lab 9/9 only; real multi-host Staging Pending)
+
+### LINK-L4-OPS-011 - API Consumer Integration with Enterprise Systems
+- **Priority:** P1 | **Owner:** Integration Lead + Security Engineer | **Dependencies:** LINK-L4-OPS-007, enterprise system test accounts/URLs (no changes to external systems)
+- **Required Environment / Access:** Staging enterprise client system(s) with approved test credentials/network; API consumer scoped contracts.
+- **Procedure:** Integrate at least the target enterprise system(s) (JAM/LMS/TMS/RAAVI/CDN or other approved) via .NET/TS SDK or REST using scoped API consumer; verify create/read/update/idempotency/Webhook/event handling/rate limits/error contract; document adapters/samples delivered vs Pending.
+- **Acceptance Criteria:** Approved integration works against Staging with least scopes/IP/expiry/rotation; idempotency/webhook signature/error handling verified; no external system modified outside approved change.
+- **Required Evidence:** Integration run logs, API audit/usage, contract/sample docs, redacted requests/responses, owner approval.
+- **Release Blocking:** Yes if enterprise integration is in release scope; JAM/LMS/TMS/RAAVI/CDN adapters currently not implemented (LINK-L4-007/009/010 Pending) | **Actual Status:** **Pending**
+
+### LINK-L4-OPS-012 - GeoIP Data Source Validation
+- **Priority:** P2 | **Owner:** Backend Lead + Security/Privacy | **Dependencies:** LINK-OPS-001, approved GeoIP data source/license/update path
+- **Required Environment / Access:** Staging GeoIP data/database/service, privacy review approval, network/update access.
+- **Procedure:** Enable GeoIp feature with approved data source; validate country/region accuracy sample, license/update cadence, privacy minimisation/storage/retention, failure behavior (unknown country, missing DB), analytics/routing policy behavior, load impact; verify no raw IP leakage in logs/exports beyond existing policy.
+- **Acceptance Criteria:** GeoIP results accurate for approved samples; license/update/privacy approved; failure degrades safely without redirect outage; no sensitive data leak.
+- **Required Evidence:** Validation dataset/results, license/update evidence, privacy review, failure tests.
+- **Release Blocking:** Yes only if GeoIP features enabled | **Actual Status:** **Pending** (GeoIP disabled locally)
+
+### LINK-L4-OPS-013 - Disaster Recovery Validation
+- **Priority:** P0 | **Owner:** Release Manager + DBA + DevOps | **Dependencies:** LINK-OPS-001/002/006/010, approved RPO/RTO/backup policy
+- **Required Environment / Access:** Staging backup/restore path, SQL Server 2022 backups, LKG/snapshot backups, secret-store backup/recovery, infrastructure access.
+- **Procedure:** Execute `DISASTER_RECOVERY_PLAN.md` scenarios: SQL backup restore to clean DB, Control Plane restore/flags rollback, Proxy LKG restore/republish, broker/Redis outage recovery, secret recovery/key ring, verify data/audit/duplicate precheck/health/smoke; measure RPO/RTO; record gaps.
+- **Acceptance Criteria:** RPO/RTO approved metrics met; services/data/redirects/sensitive links restored per plan; no secret leak; rollback/DR repeatable; gaps tracked.
+- **Required Evidence:** Backup/restore logs/timings, validation outputs, health/smoke evidence, RPO/RTO measurement, owner sign-off.
+- **Release Blocking:** Yes | **Actual Status:** **Pending** (no DR drill executed)

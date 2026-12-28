@@ -151,3 +151,7 @@ Residual staging validation (real outbound network, multi-node snapshot propagat
 | T-L4-10 | Automated action causing destructive loss | Automation never auto-purges; archive only when configured; quarantine gated by config; flags default off; expiry disable expected behavior; events/audit. |
 
 Residual risks and required Production follow-up are detailed in `L4_SECURITY_REVIEW.md` (process-local gates/workers, key rotation drills, real RASA contract, DB uniqueness for conversions, independent pen test). Independent security sign-off remains Pending.
+
+## RC Addendum (2026-12-28)
+
+RC review closed High findings: SQL transactional quota locks (T-L4-06 multi-process race), atomic worker claims/leases/fencing (distributed worker integrity/duplicate corruption), tenant aggregate/inactive/automation isolation, shared SSRF protection for RASA HTTP adapter, webhook secret key-id ring rotation, test delivery race, fanout failure retry, API key prefix entropy, E2E isolation. Residual/Pending threats: global distributed rate limiting (per-node only), secret manager/key rotation drills, real RASA/RabbitMQ/external webhook/TLS egress, DB outage/clock skew/graceful shutdown under load, Staging multi-host, independent security review/pen test, accessibility audit. Details: `FINAL_SECURITY_REVIEW.md`, `KNOWN_LIMITATIONS.md`.

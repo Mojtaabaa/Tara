@@ -215,3 +215,12 @@ TC-L4-01 policy inheritance/quota; TC-L4-02 quota concurrency (in-process); TC-L
 
 ### Actual Results (2026-12-28)
 Unit 208/208; Proxy 33 passed +1 skipped; PoC 3 passed +2 skipped; L4 E2E 2/2 standalone; L1 3/3, L2 3/3, L3 2/2 regression standalone; console build pass (253 precache); TS SDK local build + 3 tests; .NET SDK 3 tests; OpenAPI snapshot match; vulnerability scan clean; migration pending-check clean. Details/caveats incl. combined-run L3 shared-DB isolation failure and all Pending operational items are in `L4_TEST_REPORT.md`, `L4_RELEASE_CHECKLIST.md`, `L4_SECURITY_REVIEW.md`.
+
+## RC Addendum (2026-12-28)
+
+New RC tests executed:
+- `LinkRcCoordinationTests` (8, LocalDB): SQL row claim exclusivity/lease expiry/renew/fencing, WorkerLeases exclusive expiry/renew, secret key-ring rotation/legacy/tamper, RASA SSRF loopback/metadata block, concurrent hard link/domain/webhook quotas across two hosts, API consumer shared quota across two hosts.
+- `LinkL4SdkIntegrationTests` (1): .NET SDK against real Management API pipeline CRUD/ETag/idempotency/pagination/disable-enable/auth/validation/403/429/cancellation.
+- TS SDK unit 4 (including pre-aborted signal) + local real API lab 10 checks.
+- Combined E2E all specs 10/10 (L3 locator isolation fix); HA lab 15/15; two-process SQL lab 9/9; local rate profiles 100/500/1000/2000 analytics-off + 1000 analytics-on.
+Actual results in `FINAL_BUILD_REPORT.md`, `FINAL_REGRESSION_TEST_REPORT.md`, `DISTRIBUTED_WORKERS_VALIDATION.md`, `DISTRIBUTED_QUOTAS_VALIDATION.md`, `SDK_VALIDATION_REPORT.md`, `FINAL_PERFORMANCE_ASSESSMENT.md`, `FINAL_HA_VALIDATION_REPORT.md`. Remaining operational tests Pending.

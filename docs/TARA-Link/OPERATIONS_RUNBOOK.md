@@ -239,3 +239,11 @@ Local results are smoke/baseline only; 2000 RPS local showed severe queueing and
 - **Lifecycle automation**: runs per environment; check `POST /link-enterprise/automation/run` result counts and `/inactive-links`. No auto-purge; archive/quarantine are config-gated (default off). Campaigns are not auto-transitioned by clock.
 - **Quotas/policies**: `GET /link-enterprise-policies/usage`/`/link-enterprise/usage` show utilization; quota errors include code + Retry-After. Multi-node quota/rate correctness is NOT guaranteed (process-local gate) — avoid claiming it until distributed implementation.
 - **Escalation/Pending ops**: `LINK-OPS-001..011` (staging topology/secrets/DB/Redis/RabbitMQ/multi-node/load-soak/DR/final security) remain Pending. See `L4_RELEASE_CHECKLIST.md` and `L4_SECURITY_REVIEW.md`.
+
+## RC Addendum (2026-12-28)
+
+- **Distributed workers/leases**: monitor expired/stale claims/worker leases; SQL row claims on outbox/webhooks/notifications/reports/jobs; `WorkerLeases` for automation/probes/rollup/retention. Lease expiry recovers crashed process; stale worker results are rejected by concurrency token. Multi-host Staging/load still Pending.
+- **Hard quota locks**: hard quotas use SQL `sp_getapplock` transaction; lock timeout returns 409 `coordination_lock_timeout`; monitor lock waits/deadlocks; do not run multi-process production relying on InMemory fallback (tests only).
+- **Webhook key ring**: rotate `SecretEncryptionKey` by setting new key + `SecretEncryptionKeyId` and moving old key into `SecretEncryptionPreviousKeys` on all nodes; existing secrets decrypt via key id/legacy fallback; use explicit `Reencrypt` maintenance procedure (Pending operational drill). Missing/short key errors explicitly; never default.
+- **RASA**: real adapter blocks private/metadata by default (SSRF policy/pinned IP); uses `Tara:Integrations:Rasa:AllowPrivateNetwork` + exact `AllowedPrivateHosts` only if approved; default test double `Simulated`. Real RASA Pending.
+- **Performance/ops**: local profile saturation at 2000 RPS documented; dedicated Staging HTTPS profiles/24h soak Pending. See `FINAL_PERFORMANCE_ASSESSMENT.md`, `KNOWN_LIMITATIONS.md`, `DISASTER_RECOVERY_PLAN.md`, `ROLLBACK_PLAN.md`.

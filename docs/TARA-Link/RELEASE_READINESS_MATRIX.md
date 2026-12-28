@@ -132,3 +132,13 @@ All 11 items are **Release Blocking** for Production and remain **Pending** unti
 | Dashboard/usage/UI | Yes | Yes | Yes (E2E incl. FA/EN, themes, mobile, viewer/tenant) | No | No | Accessibility/pen test |
 | SDKs/developer docs | Yes | .NET Yes; TS local 3 tests | Local builds | No | No | Package publication approval; staging usage |
 | Overall phase L4 | Yes (local) | Yes (local suites) | Yes (local harness) | No | No | Staging + Operational gates LINK-OPS-001..011 + final security review |
+
+## RC Addendum (2026-12-28)
+
+| Gate | RC Status | Evidence |
+| --- | --- | --- |
+| Development | **Development Complete (local, conditional owner review)** | 0 open Critical/High code findings; unit 217/217; proxy 33+1skip; PoC 3+2skip; combined E2E 10/10; HA lab 15/15; two-process lab 9/9; SDK validation; build/scan clean |
+| Release Candidate | **Prepared / Locally Validated** | Local package built with manifest/checksums/templates/SDKs/migrations/docs; not published/installed |
+| Staging | **Not Started / Not Validated** | `LINK-OPS-001..011` + L4 ops Pending (SQL Server 2022/RabbitMQ/Redis/RASA/TLS/multi-host/load/soak/DR/rotation/security review) |
+| Production | **Not Ready** | Pending Staging/operational/security/integration gates + owner approval; no push/merge/tag/deploy |
+Details: `FINAL_DEVELOPMENT_ACCEPTANCE.md`, `RELEASE_READINESS_REPORT.md`, `KNOWN_LIMITATIONS.md`, `FINAL_BUILD_REPORT.md`, `FINAL_REGRESSION_TEST_REPORT.md`.

@@ -398,3 +398,11 @@ Additive migration `20261228062624_L4_Enterprise` (+ Designer + model snapshot).
 - `LinkEnterpriseQuotaCounters` (`LinkQuotaCounterRecord`) and `LinkEventInbox` (`LinkEventInboxRecord`) - process counters and dedupe inbox claims.
 
 Additive columns on `links.Links`: `ApplicationId` (nullable FK/index), `Owner` (nullable, <=128), `ArchivedUtc` (nullable), plus existing `CampaignId` used by L4 campaigns; indexes added for L4 lookup/filter paths. Existing tables/columns were not destructively altered. Full schema is in the EF model/migration and `docs/API/management-openapi.v1.json` exposes additive DTO fields (`applicationId`, `owner`, `campaignId`). Rollback guidance: keep additive schema; disable flags.
+
+## RC Addendum (2026-12-28) - RC Migration
+
+Additive migration `20261228112531_RC_DistributedCoordination`:
+- Adds `ClaimedBy` (nvarchar 128 null), `ClaimToken` (uniqueidentifier null, EF concurrency token), `ClaimedUntilUtc` (datetime2 null) to `integrations.Outbox`, `links.WebhookDeliveries`, `links.Notifications`, `links.ScheduledReports`, `links.Jobs`.
+- Adds `links.WorkerLeases` (`Id` PK, `WorkerName`, `ResourceKey`, `OwnerId`, `LeaseToken`, `AcquiredUtc`, `RenewedUtc`, `ExpiresUtc`; unique `(WorkerName,ResourceKey)`, index `ExpiresUtc`).
+- Adds `IX_Outbox_SentUtc_NextAttemptUtc`; converts `IX_WebhookDeliveries_SubscriptionId_EventId` to unique filtered on `[ReplayOfDeliveryId] IS NULL` (pre-upgrade duplicate check required). No destructive column/table drops or data deletion.
+- EF pending model check: none. Chain fresh LocalDB validated; real SQL Server 2022 upgrade/backup/restore/DR remains Pending. Details `FINAL_DATABASE_REVIEW.md`.

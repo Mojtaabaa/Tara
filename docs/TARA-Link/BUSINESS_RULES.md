@@ -189,3 +189,12 @@
 | BR-L4-009 | Scheduled report creation/update/run/download requires `links.analytics.export`; view/list requires `links.analytics.view`; recipients 1-20 references; download enforces export permission. |
 | BR-L4-010 | Lifecycle automation disables expired links, emits expiring events at most once per link/hour, optionally archives after configured days, detects policy violations and optionally quarantines; it never auto-purges/deletes links and does not auto-change campaign status. |
 | BR-L4-011 | All L4 capabilities are default-off behind feature flags; disabling flags stops API/workers without altering legacy redirects. |
+
+## RC Hardening Addendum (2026-12-28)
+
+- Hard quotas (active links, custom domains, webhooks, monthly QR/exports, API consumer per-minute, links/minute, conversion anti-abuse) are evaluated/mutated inside SQL Server transactional application locks in relational deployments; conflict returns 409/429; process-local fallback not valid for multi-process production.
+- Multi-node workers claim jobs atomically with leases; expired leases are reclaimable; stale worker results are rejected; external webhook/notification delivery remains at-least-once and receivers must deduplicate.
+- Lifecycle automation is environment-scoped; tenant-scoped callers are forbidden; inactive links and dashboard/usage/analytics aggregates respect tenant access.
+- Webhook secret key rotation supports key-id ring + previous keys; existing stored ciphertext remains decryptable across restart/key change when ring configured; rotate immediately for subscriptions.
+- Global API `RequestsPerMinute` remains per-node rate limit; per-consumer policy quota is DB-serialized. Redis distributed limiter is not implemented/approved.
+- RASA HTTP adapter rejects metadata/private networks unless explicitly configured/allowlisted; default remains Simulated test double. Real integrations/RASA/RabbitMQ/Redis/TLS remain Pending operational validation.

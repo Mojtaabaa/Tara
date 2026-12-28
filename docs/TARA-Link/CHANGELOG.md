@@ -72,3 +72,13 @@
 - Rate limiter is in-memory per-node (not distributed); trusted-proxy client IP handling behind IIS/VIP requires approved design.
 - Test-only `Microsoft.AspNetCore.WebUtilities 2.3.0` advisory (GHSA-6527-9fp8-r4x6) remains Pending approval.
 - No Production release or L2 approval has been granted; L1.1 changes are uncommitted working-tree changes.
+
+## 2026-12-28 - Release Candidate Hardening (feature/tara-link-release-candidate from 12e4981)
+
+- **Distributed workers**: atomic row claims/leases/fencing on outbox/webhook/notification/scheduled-report/bulk-job workers; WorkerLeases table for lifecycle automation/probes/rollup/retention; lease renewal; outbox fanout retry fix; test-send claim race fix.
+- **Distributed hard quotas**: SQL Server transactional `sp_getapplock` serialization for links/domains/webhooks/monthly counters/API consumer quota/conversion anti-abuse; InMemory fallback test-only; cross-host tests + two-process lab 9/9.
+- **Security**: webhook secret key-id ring/rotation/legacy fallback; RASA adapter shared SSRF policy/pinned IP/bounded response; tenant isolation fixes inactive/dashboard/usage/automation; unique filtered delivery index; 8-byte API key prefix; SHA-256 key storage rationale.
+- **DB**: additive migration `20261228112531_RC_DistributedCoordination`; pending model clean; package includes idempotent SQL script; duplicate precheck documented.
+- **Tests**: combined real-Chrome E2E 10/10 after L3 health locator isolation fix; unit total 217/217 (adds 8 SQL coordination + 1 .NET SDK real API test); TS SDK 4 unit + 10 real API lab checks; HA lab 15/15; local performance profiles 100-2000 RPS (2000 RPS latency saturation documented).
+- **Docs/RC package**: RC review/test/security/db/HA/perf/workers/quotas/SDK/integration/known limitations/release/deployment/DR/rollback/acceptance docs; ADR-LINK-17; local package under ignored artifacts with manifest/checksums, sanitized config templates, SDK packages; no Production deploy/registry publish/Push/Merge/Tag.
+- **Pending**: real RASA/RabbitMQ/Redis/external webhook/TLS; secret manager/rotation drills; multi-host Staging HA/clock-skew/graceful shutdown/DB outage; SQL Server 2022/backup/restore/DR; load profiles/24h soak; independent security/accessibility review; `LINK-OPS-001..011` + L4 ops remain Pending.
