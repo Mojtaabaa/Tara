@@ -1,0 +1,13 @@
+{
+  "name": "tara-link-js",
+  "version": "1.0.0",
+  "description": "Lightweight TypeScript client for TARA Link Management API (server-side use only)",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/client.test.mjs"
+  }
+}

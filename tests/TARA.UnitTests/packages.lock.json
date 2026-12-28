@@ -501,6 +501,12 @@
           "TARA.Contracts": "[1.0.0, )"
         }
       },
+      "tara.link.client": {
+        "type": "Project",
+        "dependencies": {
+          "TARA.Contracts": "[1.0.0, )"
+        }
+      },
       "tara.linkresolver": {
         "type": "Project",
         "dependencies": {

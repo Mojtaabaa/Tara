@@ -22,6 +22,9 @@
     <Project Path="src/Shared/TARA.Contracts/TARA.Contracts.csproj" />
     <Project Path="src/Shared/TARA.Intelligence/TARA.Intelligence.csproj" />
   </Folder>
+  <Folder Name="/src/Sdk/">
+    <Project Path="src/Sdk/TARA.Link.Client/TARA.Link.Client.csproj" />
+  </Folder>
   <Folder Name="/poc/">
     <Project Path="poc/TARA.Poc.MockBackend/TARA.Poc.MockBackend.csproj" />
     <Project Path="poc/TARA.Poc.Proxy/TARA.Poc.Proxy.csproj" />
