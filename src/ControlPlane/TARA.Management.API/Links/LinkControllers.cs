@@ -660,6 +660,9 @@ public sealed class LinkCapabilitiesController(IConfiguration configuration) : C
             ["retention"] = configuration.GetValue("Tara:Link:Retention:Enabled", true),
             ["cache"] = configuration.GetValue("Tara:Link:Cache:Enabled", false),
             ["distributedRateLimit"] = configuration.GetValue("Tara:Link:RateLimit:Distributed:Enabled", false),
+            ["routing"] = configuration.GetValue("Tara:Link:Routing:Enabled", false),
+            ["routingExperiments"] = configuration.GetValue("Tara:Link:Routing:ExperimentsEnabled", false),
+            ["routingHealth"] = configuration.GetValue("Tara:Link:Health:Enabled", false),
         };
         return Ok(new LinkCapabilitiesDto(enabled, permissions, features));
     }

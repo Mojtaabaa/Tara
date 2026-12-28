@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TARA.Management.API.Security;
 using TARA.Persistence.Links;
@@ -114,3 +114,4 @@ public abstract class LinkControllerBase(LinkTenantStore tenants) : ControllerBa
             throw new LinkFeatureDisabledException($"Enable {configurationKey} to use this TARA Link capability.");
     }
 }
+

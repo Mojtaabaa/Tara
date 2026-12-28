@@ -49,6 +49,9 @@ public static class LinkPolicies
     public const string SettingsManage = "TaraLinkSettingsManage";
     public const string Purge = "TaraLinkPurge";
     public const string SecurityManage = "TaraLinkSecurityManage";
+    public const string RoutingView = "TaraLinkRoutingView";
+    public const string RoutingManage = "TaraLinkRoutingManage";
+    public const string RoutingPublish = "TaraLinkRoutingPublish";
 }
 
 public static class LinkPermissionCatalog

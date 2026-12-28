@@ -12,7 +12,8 @@ public sealed record LinkResolverState(
     Guid EnvironmentId,
     IReadOnlyDictionary<string, LinkResolverDomain> DomainsByHost,
     IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, LinkResolverLink>> LinksByDomain,
-    IReadOnlySet<string> ReservedSlugs);
+    IReadOnlySet<string> ReservedSlugs,
+    LinkResolverDocument? Document = null);
 
 public sealed class LinkResolverPolicyProvider : IDisposable
 {
@@ -134,7 +135,8 @@ public sealed class LinkResolverPolicyProvider : IDisposable
             envelope.Resolver.EnvironmentId,
             domains,
             immutableLinks,
-            reserved);
+            reserved,
+            envelope.Resolver);
 
         lock (_gate)
         {

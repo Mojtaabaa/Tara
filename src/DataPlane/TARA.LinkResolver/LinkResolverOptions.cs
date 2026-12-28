@@ -12,6 +12,13 @@ public sealed class LinkResolverOptions
     public LinkRateLimitOptions RateLimit { get; set; } = new();
     public LinkSecurityOptions Security { get; set; } = new();
     public LinkGeoIpOptions GeoIp { get; set; } = new();
+    public LinkRoutingOptions Routing { get; set; } = new();
+}
+
+public sealed class LinkRoutingOptions
+{
+    public bool Enabled { get; set; }
+    public List<string> TrustedNetworks { get; set; } = [];
 }
 
 public sealed class LinkAnalyticsOptions

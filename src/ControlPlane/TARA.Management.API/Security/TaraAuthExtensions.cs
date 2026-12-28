@@ -120,6 +120,9 @@ public static class TaraAuthExtensions
             AddLinkPermissionPolicy(options, LinkPolicies.SettingsManage, LinkPermissions.SettingsManage);
             AddLinkPermissionPolicy(options, LinkPolicies.Purge, LinkPermissions.Purge);
             AddLinkPermissionPolicy(options, LinkPolicies.SecurityManage, LinkPermissions.SecurityManage);
+            AddLinkPermissionPolicy(options, LinkPolicies.RoutingView, LinkPermissions.RoutingView);
+            AddLinkPermissionPolicy(options, LinkPolicies.RoutingManage, LinkPermissions.RoutingManage);
+            AddLinkPermissionPolicy(options, LinkPolicies.RoutingPublish, LinkPermissions.RoutingPublish);
         });
 
         return services;

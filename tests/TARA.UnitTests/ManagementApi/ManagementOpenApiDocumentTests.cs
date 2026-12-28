@@ -136,15 +136,19 @@ public sealed class ManagementOpenApiDocumentTests(ManagementApiFactory factory)
 
 public sealed class ManagementApiFactory : WebApplicationFactory<Program>
 {
+    private readonly string _dbName = $"tara-tests-{Guid.NewGuid():N}";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting("Tara:UseInMemoryDatabase", "true");
+        builder.UseSetting("Tara:InMemoryDatabaseName", _dbName);
         builder.ConfigureAppConfiguration((_, config) =>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Tara:UseInMemoryDatabase"] = "true",
-                ["Tara:InMemoryDatabaseName"] = $"tara-tests-{Guid.NewGuid():N}",
+                ["Tara:InMemoryDatabaseName"] = _dbName,
                 ["Tara:Pilot:SeedDefaults"] = "false",
                 ["Tara:Integrations:RabbitMq:Enabled"] = "false",
             });

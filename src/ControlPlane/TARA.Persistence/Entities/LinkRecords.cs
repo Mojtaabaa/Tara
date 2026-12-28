@@ -92,6 +92,10 @@ public sealed class LinkRecord
     public string? QuarantinedReason { get; set; }
     public DateTime? QuarantinedUtc { get; set; }
     public string? QuarantinedBy { get; set; }
+    public string RoutingAlgorithm { get; set; } = "Priority";
+    public bool RoutingHealthAware { get; set; }
+    public bool RoutingRequireHealthy { get; set; }
+    public Guid? ManualDestinationId { get; set; }
     public long TotalClicks { get; set; }
     public DateTime? LastAccessedUtc { get; set; }
     public DateTime? DeletedUtc { get; set; }
@@ -115,13 +119,20 @@ public sealed class LinkDestinationRecord
     public Guid LinkId { get; set; }
     public string Url { get; set; } = string.Empty;
     public string? Label { get; set; }
+    public string? Name { get; set; }
+    public string? Description { get; set; }
     public int Priority { get; set; }
     public int Weight { get; set; } = 100;
     public bool IsPrimary { get; set; } = true;
+    public bool IsDefault { get; set; }
+    public bool IsFallback { get; set; }
     public bool IsEnabled { get; set; } = true;
     public DateTime? ValidFromUtc { get; set; }
     public DateTime? ValidUntilUtc { get; set; }
     public string? HealthPolicy { get; set; }
+    public Guid? HealthCheckPolicyId { get; set; }
+    public string TagsJson { get; set; } = "[]";
+    public string MetadataJson { get; set; } = "{}";
     public DateTime CreatedUtc { get; set; }
     public string CreatedBy { get; set; } = string.Empty;
     public DateTime UpdatedUtc { get; set; }
@@ -198,6 +209,13 @@ public sealed class LinkClickEventRecord
     public Guid? TenantId { get; set; }
     public Guid? LinkId { get; set; }
     public Guid? DomainId { get; set; }
+    public Guid? DestinationId { get; set; }
+    public Guid? RuleId { get; set; }
+    public Guid? ExperimentId { get; set; }
+    public Guid? VariantId { get; set; }
+    public string? DecisionReason { get; set; }
+    public int? PolicyVersion { get; set; }
+    public string? CorrelationId { get; set; }
     public DateTime OccurredUtc { get; set; }
     public DateTime ReceivedUtc { get; set; }
     public string Outcome { get; set; } = string.Empty;
@@ -371,6 +389,149 @@ public sealed class LinkAbuseReportRecord
     public DateTime? ReviewedUtc { get; set; }
     public string? ReviewedBy { get; set; }
     public string? ReportedBy { get; set; }
+}
+
+public sealed class LinkRoutingRuleRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid LinkId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int Priority { get; set; }
+    public bool IsEnabled { get; set; } = true;
+    public DateTime? StartUtc { get; set; }
+    public DateTime? EndUtc { get; set; }
+    public string ConditionsJson { get; set; } = "{}";
+    public Guid TargetDestinationId { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
+    public DateTime UpdatedUtc { get; set; }
+    public string? UpdatedBy { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+    public LinkRecord Link { get; set; } = null!;
+}
+
+public sealed class LinkExperimentRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid LinkId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Status { get; set; } = "Draft";
+    public string Metric { get; set; } = "Redirects";
+    public DateTime? StartUtc { get; set; }
+    public DateTime? EndUtc { get; set; }
+    public Guid? WinnerVariantId { get; set; }
+    public string Salt { get; set; } = string.Empty;
+    public DateTime CreatedUtc { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
+    public DateTime UpdatedUtc { get; set; }
+    public string? UpdatedBy { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+    public LinkRecord Link { get; set; } = null!;
+    public ICollection<LinkExperimentVariantRecord> Variants { get; set; } = [];
+}
+
+public sealed class LinkExperimentVariantRecord
+{
+    public Guid Id { get; set; }
+    public Guid ExperimentId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public Guid DestinationId { get; set; }
+    public int Weight { get; set; } = 50;
+    public bool IsControl { get; set; }
+    public bool IsEnabled { get; set; } = true;
+    public LinkExperimentRecord Experiment { get; set; } = null!;
+}
+
+public sealed class LinkConversionEventRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid LinkId { get; set; }
+    public Guid ExperimentId { get; set; }
+    public Guid? VariantId { get; set; }
+    public string EventName { get; set; } = string.Empty;
+    public string VisitorKeyHash { get; set; } = string.Empty;
+    public string? Value { get; set; }
+    public string? IdempotencyKey { get; set; }
+    public DateTime OccurredUtc { get; set; }
+    public DateTime ReceivedUtc { get; set; }
+}
+
+public sealed class LinkHealthCheckPolicyRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid? TenantId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public bool Enabled { get; set; }
+    public string Method { get; set; } = "GET";
+    public string? HealthCheckPath { get; set; }
+    public int TimeoutMs { get; set; } = 3000;
+    public int IntervalSeconds { get; set; } = 30;
+    public string ExpectedStatusCodesJson { get; set; } = "[200]";
+    public int FailureThreshold { get; set; } = 3;
+    public int RecoveryThreshold { get; set; } = 2;
+    public int CooldownSeconds { get; set; } = 30;
+    public int MaxResponseSizeBytes { get; set; } = 65536;
+    public bool AllowPrivateNetwork { get; set; }
+    public string AllowedPrivateHostsJson { get; set; } = "[]";
+    public int? DegradedLatencyMs { get; set; }
+    public bool FollowRedirects { get; set; }
+    public int MaxRedirects { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
+    public DateTime UpdatedUtc { get; set; }
+    public string? UpdatedBy { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+}
+
+public sealed class LinkDestinationHealthRecord
+{
+    public Guid DestinationId { get; set; }
+    public string Status { get; set; } = "Unknown";
+    public int ConsecutiveFailures { get; set; }
+    public int ConsecutiveSuccesses { get; set; }
+    public DateTime? LastCheckedUtc { get; set; }
+    public DateTime? LastSuccessUtc { get; set; }
+    public DateTime? LastFailureUtc { get; set; }
+    public int? LastLatencyMs { get; set; }
+    public string? LastError { get; set; }
+    public DateTime? NextProbeUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+    public bool LastCheckManual { get; set; }
+}
+
+public sealed class LinkDestinationHealthHistoryRecord
+{
+    public Guid Id { get; set; }
+    public Guid DestinationId { get; set; }
+    public string Status { get; set; } = "Unknown";
+    public string PreviousStatus { get; set; } = "Unknown";
+    public DateTime CheckedUtc { get; set; }
+    public int? LatencyMs { get; set; }
+    public string? Error { get; set; }
+    public string Source { get; set; } = "ActiveProbe";
+}
+
+public sealed class LinkRoutingHistoryRecord
+{
+    public Guid Id { get; set; }
+    public Guid EnvironmentId { get; set; }
+    public Guid? TenantId { get; set; }
+    public Guid? LinkId { get; set; }
+    public string EntityType { get; set; } = string.Empty;
+    public Guid? EntityId { get; set; }
+    public string Action { get; set; } = string.Empty;
+    public string Actor { get; set; } = string.Empty;
+    public DateTime CreatedUtc { get; set; }
+    public string? Summary { get; set; }
 }
 
 public sealed class LinkAnalyticsDeadLetterRecord

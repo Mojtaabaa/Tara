@@ -293,7 +293,13 @@ public sealed record LinkClickEventDto(
     string? UtmMedium = null,
     string? UtmCampaign = null,
     string? UtmTerm = null,
-    string? UtmContent = null);
+    string? UtmContent = null,
+    Guid? RuleId = null,
+    Guid? ExperimentId = null,
+    Guid? VariantId = null,
+    string? DecisionReason = null,
+    int? PolicyVersion = null,
+    string? CorrelationId = null);
 
 public sealed record SetLinkPasswordRequest(string Password);
 

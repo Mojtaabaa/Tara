@@ -63,6 +63,43 @@ public sealed class TaraLinkOpenApiOperationTransformer : IOpenApiOperationTrans
         if (path.Contains("/link-qr-templates", StringComparison.OrdinalIgnoreCase))
             return method is "POST" or "PUT";
 
+        if (path.Contains("/destinations", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/destinations", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/routing-policy", StringComparison.OrdinalIgnoreCase))
+            return method is "GET" or "PUT";
+
+        if (path.Contains("/routing-rules", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/routing-rules", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.EndsWith("/reorder", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/experiments", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/experiments", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            if (path.EndsWith("/analytics", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/conversions", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/winner", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return method is "GET" or "PUT";
+        }
+
+        if (path.Contains("/link-health-policies", StringComparison.OrdinalIgnoreCase))
+        {
+            if (path.EndsWith("/link-health-policies", StringComparison.OrdinalIgnoreCase))
+                return method == "POST";
+            return method is "GET" or "PUT";
+        }
+
         if (path.Contains("/link-domains", StringComparison.OrdinalIgnoreCase))
         {
             if (path.EndsWith("/link-domains", StringComparison.OrdinalIgnoreCase))

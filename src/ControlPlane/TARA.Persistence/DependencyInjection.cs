@@ -63,6 +63,13 @@ public static class DependencyInjection
         services.AddScoped<LinkQrService>();
         services.AddScoped<LinkImportExportService>();
         services.AddScoped<LinkModerationService>();
+        services.AddScoped<LinkRoutingHistoryWriter>();
+        services.AddScoped<LinkDestinationService>();
+        services.AddScoped<LinkRoutingRuleService>();
+        services.AddScoped<LinkExperimentService>();
+        services.AddScoped<LinkHealthService>();
+        services.AddScoped<LinkRoutingSimulatorService>();
+        services.AddScoped<LinkRoutingTraceService>();
         services.AddScoped<LinkSnapshotCompiler>();
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<IActivityLogWriter, ActivityLogWriter>();

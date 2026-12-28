@@ -41,7 +41,9 @@ public sealed record LinkResolverLink(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] LinkResolverAccessPolicy? AccessPolicy = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int RateLimitPerMinute = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RateLimitDistributed = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RateLimitFailOpen = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RateLimitFailOpen = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] IReadOnlyList<LinkResolverDestination>? Destinations = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] LinkResolverRoutingPolicy? RoutingPolicy = null);
 
 public sealed record LinkResolverAccessPolicy(
     IReadOnlyList<string>? AllowedCidrs = null,
@@ -62,7 +64,9 @@ public sealed record LinkResolverQueryPolicy(
     IReadOnlyDictionary<string, string> FixedParams,
     LinkUtmDto? Utm);
 
-public sealed record LinkResolverSettings(IReadOnlyList<string> ReservedSlugs);
+public sealed record LinkResolverSettings(
+    IReadOnlyList<string> ReservedSlugs,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] IReadOnlyList<string>? AllowedHeaders = null);
 
 public sealed record LinkSnapshotEnvelope(
     int Version,

@@ -186,7 +186,7 @@ public static class LinkEtag
         var supplied = NormalizeIfMatch(header);
         if (string.IsNullOrEmpty(supplied))
             throw new LinkPreconditionRequiredException("If-Match header is required.");
-        if (!string.Equals(supplied, currentToken, StringComparison.Ordinal))
+        if (!string.Equals(supplied, NormalizeIfMatch(currentToken), StringComparison.Ordinal))
             throw new LinkPreconditionFailedException("The resource was modified by another request.");
     }
 }

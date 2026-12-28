@@ -17,6 +17,7 @@ public sealed class LinkResolverMiddleware(
     LinkResolverPolicyProvider policies,
     ILinkRateLimiter rateLimiter,
     ILinkDistributedRateLimiter distributedRateLimiter,
+    ILinkRoutingSelectionState routingState,
     ILinkEventSink eventSink,
     ILinkProtectionClient protectionClient,
     ILinkGeoIpResolver geoIpResolver,
@@ -232,11 +233,25 @@ public sealed class LinkResolverMiddleware(
             return;
         }
 
-        if (!TryBuildDestination(context, state, domain, link, out var destination, out var failureStatus, out var failureCode))
+        var targetUrl = link.DestinationUrl;
+        LinkRoutingEventInfo? routingInfo = null;
+        if (settings.Routing.Enabled)
+        {
+            if (!TrySelectRoutingDestination(context, state, domain, link, settings, clientIp, agent,
+                    out targetUrl, out routingInfo, out var routeStatus, out var routeCode))
+            {
+                await CompleteErrorAsync(context, sw, routeStatus, routeCode, state, domain, link,
+                    "NoDestination", "routing", routingInfo);
+                return;
+            }
+        }
+
+        if (!TryBuildDestination(context, state, domain, link, out var destination, out var failureStatus, out var failureCode,
+                targetUrl))
         {
             await CompleteErrorAsync(context, sw, failureStatus, failureCode, state, domain, link,
                 failureCode == "invalid_redirect_loop" ? "Blocked" : "Error",
-                failureCode == "invalid_redirect_loop" ? "security" : "error");
+                failureCode == "invalid_redirect_loop" ? "security" : "error", routingInfo);
             return;
         }
 
@@ -250,7 +265,7 @@ public sealed class LinkResolverMiddleware(
         context.Response.Headers.CacheControl = "no-store";
 
         EnqueueEvent(context, state, domain, link, "Redirected", context.Response.StatusCode, resolutionMs, settings,
-            clientIp, agent);
+            clientIp, agent, routingInfo);
         if (isHead)
             return;
         await context.Response.CompleteAsync();
@@ -407,6 +422,27 @@ public sealed class LinkResolverMiddleware(
             return;
         }
 
+        var targetUrl = link.DestinationUrl;
+        LinkRoutingEventInfo? routingInfo = null;
+        if (settings.Routing.Enabled)
+        {
+            if (!TrySelectRoutingDestination(context, state, domain, link, settings, clientIp, agent,
+                    out targetUrl, out routingInfo, out var routeStatus, out var routeCode))
+            {
+                await CompleteErrorAsync(context, sw, routeStatus, routeCode, state, domain, link,
+                    "NoDestination", "routing", routingInfo);
+                return;
+            }
+        }
+        if (!TryBuildDestination(context, state, domain, link, out var preflightDestination, out var preflightStatus,
+                out var preflightCode, targetUrl))
+        {
+            await CompleteErrorAsync(context, sw, preflightStatus, preflightCode, state, domain, link,
+                preflightCode == "invalid_redirect_loop" ? "Blocked" : "Error",
+                preflightCode == "invalid_redirect_loop" ? "security" : "error", routingInfo);
+            return;
+        }
+
         // The signed confirmation token hash is the idempotency key for SQL consumption.
         var consumptionKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(csrf))).ToLowerInvariant();
         var consumption = await protectionClient.ConsumeUsageAsync(
@@ -429,18 +465,11 @@ public sealed class LinkResolverMiddleware(
                 "not_found" => (StatusCodes.Status404NotFound, "not_found", "NotFound"),
                 _ => (StatusCodes.Status503ServiceUnavailable, "service_unavailable", "Error"),
             };
-            await CompleteErrorAsync(context, sw, status, code, state, domain, link, outcome, "usage");
+            await CompleteErrorAsync(context, sw, status, code, state, domain, link, outcome, "usage", routingInfo);
             return;
         }
 
-        if (!TryBuildDestination(context, state, domain, link, out var destination, out var failureStatus, out var failureCode))
-        {
-            await CompleteErrorAsync(context, sw, failureStatus, failureCode, state, domain, link,
-                failureCode == "invalid_redirect_loop" ? "Blocked" : "Error",
-                failureCode == "invalid_redirect_loop" ? "security" : "error");
-            return;
-        }
-
+        var destination = preflightDestination;
         var resolutionMs = (int)Math.Max(0, sw.Elapsed.TotalMilliseconds);
         metrics.UsageConsumedTotal.Add(1);
         metrics.RedirectsTotal.Add(1, new KeyValuePair<string, object?>("redirect_type", StatusCodes.Status303SeeOther));
@@ -450,7 +479,7 @@ public sealed class LinkResolverMiddleware(
         ApplySecurityHeaders(context.Response);
         context.Response.Headers.CacheControl = "no-store";
         EnqueueEvent(context, state, domain, link, "Redirected", StatusCodes.Status303SeeOther, resolutionMs, settings,
-            clientIp, agent);
+            clientIp, agent, routingInfo);
         await context.Response.CompleteAsync();
     }
 
@@ -461,14 +490,15 @@ public sealed class LinkResolverMiddleware(
         LinkResolverLink link,
         out Uri? destination,
         out int failureStatus,
-        out string failureCode)
+        out string failureCode,
+        string? targetUrlOverride = null)
     {
         destination = null;
         failureStatus = StatusCodes.Status503ServiceUnavailable;
         failureCode = "service_unavailable";
         try
         {
-            if (!LinkUrlRules.TryValidateDestinationUrl(link.DestinationUrl, out var parsed, out _, allowPrivateNetwork: true) ||
+            if (!LinkUrlRules.TryValidateDestinationUrl(targetUrlOverride ?? link.DestinationUrl, out var parsed, out _, allowPrivateNetwork: true) ||
                 parsed is null)
                 return false;
 
@@ -517,14 +547,15 @@ public sealed class LinkResolverMiddleware(
         LinkResolverDomain domain,
         LinkResolverLink? link,
         string outcome,
-        string resultLabel)
+        string resultLabel,
+        LinkRoutingEventInfo? routing = null)
     {
         var resolutionMs = (int)Math.Max(0, sw.Elapsed.TotalMilliseconds);
         metrics.ErrorsTotal.Add(1, new KeyValuePair<string, object?>("result", resultLabel));
         metrics.ResolutionDuration.Record(sw.Elapsed.TotalMilliseconds);
         var agent = LinkUserAgentClassifier.Classify(context.Request.Headers.UserAgent.ToString());
         EnqueueEvent(context, state, domain, link, outcome, null, resolutionMs, options.Value,
-            context.Connection.RemoteIpAddress, agent);
+            context.Connection.RemoteIpAddress, agent, routing);
         await WriteErrorAsync(context, statusCode, code, options.Value);
     }
 
@@ -538,7 +569,8 @@ public sealed class LinkResolverMiddleware(
         int resolutionMs,
         LinkResolverOptions settings,
         IPAddress? clientIp,
-        LinkUserAgentInfo agent)
+        LinkUserAgentInfo agent,
+        LinkRoutingEventInfo? routing = null)
     {
         if (!settings.Analytics.Enabled)
             return;
@@ -560,7 +592,7 @@ public sealed class LinkResolverMiddleware(
                 ComputeVisitorKey(clientIp, agent, context.Request.Headers.UserAgent.ToString()),
                 ExtractReferrerHost(context.Request.Headers.Referer.ToString()),
                 agent.IsBot,
-                null,
+                routing?.DestinationId,
                 agent.DeviceType,
                 agent.Browser,
                 agent.OperatingSystem,
@@ -569,7 +601,13 @@ public sealed class LinkResolverMiddleware(
                 ClipQuery(context, "utm_medium"),
                 ClipQuery(context, "utm_campaign"),
                 ClipQuery(context, "utm_term"),
-                ClipQuery(context, "utm_content")));
+                ClipQuery(context, "utm_content"),
+                routing?.RuleId,
+                routing?.ExperimentId,
+                routing?.VariantId,
+                routing?.DecisionReason,
+                routing?.PolicyVersion,
+                context.TraceIdentifier));
         }
         catch (Exception ex)
         {
@@ -776,7 +814,7 @@ public sealed class LinkResolverMiddleware(
             Guid.NewGuid().ToString("N"));
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "text/html; charset=utf-8";
-        ApplySecurityHeaders(context.Response, allowForm: true, formOrigin: DestinationOrigin(link.DestinationUrl));
+        ApplySecurityHeaders(context.Response, allowForm: true, formOrigin: DestinationFormOrigins(link));
         context.Response.Headers.CacheControl = "no-store";
         if (retryAfterSeconds.HasValue)
             context.Response.Headers.RetryAfter = retryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture);
@@ -853,7 +891,7 @@ public sealed class LinkResolverMiddleware(
             Guid.NewGuid().ToString("N"));
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "text/html; charset=utf-8";
-        ApplySecurityHeaders(context.Response, allowForm: true, formOrigin: DestinationOrigin(link.DestinationUrl));
+        ApplySecurityHeaders(context.Response, allowForm: true, formOrigin: DestinationFormOrigins(link));
         context.Response.Headers.CacheControl = "no-store";
         if (isHead) return;
 
@@ -960,14 +998,18 @@ public sealed class LinkResolverMiddleware(
             $"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action {formAction}; frame-ancestors 'none'");
     }
 
-    private static string? DestinationOrigin(string? destinationUrl)
+    private static string? DestinationFormOrigins(LinkResolverLink link)
     {
-        if (string.IsNullOrWhiteSpace(destinationUrl) ||
-            !Uri.TryCreate(destinationUrl, UriKind.Absolute, out var uri) ||
-            uri.Scheme is not ("http" or "https") ||
-            !string.IsNullOrEmpty(uri.UserInfo))
-            return null;
-        return uri.GetLeftPart(UriPartial.Authority);
+        var origins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var urls = new List<string> { link.DestinationUrl };
+        if (link.Destinations is { Count: > 0 }) urls.AddRange(link.Destinations.Select(d => d.TargetUrl));
+        foreach (var url in urls)
+        {
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+                uri.Scheme is "http" or "https" && string.IsNullOrEmpty(uri.UserInfo))
+                origins.Add(uri.GetLeftPart(UriPartial.Authority));
+        }
+        return origins.Count == 0 ? null : string.Join(' ', origins);
     }
 
     public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, LinkResolverOptions settings)
@@ -997,6 +1039,8 @@ public sealed class LinkResolverMiddleware(
                 fa ? "لطفاً کمی بعد دوباره تلاش کنید." : "Please try again later."),
             "method_not_allowed" => (fa ? "درخواست مجاز نیست" : "Method not allowed",
                 fa ? "این نوع درخواست پشتیبانی نمی‌شود." : "This request method is not supported."),
+            "no_destination" => (fa ? "مقصدی برای این لینک در دسترس نیست" : "No destination is currently available",
+                fa ? "در حال حاضر مقصد سالمی برای این لینک وجود ندارد." : "No eligible healthy destination is available for this link."),
             "service_unavailable" => (fa ? "سرویس موقتاً در دسترس نیست" : "Service temporarily unavailable",
                 fa ? "لطفاً کمی بعد دوباره تلاش کنید." : "Please try again later."),
             "invalid_redirect_loop" => (fa ? "مقصد لینک نامعتبر است" : "Invalid link destination",
@@ -1067,4 +1111,105 @@ public sealed class LinkResolverMiddleware(
     }
 
     private sealed record LinkRateLimitedOutcome(bool Allowed, int RetryAfterSeconds, bool Unavailable);
+
+    private bool TrySelectRoutingDestination(
+        HttpContext context,
+        LinkResolverState state,
+        LinkResolverDomain domain,
+        LinkResolverLink link,
+        LinkResolverOptions settings,
+        IPAddress? clientIp,
+        LinkUserAgentInfo agent,
+        out string targetUrl,
+        out LinkRoutingEventInfo? routingInfo,
+        out int failureStatus,
+        out string failureCode)
+    {
+        targetUrl = link.DestinationUrl;
+        routingInfo = null;
+        failureStatus = StatusCodes.Status503ServiceUnavailable;
+        failureCode = "service_unavailable";
+        var document = state.Document;
+        if (document is null)
+        {
+            var allLinks = state.LinksByDomain.Values.SelectMany(m => m.Values).ToList();
+            document = new LinkResolverDocument(
+                state.EnvironmentId,
+                state.DomainsByHost.Values.ToList(),
+                allLinks,
+                new LinkResolverSettings(state.ReservedSlugs.ToList()));
+        }
+
+        var utcNow = DateTime.UtcNow;
+        var country = settings.GeoIp.Enabled ? geoIpResolver.ResolveCountry(clientIp) : null;
+        var language = context.Request.Headers.AcceptLanguage.ToString().Split(',')[0].Trim();
+        if (language.Length == 0) language = null;
+        var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in context.Request.Query)
+        {
+            var value = pair.Value.FirstOrDefault();
+            if (value is not null) query[pair.Key] = value;
+        }
+        var allowedHeaders = document.Settings.AllowedHeaders is { Count: > 0 }
+            ? document.Settings.AllowedHeaders
+            : LinkRoutingRuleSchema.DefaultAllowedHeaders;
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in allowedHeaders)
+        {
+            if (context.Request.Headers.TryGetValue(name, out var values) && values.Count > 0)
+                headers[name] = values.ToString();
+        }
+        var referrerDomain = ExtractReferrerHost(context.Request.Headers.Referer.ToString());
+        var trusted = clientIp is not null && settings.Routing.TrustedNetworks.Any(cidr =>
+            LinkCidrMatcher.TryParse(cidr, out var block) && block is not null && block.Contains(clientIp));
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        var routingContext = new LinkRoutingContext
+        {
+            EnvironmentId = state.EnvironmentId,
+            UtcNow = utcNow,
+            Country = country,
+            Region = null,
+            Language = language,
+            Device = agent.DeviceType,
+            Browser = agent.Browser,
+            OperatingSystem = agent.OperatingSystem,
+            UserAgent = userAgent,
+            IpAddress = clientIp?.ToString(),
+            TrustedNetwork = trusted,
+            ReferrerDomain = referrerDomain,
+            VisitorKey = ComputeVisitorKey(clientIp, agent, userAgent),
+            CorrelationId = context.TraceIdentifier,
+            Query = query,
+            Headers = headers,
+        };
+        var decision = LinkRoutingEngine.Evaluate(document, link, routingContext, routingState);
+        routingInfo = new LinkRoutingEventInfo(
+            decision.AppliedRuleId,
+            decision.Selected?.Destination.Id,
+            decision.ExperimentId,
+            decision.VariantId,
+            decision.DecisionReason,
+            state.Version);
+        var algorithm = LinkRoutingAlgorithms.Normalize(link.RoutingPolicy?.Algorithm ?? LinkRoutingAlgorithms.Priority);
+        metrics.RoutingDecisionsTotal.Add(1,
+            new KeyValuePair<string, object?>("reason", decision.DecisionReason),
+            new KeyValuePair<string, object?>("algorithm", algorithm));
+        if (decision.Selected is null)
+        {
+            metrics.NoDestinationTotal.Add(1,
+                new KeyValuePair<string, object?>("fallback_reason", decision.FallbackReason ?? "unknown"));
+            failureCode = "no_destination";
+            return false;
+        }
+        targetUrl = decision.Selected.TargetUrl;
+        return true;
+    }
+
+    private sealed record LinkRoutingEventInfo(
+        Guid? RuleId,
+        Guid? DestinationId,
+        Guid? ExperimentId,
+        Guid? VariantId,
+        string? DecisionReason,
+        int? PolicyVersion);
 }

@@ -69,6 +69,10 @@ builder.Services.AddHostedService<LinkAnalyticsPublishHostedService>();
 builder.Services.AddHostedService<LinkAnalyticsConsumerHostedService>();
 builder.Services.AddHostedService<LinkAnalyticsRollupHostedService>();
 builder.Services.AddHostedService<LinkJobHostedService>();
+builder.Services.AddSingleton<LinkDestinationHealthMetrics>();
+builder.Services.AddSingleton<ILinkProbeDnsResolver, SystemLinkProbeDnsResolver>();
+builder.Services.AddScoped<LinkDestinationProbeRunner>();
+builder.Services.AddHostedService<LinkDestinationHealthProbeHostedService>();
 builder.Services.AddSingleton(sp => new TaraForwardedHeadersPolicy(
     sp.GetRequiredService<IConfiguration>(),
     sp.GetRequiredService<ILogger<TaraForwardedHeadersPolicy>>(),

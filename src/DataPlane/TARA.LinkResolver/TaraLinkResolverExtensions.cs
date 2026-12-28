@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using TARA.Contracts.Links;
 
 namespace TARA.LinkResolver;
 
@@ -18,6 +19,7 @@ public static class TaraLinkResolverExtensions
         services.AddSingleton<LinkEventSink>();
         services.AddSingleton<ILinkEventSink>(sp => sp.GetRequiredService<LinkEventSink>());
         services.AddSingleton<ILinkRateLimiter, InMemoryLinkRateLimiter>();
+        services.AddSingleton<ILinkRoutingSelectionState, InMemoryLinkRoutingSelectionState>();
         services.AddSingleton<ILinkDistributedRateLimiter, RedisLinkDistributedRateLimiter>();
         services.AddSingleton<ILinkGeoIpResolver, LinkGeoIpResolver>();
         services.AddSingleton<ILinkProtectionClient, LinkProtectionClient>();

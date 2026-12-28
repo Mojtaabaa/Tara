@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using TARA.Common.Links;
 using TARA.Common.Snapshots;
 using TARA.Contracts.Links;
@@ -7,7 +8,10 @@ using TARA.Persistence.Entities;
 
 namespace TARA.Persistence.Links;
 
-public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService settings)
+public sealed class LinkSnapshotCompiler(
+    TaraDbContext db,
+    LinkSettingsService settings,
+    IConfiguration? configuration = null)
 {
     public async Task<LinkResolverDocument> CompileDocumentAsync(Guid environmentId, CancellationToken cancellationToken)
     {
@@ -26,6 +30,28 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
             .Include(l => l.Destinations)
             .OrderBy(l => l.DomainId).ThenBy(l => l.Slug)
             .ToListAsync(cancellationToken);
+        var linkIds = links.Select(l => l.Id).ToList();
+        var rules = await db.LinkRoutingRules.AsNoTracking()
+            .Where(r => r.EnvironmentId == environmentId && linkIds.Contains(r.LinkId))
+            .OrderBy(r => r.Priority).ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken);
+        var experiments = await db.LinkExperiments.AsNoTracking()
+            .Where(e => e.EnvironmentId == environmentId && linkIds.Contains(e.LinkId))
+            .Include(e => e.Variants)
+            .OrderByDescending(e => e.UpdatedUtc)
+            .ToListAsync(cancellationToken);
+        var policies = await db.LinkHealthCheckPolicies.AsNoTracking()
+            .Where(p => p.EnvironmentId == environmentId)
+            .ToListAsync(cancellationToken);
+        var policyMap = policies.ToDictionary(p => p.Id);
+        var destinationIds = links.SelectMany(l => l.Destinations.Select(d => d.Id)).ToList();
+        var states = await db.LinkDestinationHealthStates.AsNoTracking()
+            .Where(h => destinationIds.Contains(h.DestinationId))
+            .ToListAsync(cancellationToken);
+        var stateMap = states.ToDictionary(s => s.DestinationId);
+
+        var rulesByLink = rules.GroupBy(r => r.LinkId).ToDictionary(g => g.Key, g => g.ToList());
+        var experimentsByLink = experiments.GroupBy(e => e.LinkId).ToDictionary(g => g.Key, g => g.ToList());
 
         var resolverDomains = domains.Select(d => new LinkResolverDomain(
             d.Id,
@@ -48,6 +74,89 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
 
             var policy = LinkService.ParsePolicy(link.QueryPolicyJson);
             var accessPolicy = LinkSecurityService.ParseAccessPolicy(link.AccessPolicyJson);
+
+            var resolverDestinations = link.Destinations
+                .OrderBy(d => d.Priority).ThenBy(d => d.CreatedUtc)
+                .Select(d =>
+                {
+                    stateMap.TryGetValue(d.Id, out var state);
+                    LinkResolverDestinationHealth? health = null;
+                    if (d.HealthCheckPolicyId is { } policyId && policyMap.TryGetValue(policyId, out var hp))
+                    {
+                        var validFor = Math.Max(hp.IntervalSeconds * 3, 30);
+                        health = new LinkResolverDestinationHealth(
+                            state?.Status ?? LinkHealthStatuses.Unknown,
+                            state?.LastCheckedUtc,
+                            validFor);
+                    }
+                    return new LinkResolverDestination(
+                        d.Id,
+                        string.IsNullOrWhiteSpace(d.Name) ? (d.Label ?? "Destination") : d.Name,
+                        d.Url,
+                        d.Priority,
+                        d.Weight,
+                        d.IsEnabled,
+                        d.IsDefault,
+                        d.IsFallback,
+                        d.IsPrimary,
+                        d.ValidFromUtc,
+                        d.ValidUntilUtc,
+                        d.HealthCheckPolicyId is not null,
+                        health);
+                }).ToList();
+
+            var resolverRules = new List<LinkResolverRoutingRule>();
+            if (rulesByLink.TryGetValue(link.Id, out var linkRules))
+            {
+                foreach (var rule in linkRules)
+                {
+                    if (!link.Destinations.Any(d => d.Id == rule.TargetDestinationId))
+                        throw new LinkValidationException([$"Routing rule '{rule.Name}' references a missing destination."]);
+                    resolverRules.Add(new LinkResolverRoutingRule(
+                        rule.Id,
+                        rule.Name,
+                        rule.Priority,
+                        rule.IsEnabled,
+                        rule.StartUtc,
+                        rule.EndUtc,
+                        LinkRoutingRuleService.ParseConditions(rule.ConditionsJson),
+                        rule.TargetDestinationId));
+                }
+            }
+
+            LinkResolverExperiment? resolverExperiment = null;
+            if (experimentsByLink.TryGetValue(link.Id, out var linkExperiments))
+            {
+                var selectedExperiment = linkExperiments.FirstOrDefault(e =>
+                    e.Status == "Running" || (e.Status == "Completed" && e.WinnerVariantId != null));
+                if (selectedExperiment is not null)
+                {
+                    if (selectedExperiment.Variants.Any(v => !link.Destinations.Any(d => d.Id == v.DestinationId)))
+                        throw new LinkValidationException([$"Experiment '{selectedExperiment.Name}' references a missing destination."]);
+                    resolverExperiment = new LinkResolverExperiment(
+                        selectedExperiment.Id,
+                        selectedExperiment.Name,
+                        selectedExperiment.Status,
+                        selectedExperiment.StartUtc,
+                        selectedExperiment.EndUtc,
+                        selectedExperiment.Metric,
+                        selectedExperiment.WinnerVariantId,
+                        selectedExperiment.Salt,
+                        selectedExperiment.Variants.OrderBy(v => v.Id).Select(v =>
+                            new LinkResolverExperimentVariant(v.Id, v.Name, v.DestinationId, v.Weight, v.IsControl, v.IsEnabled)).ToList());
+                }
+            }
+
+            var nonLegacyRouting =
+                link.Destinations.Count > 1 ||
+                link.RoutingAlgorithm != LinkRoutingAlgorithms.Priority ||
+                link.RoutingHealthAware ||
+                link.RoutingRequireHealthy ||
+                link.ManualDestinationId.HasValue ||
+                resolverRules.Count > 0 ||
+                resolverExperiment is not null ||
+                link.Destinations.Any(d => d.HealthCheckPolicyId is not null && link.RoutingHealthAware || !d.IsPrimary || d.IsFallback || !d.IsEnabled);
+
             resolverLinks.Add(new LinkResolverLink(
                 link.Id,
                 link.DomainId,
@@ -74,7 +183,17 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
                 AccessPolicy: MapAccessPolicy(accessPolicy),
                 RateLimitPerMinute: link.RateLimitPerMinute ?? 0,
                 RateLimitDistributed: link.RateLimitDistributed,
-                RateLimitFailOpen: link.RateLimitFailOpen));
+                RateLimitFailOpen: link.RateLimitFailOpen,
+                Destinations: nonLegacyRouting ? resolverDestinations : null,
+                RoutingPolicy: nonLegacyRouting
+                    ? new LinkResolverRoutingPolicy(
+                        link.RoutingAlgorithm,
+                        link.RoutingHealthAware,
+                        link.RoutingRequireHealthy,
+                        link.ManualDestinationId,
+                        resolverRules.Count > 0 ? resolverRules : null,
+                        resolverExperiment)
+                    : null));
         }
 
         var reserved = effective.ReservedSlugs
@@ -84,7 +203,10 @@ public sealed class LinkSnapshotCompiler(TaraDbContext db, LinkSettingsService s
             .Distinct(StringComparer.Ordinal)
             .OrderBy(s => s, StringComparer.Ordinal)
             .ToList();
-        var resolverSettings = new LinkResolverSettings(reserved);
+        var allowedHeaders = configuration?.GetSection("Tara:Link:Routing:AllowedHeaders").Get<string[]>();
+        var resolverSettings = new LinkResolverSettings(
+            reserved,
+            allowedHeaders is { Length: > 0 } ? allowedHeaders : null);
         return new LinkResolverDocument(environmentId, resolverDomains, resolverLinks, resolverSettings);
     }
 
