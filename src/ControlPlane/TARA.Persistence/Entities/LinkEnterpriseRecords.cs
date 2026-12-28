@@ -126,6 +126,9 @@ public sealed class LinkWebhookDeliveryRecord
     public DateTime? DeliveredUtc { get; set; }
     public Guid? ReplayOfDeliveryId { get; set; }
     public int ConsecutiveFailures { get; set; }
+    public string? ClaimedBy { get; set; }
+    public Guid? ClaimToken { get; set; }
+    public DateTime? ClaimedUntilUtc { get; set; }
 }
 
 public sealed class LinkCampaignRecord
@@ -216,6 +219,9 @@ public sealed class LinkNotificationRecord
     public DateTime CreatedUtc { get; set; }
     public DateTime? NextAttemptUtc { get; set; }
     public DateTime? SentUtc { get; set; }
+    public string? ClaimedBy { get; set; }
+    public Guid? ClaimToken { get; set; }
+    public DateTime? ClaimedUntilUtc { get; set; }
 }
 
 public sealed class LinkScheduledReportRecord
@@ -242,6 +248,9 @@ public sealed class LinkScheduledReportRecord
     public DateTime UpdatedUtc { get; set; }
     public string? UpdatedBy { get; set; }
     public byte[] RowVersion { get; set; } = [];
+    public string? ClaimedBy { get; set; }
+    public Guid? ClaimToken { get; set; }
+    public DateTime? ClaimedUntilUtc { get; set; }
 }
 
 public sealed class LinkScheduledReportRunRecord
@@ -279,4 +288,16 @@ public sealed class LinkEventInboxRecord
     public Guid EventId { get; set; }
     public string Handler { get; set; } = string.Empty;
     public DateTime ProcessedUtc { get; set; }
+}
+
+public sealed class LinkWorkerLeaseRecord
+{
+    public Guid Id { get; set; }
+    public string WorkerName { get; set; } = string.Empty;
+    public string ResourceKey { get; set; } = string.Empty;
+    public string OwnerId { get; set; } = string.Empty;
+    public Guid LeaseToken { get; set; }
+    public DateTime AcquiredUtc { get; set; }
+    public DateTime RenewedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
 }

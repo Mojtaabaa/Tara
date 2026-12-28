@@ -106,11 +106,23 @@ public sealed class LinkLifecycleAutomationHostedService(
                     await using var scope = scopeFactory.CreateAsyncScope();
                     var db = scope.ServiceProvider.GetRequiredService<TaraDbContext>();
                     var automation = scope.ServiceProvider.GetRequiredService<LinkAutomationService>();
+                    var leases = scope.ServiceProvider.GetRequiredService<LinkWorkerLeaseService>();
                     var envIds = await db.Environments.AsNoTracking().Select(e => e.Id).ToListAsync(stoppingToken);
+                    var lease = TimeSpan.FromSeconds(Math.Clamp(configuration.GetValue("Tara:Link:Automation:WorkerLeaseSeconds", 240), 30, 1800));
                     foreach (var envId in envIds)
                     {
                         if (stoppingToken.IsCancellationRequested) break;
-                        await automation.RunOnceAsync(envId, stoppingToken);
+                        var token = await leases.TryAcquireAsync("lifecycle-automation", envId.ToString("N"), lease, stoppingToken);
+                        if (token is null) continue; // another node/worker owns this environment cycle
+                        try
+                        {
+                            await automation.RunOnceAsync(envId, stoppingToken);
+                        }
+                        finally
+                        {
+                            try { await leases.ReleaseAsync("lifecycle-automation", envId.ToString("N"), token.Value, CancellationToken.None); }
+                            catch (Exception ex) { logger.LogDebug(ex, "Lifecycle lease release failed for {EnvironmentId}.", envId); }
+                        }
                     }
                 }
             }

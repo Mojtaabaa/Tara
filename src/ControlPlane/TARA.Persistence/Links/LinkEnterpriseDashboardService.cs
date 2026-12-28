@@ -35,8 +35,16 @@ public sealed class LinkEnterpriseDashboardService(
         if (tenantFilter.HasValue) consumersQuery = consumersQuery.Where(c => c.TenantId == tenantFilter.Value);
         var consumers = await consumersQuery.CountAsync(cancellationToken);
         var consumersActive = await consumersQuery.CountAsync(c => c.IsActive && (c.ExpiresUtc == null || c.ExpiresUtc > now), cancellationToken);
-        var apiRequests = await db.LinkApiConsumerUsage.AsNoTracking()
-            .Where(u => u.EnvironmentId == env && u.HourUtc >= now.AddHours(-24)).SumAsync(u => (long?)u.Requests, cancellationToken) ?? 0L;
+        var dashboardUsageQuery = db.LinkApiConsumerUsage.AsNoTracking()
+            .Where(u => u.EnvironmentId == env && u.HourUtc >= now.AddHours(-24));
+        if (tenantFilter.HasValue)
+        {
+            var tenantConsumers = db.LinkApiConsumers.AsNoTracking()
+                .Where(c => c.EnvironmentId == env && c.TenantId == tenantFilter.Value)
+                .Select(c => c.Id);
+            dashboardUsageQuery = dashboardUsageQuery.Where(u => tenantConsumers.Contains(u.ConsumerId));
+        }
+        var apiRequests = await dashboardUsageQuery.SumAsync(u => (long?)u.Requests, cancellationToken) ?? 0L;
         var domainsQuery = db.LinkDomains.AsNoTracking().Where(d => d.EnvironmentId == env && d.DeletedUtc == null);
         if (tenantFilter.HasValue) domainsQuery = domainsQuery.Where(d => d.TenantId == tenantFilter.Value);
         var domains = await domainsQuery.CountAsync(cancellationToken);
@@ -70,7 +78,9 @@ public sealed class LinkEnterpriseDashboardService(
         var reportRunsQuery = db.LinkScheduledReportRuns.AsNoTracking().Where(r => r.EnvironmentId == env && r.StartedUtc >= since30);
         if (tenantFilter.HasValue) reportRunsQuery = reportRunsQuery.Where(r => r.TenantId == tenantFilter.Value);
         var reportRuns = await reportRunsQuery.CountAsync(cancellationToken);
-        var analyticsCount = await db.LinkClickEvents.AsNoTracking().CountAsync(e => e.EnvironmentId == env && e.OccurredUtc >= since30, cancellationToken);
+        var analyticsQuery = db.LinkClickEvents.AsNoTracking().Where(e => e.EnvironmentId == env && e.OccurredUtc >= since30);
+        if (tenantFilter.HasValue) analyticsQuery = analyticsQuery.Where(e => e.TenantId == tenantFilter.Value);
+        var analyticsCount = await analyticsQuery.CountAsync(cancellationToken);
         var nodes = await db.ProxyNodes.AsNoTracking().Where(n => n.EnvironmentId == env).ToListAsync(cancellationToken);
         var nodesHealthy = nodes.Count(n => n.Enabled && n.LastSeenUtc >= now.AddMinutes(-10));
         var trafficByTenant = await dailyQuery
@@ -117,8 +127,15 @@ public sealed class LinkEnterpriseDashboardService(
             var active = await links.CountAsync(cancellationToken);
             var consumers = db.LinkApiConsumers.AsNoTracking().Where(c => c.EnvironmentId == env && c.TenantId == scope && c.RevokedUtc == null);
             var consumerCount = await consumers.CountAsync(cancellationToken);
-            var apiRequests = await db.LinkApiConsumerUsage.AsNoTracking()
-                .Where(u => u.EnvironmentId == env && u.HourUtc >= DateTime.UtcNow.AddHours(-24)).SumAsync(u => (long?)u.Requests, cancellationToken) ?? 0L;
+            var scopeUsage = db.LinkApiConsumerUsage.AsNoTracking()
+                .Where(u => u.EnvironmentId == env && u.HourUtc >= DateTime.UtcNow.AddHours(-24));
+            if (scope.HasValue)
+            {
+                var scopeConsumers = db.LinkApiConsumers.AsNoTracking()
+                    .Where(c => c.EnvironmentId == env && c.TenantId == scope.Value).Select(c => c.Id);
+                scopeUsage = scopeUsage.Where(u => scopeConsumers.Contains(u.ConsumerId));
+            }
+            var apiRequests = await scopeUsage.SumAsync(u => (long?)u.Requests, cancellationToken) ?? 0L;
             var webhooks = db.LinkWebhookSubscriptions.AsNoTracking().Where(w => w.EnvironmentId == env && w.TenantId == scope);
             var webhookCount = await webhooks.CountAsync(cancellationToken);
             rows.Add(new LinkQuotaUtilizationRow(scope,
@@ -219,13 +236,15 @@ public sealed class LinkAutomationService(
         return new LinkAutomationRunResultDto(environmentId, now, expiredDisabled, expiringNotified, archived, policyViolations, quarantined, inactive);
     }
 
-    public async Task<IReadOnlyList<LinkInactiveLinkDto>> ListInactiveLinksAsync(Guid environmentId, int days, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LinkInactiveLinkDto>> ListInactiveLinksAsync(LinkAccessContext access, int days, CancellationToken cancellationToken)
     {
+        await tenants.EnsureEnvironmentAsync(access.EnvironmentId, cancellationToken);
         var cutoff = DateTime.UtcNow.AddDays(-Math.Clamp(days, 1, 3650));
-        return await db.Links.AsNoTracking()
-            .Where(l => l.EnvironmentId == environmentId && l.DeletedUtc == null && l.IsEnabled && l.ArchivedUtc == null &&
+        var query = tenants.ScopeLinks(db.Links.AsNoTracking(), access)
+            .Where(l => l.EnvironmentId == access.EnvironmentId && l.DeletedUtc == null && l.IsEnabled && l.ArchivedUtc == null &&
                         ((l.LastAccessedUtc != null && l.LastAccessedUtc < cutoff) ||
-                         (l.LastAccessedUtc == null && l.CreatedUtc < cutoff)))
+                         (l.LastAccessedUtc == null && l.CreatedUtc < cutoff)));
+        return await query
             .OrderBy(l => l.LastAccessedUtc ?? l.CreatedUtc).Take(500)
             .Select(l => new LinkInactiveLinkDto(l.Id, l.Title, l.Slug, l.LastAccessedUtc, l.CreatedUtc))
             .ToListAsync(cancellationToken);

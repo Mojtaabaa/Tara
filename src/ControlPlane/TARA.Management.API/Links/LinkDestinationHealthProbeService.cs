@@ -355,18 +355,37 @@ public sealed class LinkDestinationHealthProbeHostedService(
                     await using var scope = serviceProvider.CreateAsyncScope();
                     var health = scope.ServiceProvider.GetRequiredService<LinkHealthService>();
                     var runner = scope.ServiceProvider.GetRequiredService<LinkDestinationProbeRunner>();
+                    var leases = scope.ServiceProvider.GetRequiredService<LinkWorkerLeaseService>();
                     var max = Math.Clamp(configuration.GetValue("Tara:Link:Health:MaxConcurrentProbes", 4), 1, 32);
                     var candidates = await health.GetProbeCandidatesAsync(max, stoppingToken);
                     if (candidates.Count > 0)
                     {
-                        await Task.WhenAll(candidates.Select(async candidate =>
+                        var claimed = new List<(Guid DestinationId, string ResourceKey, Guid Token)>();
+                        foreach (var candidate in candidates)
                         {
-                            try { await runner.ProbeAndRecordAsync(candidate.Destination.Id, false, stoppingToken); }
-                            catch (Exception ex) when (ex is not OperationCanceledException)
+                            var resourceKey = candidate.Destination.Id.ToString("N");
+                            var token = await leases.TryAcquireAsync("destination-health-probe", resourceKey, TimeSpan.FromSeconds(60), stoppingToken);
+                            if (token is not null) claimed.Add((candidate.Destination.Id, resourceKey, token.Value));
+                        }
+                        try
+                        {
+                            await Task.WhenAll(claimed.Select(async item =>
                             {
-                                logger.LogDebug(ex, "Destination probe failed for {DestinationId}.", candidate.Destination.Id);
+                                try { await runner.ProbeAndRecordAsync(item.DestinationId, false, stoppingToken); }
+                                catch (Exception ex) when (ex is not OperationCanceledException)
+                                {
+                                    logger.LogDebug(ex, "Destination probe failed for {DestinationId}.", item.DestinationId);
+                                }
+                            }));
+                        }
+                        finally
+                        {
+                            foreach (var item in claimed)
+                            {
+                                try { await leases.ReleaseAsync("destination-health-probe", item.ResourceKey, item.Token, CancellationToken.None); }
+                                catch { /* lease expires; next cycle can claim */ }
                             }
-                        }));
+                        }
                     }
                 }
             }

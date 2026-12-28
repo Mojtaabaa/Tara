@@ -8,4 +8,7 @@ public sealed class OutboxRecord
     public int Attempts { get; set; }
     public DateTime NextAttemptUtc { get; set; }
     public DateTime? SentUtc { get; set; }
+    public string? ClaimedBy { get; set; }
+    public Guid? ClaimToken { get; set; }
+    public DateTime? ClaimedUntilUtc { get; set; }
 }

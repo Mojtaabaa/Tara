@@ -17,6 +17,19 @@ public sealed class LinkEnterprisePolicyService(
     public static SemaphoreSlim GetGate(Guid environmentId, Guid? tenantId) =>
         Gates.GetOrAdd($"{environmentId:N}:{tenantId?.ToString("N") ?? "env"}", _ => new SemaphoreSlim(1, 1));
 
+    /// <summary>
+    /// Serializes hard-quota check + mutation across Management API processes when SQL Server is used
+    /// (sp_getapplock in a transaction). Process-local semaphore fallback is used only for non-SQL test providers.
+    /// </summary>
+    public Task<T> ExecuteWithQuotaLockAsync<T>(Guid environmentId, Guid? tenantId, Func<Task<T>> action, CancellationToken cancellationToken, int lockTimeoutMs = 15_000) =>
+        LinkSqlCoordination.ExecuteWithAppLockAsync(db, $"tara-link-quota:{environmentId:N}:{tenantId?.ToString("N") ?? "env"}", action, cancellationToken, lockTimeoutMs);
+
+    public Task ExecuteWithQuotaLockAsync(Guid environmentId, Guid? tenantId, Func<Task> action, CancellationToken cancellationToken, int lockTimeoutMs = 15_000) =>
+        LinkSqlCoordination.ExecuteWithAppLockAsync(db, $"tara-link-quota:{environmentId:N}:{tenantId?.ToString("N") ?? "env"}", action, cancellationToken, lockTimeoutMs);
+
+    public Task ExecuteWithResourceLockAsync<T>(string resource, Func<Task<T>> action, CancellationToken cancellationToken, int lockTimeoutMs = 15_000) =>
+        LinkSqlCoordination.ExecuteWithAppLockAsync(db, resource, action, cancellationToken, lockTimeoutMs);
+
     public static string CurrentEtag(LinkEnterprisePolicyRecord row) =>
         LinkEtag.Format(LinkEtag.Compute(row.RowVersion, row.UpdatedUtc, row.Id));
 
@@ -252,29 +265,26 @@ public sealed class LinkEnterprisePolicyService(
         Guid environmentId, Guid? tenantId, string counterType, int limit, string quotaName, CancellationToken cancellationToken)
     {
         var period = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var gate = GetGate(environmentId, tenantId);
-        await gate.WaitAsync(cancellationToken);
-        try
-        {
-            var row = await db.LinkQuotaCounters.FirstOrDefaultAsync(c => c.EnvironmentId == environmentId && c.TenantId == tenantId &&
-                c.CounterType == counterType && c.PeriodStartUtc == period, cancellationToken);
-            if (row is null)
+        await LinkSqlCoordination.ExecuteWithAppLockAsync(db,
+            $"tara-link-quota-monthly:{environmentId:N}:{tenantId?.ToString("N") ?? "env"}:{counterType}:{period:yyyyMM}",
+            async () =>
             {
-                row = new LinkQuotaCounterRecord
+                var row = await db.LinkQuotaCounters.FirstOrDefaultAsync(c => c.EnvironmentId == environmentId && c.TenantId == tenantId &&
+                    c.CounterType == counterType && c.PeriodStartUtc == period, cancellationToken);
+                if (row is null)
                 {
-                    Id = Guid.NewGuid(), EnvironmentId = environmentId, TenantId = tenantId,
-                    CounterType = counterType, PeriodStartUtc = period, Value = 0,
-                };
-                db.LinkQuotaCounters.Add(row);
-            }
-            if (row.Value >= limit)
-            {
-                throw new LinkQuotaExceededException(quotaName, limit, (int)row.Value);
-            }
-            row.Value += 1;
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        finally { gate.Release(); }
+                    row = new LinkQuotaCounterRecord
+                    {
+                        Id = Guid.NewGuid(), EnvironmentId = environmentId, TenantId = tenantId,
+                        CounterType = counterType, PeriodStartUtc = period, Value = 0,
+                    };
+                    db.LinkQuotaCounters.Add(row);
+                }
+                if (row.Value >= limit)
+                    throw new LinkQuotaExceededException(quotaName, limit, (int)row.Value);
+                row.Value += 1;
+                await db.SaveChangesAsync(cancellationToken);
+            }, cancellationToken);
     }
 
     public async Task<LinkQuotaUsageDto> GetUsageAsync(LinkAccessContext access, Guid? tenantId, CancellationToken cancellationToken)
@@ -297,11 +307,20 @@ public sealed class LinkEnterprisePolicyService(
         if (effectiveTenant.HasValue) consumerQuery = consumerQuery.Where(c => c.TenantId == effectiveTenant.Value);
         var consumers = await consumerQuery.CountAsync(cancellationToken);
         var since = DateTime.UtcNow.AddDays(-1);
-        var apiRequests = await db.LinkApiConsumerUsage.AsNoTracking()
-            .Where(u => u.EnvironmentId == access.EnvironmentId && u.HourUtc >= since)
-            .SumAsync(u => (long?)u.Requests, cancellationToken) ?? 0L;
-        var analytics = await db.LinkClickEvents.AsNoTracking()
-            .CountAsync(e => e.EnvironmentId == access.EnvironmentId && e.OccurredUtc >= since, cancellationToken);
+        var usageQuery = db.LinkApiConsumerUsage.AsNoTracking()
+            .Where(u => u.EnvironmentId == access.EnvironmentId && u.HourUtc >= since);
+        if (effectiveTenant.HasValue)
+        {
+            var tenantConsumerIds = db.LinkApiConsumers.AsNoTracking()
+                .Where(c => c.EnvironmentId == access.EnvironmentId && c.TenantId == effectiveTenant.Value)
+                .Select(c => c.Id);
+            usageQuery = usageQuery.Where(u => tenantConsumerIds.Contains(u.ConsumerId));
+        }
+        var apiRequests = await usageQuery.SumAsync(u => (long?)u.Requests, cancellationToken) ?? 0L;
+        var analyticsQuery = db.LinkClickEvents.AsNoTracking()
+            .Where(e => e.EnvironmentId == access.EnvironmentId && e.OccurredUtc >= since);
+        if (effectiveTenant.HasValue) analyticsQuery = analyticsQuery.Where(e => e.TenantId == effectiveTenant.Value);
+        var analytics = await analyticsQuery.CountAsync(cancellationToken);
         var utilization = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["activeLinks"] = $"{activeLinks}/{effective.MaxActiveLinks?.ToString() ?? "∞"}",

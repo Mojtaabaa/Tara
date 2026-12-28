@@ -1334,7 +1334,7 @@ public sealed class LinkService(
 
     private static string ComputeRequestHash<T>(T request)
     {
-        object normalized = request;
+        object normalized = request!;
         if (request is CreateLinkRequest create && create.Password is not null)
             normalized = create with { Password = "[set]" };
         var json = JsonSerializer.Serialize(normalized, JsonOptions);

@@ -84,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<LinkScheduledReportService>();
         services.AddScoped<LinkEnterpriseDashboardService>();
         services.AddScoped<LinkAutomationService>();
+        services.AddScoped<LinkWorkerLeaseService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<IActivityLogWriter, ActivityLogWriter>();
         services.AddScoped<IErrorLogWriter, ErrorLogWriter>();

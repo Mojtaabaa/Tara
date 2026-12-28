@@ -49,13 +49,40 @@ public sealed class ConfigurableRasaNotificationClient(IConfiguration configurat
         {
             var path = configuration["Tara:Integrations:Rasa:SendPath"] ?? "/api/v1/notifications/send";
             var url = baseUrl.TrimEnd('/') + "/" + path.TrimStart('/');
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var target) ||
+                !(target.Scheme == Uri.UriSchemeHttp || target.Scheme == Uri.UriSchemeHttps) ||
+                !string.IsNullOrEmpty(target.UserInfo))
+                return new LinkRasaSendResult(false, false, null, "rasa_invalid_url");
+            var host = target.Host.Trim().TrimEnd('.').ToLowerInvariant();
+            if (TARA.Common.Links.LinkAddressPolicy.IsBlockedMetadataHost(host))
+                return new LinkRasaSendResult(false, false, null, "rasa_ssrf_metadata_blocked");
+            System.Net.IPAddress[] addresses;
+            try { addresses = await new SystemLinkHostResolver().ResolveAsync(host, cancellationToken); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return new LinkRasaSendResult(false, false, null, "rasa_dns_failure");
+            }
+            var allowPrivate = configuration.GetValue("Tara:Integrations:Rasa:AllowPrivateNetwork", false);
+            var allowedHosts = (configuration["Tara:Integrations:Rasa:AllowedPrivateHosts"] ?? string.Empty)
+                .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(h => h.ToLowerInvariant()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var validated = TARA.Common.Links.LinkAddressPolicy.InspectAddresses(host, addresses, allowPrivate, allowedHosts);
+            if (!validated.Allowed || validated.Address is null)
+                return new LinkRasaSendResult(false, false, null, validated.Error ?? "rasa_ssrf_blocked");
+            var timeoutSeconds = Math.Clamp(configuration.GetValue("Tara:Integrations:Rasa:TimeoutSeconds", 5), 1, 30);
             using var handler = new SocketsHttpHandler
             {
                 AllowAutoRedirect = false,
                 AutomaticDecompression = System.Net.DecompressionMethods.None,
-                ConnectTimeout = TimeSpan.FromSeconds(Math.Clamp(configuration.GetValue("Tara:Integrations:Rasa:TimeoutSeconds", 5), 1, 30)),
+                ConnectTimeout = TimeSpan.FromSeconds(timeoutSeconds),
+                ConnectCallback = async (context, ct) =>
+                {
+                    var socket = new System.Net.Sockets.Socket(validated.Address.AddressFamily, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+                    await socket.ConnectAsync(new System.Net.IPEndPoint(validated.Address, context.DnsEndPoint.Port), ct);
+                    return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+                },
             };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(Math.Clamp(configuration.GetValue("Tara:Integrations:Rasa:TimeoutSeconds", 5), 1, 30)) };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
             using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
                 Content = new StringContent(JsonSerializer.Serialize(new
@@ -75,7 +102,20 @@ public sealed class ConfigurableRasaNotificationClient(IConfiguration configurat
             using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
                 return new LinkRasaSendResult(false, false, null, $"rasa_http_{(int)response.StatusCode}");
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            byte[] responseBytes;
+            using (var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken))
+            using (var ms = new System.IO.MemoryStream())
+            {
+                var buffer = new byte[4096];
+                int read;
+                while ((read = await responseStream.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    if (ms.Length + read > 64 * 1024) break;
+                    ms.Write(buffer, 0, read);
+                }
+                responseBytes = ms.ToArray();
+            }
+            var body = Encoding.UTF8.GetString(responseBytes);
             var messageId = $"rasa-{Guid.NewGuid():N}";
             try
             {
@@ -259,19 +299,28 @@ public sealed class LinkNotificationService(
         if (!configuration.GetValue("Tara:Link:Enterprise:Enabled", false) ||
             !configuration.GetValue("Tara:Link:Enterprise:NotificationsEnabled", false))
             return 0;
-        var now = DateTime.UtcNow;
-        var due = await db.LinkNotifications
-            .Where(n => (n.Status == "Pending" || n.Status == "Retrying") && n.NextAttemptUtc != null && n.NextAttemptUtc <= now)
-            .OrderBy(n => n.NextAttemptUtc).Take(Math.Clamp(batchSize, 1, 100)).ToListAsync(cancellationToken);
-        if (due.Count == 0) return 0;
+        var batch = Math.Clamp(batchSize, 1, 100);
+        var leaseSeconds = Math.Clamp(configuration.GetValue("Tara:Link:Notifications:WorkerLeaseSeconds", 60), 10, 900);
+        var candidates = await db.LinkNotifications.AsNoTracking()
+            .Where(n => (n.Status == "Pending" || n.Status == "Retrying") && n.NextAttemptUtc != null && n.NextAttemptUtc <= DateTime.UtcNow)
+            .OrderBy(n => n.NextAttemptUtc).Take(batch)
+            .Select(n => n.Id).ToListAsync(cancellationToken);
+        if (candidates.Count == 0) return 0;
         var processed = 0;
-        // Sequential within the scoped DbContext (safe EF change tracking); multi-instance claiming is LINK-OPS.
         await SendConcurrency.WaitAsync(cancellationToken);
         try
         {
-            foreach (var notification in due)
+            foreach (var notificationId in candidates)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var claimNow = DateTime.UtcNow;
+                var token = await LinkWorkClaim.TryClaimNotificationAsync(db, notificationId, claimNow, claimNow.AddSeconds(leaseSeconds), cancellationToken);
+                if (token is null) continue;
+                var tokenValue = token.Value;
+                var owner = LinkWorkOwner.Current;
+                var notification = await db.LinkNotifications.FirstOrDefaultAsync(n =>
+                    n.Id == notificationId && n.ClaimToken == tokenValue && n.ClaimedBy == owner, cancellationToken);
+                if (notification is null) continue;
                 notification.Attempts += 1;
                 var result = await rasa.SendAsync(new LinkRasaNotificationMessage(
                     notification.Channel, notification.RecipientRef, notification.TemplateRef,
@@ -302,9 +351,24 @@ public sealed class LinkNotificationService(
                         notification.NextAttemptUtc = DateTime.UtcNow.AddSeconds(Math.Min(300, Math.Pow(2, Math.Min(notification.Attempts, 8))));
                     }
                 }
-                await db.SaveChangesAsync(cancellationToken);
-                processed++;
+                notification.ClaimedBy = null;
+                notification.ClaimToken = null;
+                notification.ClaimedUntilUtc = null;
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                    processed++;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    db.ChangeTracker.Clear();
+                }
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            db.ChangeTracker.Clear();
+            throw;
         }
         finally { SendConcurrency.Release(); }
         return processed;

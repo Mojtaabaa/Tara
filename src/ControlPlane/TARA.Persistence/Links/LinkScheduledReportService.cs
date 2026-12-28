@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using TARA.Contracts.Links;
 using TARA.Persistence.Entities;
 
@@ -15,7 +16,8 @@ public sealed class LinkScheduledReportService(
     LinkEventPublisher events,
     LinkAnalyticsExportService analyticsExport,
     LinkCampaignService campaigns,
-    LinkNotificationService notifications)
+    LinkNotificationService notifications,
+    Microsoft.Extensions.Configuration.IConfiguration configuration)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -149,35 +151,79 @@ public sealed class LinkScheduledReportService(
 
     public async Task<int> ProcessDueReportsAsync(int batchSize, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
-        var due = await db.LinkScheduledReports
-            .Where(r => r.Enabled && !r.Paused && r.NextRunUtc != null && r.NextRunUtc <= now)
-            .OrderBy(r => r.NextRunUtc).Take(Math.Clamp(batchSize, 1, 20)).ToListAsync(cancellationToken);
+        var leaseSeconds = Math.Clamp(configuration.GetValue("Tara:Link:ScheduledReports:WorkerLeaseSeconds", 180), 30, 1800);
+        var candidates = await db.LinkScheduledReports.AsNoTracking()
+            .Where(r => r.Enabled && !r.Paused && r.NextRunUtc != null && r.NextRunUtc <= DateTime.UtcNow)
+            .OrderBy(r => r.NextRunUtc).Take(Math.Clamp(batchSize, 1, 20))
+            .Select(r => r.Id).ToListAsync(cancellationToken);
         var processed = 0;
-        foreach (var report in due)
+        foreach (var reportId in candidates)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var now = DateTime.UtcNow;
+            var token = await LinkWorkClaim.TryClaimScheduledReportAsync(db, reportId, now, now.AddSeconds(leaseSeconds), cancellationToken);
+            if (token is null) continue;
+            var tokenValue = token.Value;
+            var owner = LinkWorkOwner.Current;
+            var report = await db.LinkScheduledReports.FirstOrDefaultAsync(r =>
+                r.Id == reportId && r.ClaimToken == tokenValue && r.ClaimedBy == owner, cancellationToken);
+            if (report is null) continue;
+            using var leaseCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var heartbeat = Task.Run(async () =>
+            {
+                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(5, leaseSeconds / 3)));
+                try
+                {
+                    while (await timer.WaitForNextTickAsync(leaseCts.Token))
+                    {
+                        var renewed = await LinkWorkClaim.RenewClaimIsolatedAsync(db, "links", "ScheduledReports", reportId, owner, tokenValue,
+                            DateTime.UtcNow.AddSeconds(leaseSeconds), leaseCts.Token);
+                        if (!renewed) { leaseCts.Cancel(); break; }
+                    }
+                }
+                catch (OperationCanceledException) { }
+            }, CancellationToken.None);
             try
             {
-                await ExecuteAsync(report, "Scheduler", cancellationToken);
-                var tracked = await db.LinkScheduledReports.FirstOrDefaultAsync(r => r.Id == report.Id, cancellationToken);
-                if (tracked is not null)
-                {
-                    tracked.NextRunUtc = tracked.Enabled ? ComputeNextRun(tracked.Frequency, DateTime.UtcNow, tracked.TimeZone) : null;
-                    await db.SaveChangesAsync(cancellationToken);
-                }
+                await ExecuteAsync(report, "Scheduler", leaseCts.Token);
+                report.NextRunUtc = report.Enabled ? ComputeNextRun(report.Frequency, DateTime.UtcNow, report.TimeZone) : null;
+                report.ClaimedBy = null;
+                report.ClaimToken = null;
+                report.ClaimedUntilUtc = null;
+                await db.SaveChangesAsync(CancellationToken.None);
                 processed++;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                db.ChangeTracker.Clear();
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                var tracked = await db.LinkScheduledReports.FirstOrDefaultAsync(r => r.Id == report.Id, cancellationToken);
+                db.ChangeTracker.Clear();
+                var tracked = await db.LinkScheduledReports.FirstOrDefaultAsync(r =>
+                    r.Id == reportId && r.ClaimToken == tokenValue && r.ClaimedBy == owner, CancellationToken.None);
                 if (tracked is not null)
                 {
                     tracked.LastRunUtc = DateTime.UtcNow;
                     tracked.LastStatus = "Failed";
                     tracked.LastError = ex.Message.Length > 500 ? ex.Message[..500] : ex.Message;
                     tracked.NextRunUtc = ComputeNextRun(tracked.Frequency, DateTime.UtcNow, tracked.TimeZone);
-                    await db.SaveChangesAsync(cancellationToken);
+                    tracked.ClaimedBy = null;
+                    tracked.ClaimToken = null;
+                    tracked.ClaimedUntilUtc = null;
+                    try { await db.SaveChangesAsync(CancellationToken.None); }
+                    catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                db.ChangeTracker.Clear();
+                throw;
+            }
+            finally
+            {
+                leaseCts.Cancel();
+                try { await heartbeat; } catch { /* ignore heartbeat shutdown */ }
             }
         }
         return processed;
@@ -233,6 +279,10 @@ public sealed class LinkScheduledReportService(
             await events.PublishAsync(report.EnvironmentId, report.TenantId, "tara.link.scheduled_report.completed", null,
                 new { reportId = report.Id, runId = run.Id, status = run.Status, rows = run.RowCount }, null, report.Id.ToString("D"), cancellationToken);
             return MapRun(run);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

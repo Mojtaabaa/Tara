@@ -58,10 +58,22 @@ public sealed class LinkAnalyticsRollupHostedService(
                     configuration.GetValue("Tara:Link:Analytics:RollupsEnabled", true))
                 {
                     await using var scope = serviceProvider.CreateAsyncScope();
-                    var rollup = scope.ServiceProvider.GetRequiredService<LinkAnalyticsRollupService>();
-                    var processed = await rollup.RollupRecentAsync(72, stoppingToken);
-                    if (processed > 0)
-                        logger.LogDebug("Link analytics rollup processed {Count} events.", processed);
+                    var leases = scope.ServiceProvider.GetRequiredService<LinkWorkerLeaseService>();
+                    var token = await leases.TryAcquireAsync("link-analytics-rollup", "global", TimeSpan.FromSeconds(120), stoppingToken);
+                    if (token is not null)
+                    {
+                        try
+                        {
+                            var rollup = scope.ServiceProvider.GetRequiredService<LinkAnalyticsRollupService>();
+                            var processed = await rollup.RollupRecentAsync(72, stoppingToken);
+                            if (processed > 0)
+                                logger.LogDebug("Link analytics rollup processed {Count} events.", processed);
+                        }
+                        finally
+                        {
+                            try { await leases.ReleaseAsync("link-analytics-rollup", "global", token.Value, CancellationToken.None); } catch { }
+                        }
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

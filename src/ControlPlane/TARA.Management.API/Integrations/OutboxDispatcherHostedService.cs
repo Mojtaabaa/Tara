@@ -34,22 +34,39 @@ public sealed class OutboxDispatcherHostedService(
         var webhooks = scope.ServiceProvider.GetService<LinkWebhookService>();
         var notifications = scope.ServiceProvider.GetService<LinkNotificationService>();
 
-        var now = DateTime.UtcNow;
-        var pending = await db.Outbox
-            .Where(o => o.SentUtc == null && o.NextAttemptUtc <= now)
+        var leaseSeconds = Math.Clamp(serviceProvider.GetService<IConfiguration>()?.GetValue("Tara:Integrations:Outbox:WorkerLeaseSeconds", 60) ?? 60, 10, 900);
+        var candidates = await db.Outbox.AsNoTracking()
+            .Where(o => o.SentUtc == null && o.NextAttemptUtc <= DateTime.UtcNow)
             .OrderBy(o => o.NextAttemptUtc)
             .Take(20)
+            .Select(o => o.EventId)
             .ToListAsync(cancellationToken);
 
-        foreach (var item in pending)
+        var owner = LinkWorkOwner.Current;
+        foreach (var eventId in candidates)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var claimNow = DateTime.UtcNow;
+            var token = await LinkWorkClaim.TryClaimOutboxAsync(db, eventId, claimNow, claimNow.AddSeconds(leaseSeconds), cancellationToken);
+            if (token is null) continue;
+            var tokenValue = token.Value;
+            var item = await db.Outbox.FirstOrDefaultAsync(o =>
+                o.EventId == eventId && o.ClaimToken == tokenValue && o.ClaimedBy == owner, cancellationToken);
+            if (item is null) continue;
+
             var dedupKey = $"{item.EventType}:{item.EventId:N}";
             if (!broker.TryAccept(dedupKey, TimeSpan.FromMinutes(1)))
             {
+                item.ClaimedBy = null;
+                item.ClaimToken = null;
+                item.ClaimedUntilUtc = null;
+                try { await db.SaveChangesAsync(cancellationToken); }
+                catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
                 continue;
             }
 
             var sent = await broker.TryPublishAsync(item.EventType, item.Payload, cancellationToken);
+            var fanoutOk = true;
             try
             {
                 if (webhooks is not null) await webhooks.FanoutFromOutboxAsync(item.EventId, item.EventType, item.Payload, cancellationToken);
@@ -57,12 +74,14 @@ public sealed class OutboxDispatcherHostedService(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning(ex, "Outbox Link fanout failed for {EventType}.", item.EventType);
+                fanoutOk = false;
+                logger.LogWarning(ex, "Outbox Link fanout failed for {EventType}; will retry.", item.EventType);
             }
             item.Attempts += 1;
-            if (sent)
+            if (sent && fanoutOk)
             {
                 item.SentUtc = DateTime.UtcNow;
+                item.NextAttemptUtc = DateTime.UtcNow;
             }
             else
             {
@@ -72,11 +91,11 @@ public sealed class OutboxDispatcherHostedService(
                     item.EventType,
                     item.Attempts);
             }
-        }
-
-        if (pending.Count > 0)
-        {
-            await db.SaveChangesAsync(cancellationToken);
+            item.ClaimedBy = null;
+            item.ClaimToken = null;
+            item.ClaimedUntilUtc = null;
+            try { await db.SaveChangesAsync(cancellationToken); }
+            catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
         }
     }
 }

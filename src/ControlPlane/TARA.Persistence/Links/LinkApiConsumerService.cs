@@ -24,7 +24,7 @@ public sealed class LinkApiConsumerService(
     LinkTenantStore tenants,
     LinkEventPublisher events)
 {
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> UsageGates = new();
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static string CurrentEtag(LinkApiConsumerRecord row) =>
@@ -203,51 +203,55 @@ public sealed class LinkApiConsumerService(
                 !allowedCidrs.Any(c => LinkCidrMatcher.TryParse(c, out var block) && block is not null && block.Contains(ip)))
                 return new(false, null, null, 403, "consumer_ip_not_allowed", "Client IP is not allowed for this API consumer.");
         }
-        var gate = UsageGates.GetOrAdd(row.Id, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken);
-        try
-        {
-            var now = DateTime.UtcNow;
-            var minute = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc);
-            var policies = await db.LinkEnterprisePolicies.AsNoTracking()
-                .Where(p => p.EnvironmentId == environmentId && (p.TenantId == null || p.TenantId == row.TenantId))
-                .Select(p => p.ApiRequestsPerMinute).ToListAsync(cancellationToken);
-            var quotaValues = policies.Where(v => v.HasValue).Select(v => v!.Value).ToList();
-            var quota = quotaValues.Count > 0 ? quotaValues.Min() : 0;
-            if (quota > 0)
+        var denied = await LinkSqlCoordination.ExecuteWithAppLockAsync<LinkApiConsumerAuthenticationResult?>(
+            db, $"tara-link-consumer-auth:{row.Id:N}", async () =>
             {
-                var counter = await db.LinkQuotaCounters.FirstOrDefaultAsync(c =>
-                    c.EnvironmentId == environmentId && c.TenantId == row.TenantId && c.CounterType == $"api_consumer:{row.Id:N}" &&
-                    c.PeriodStartUtc == minute, cancellationToken);
-                if (counter is null)
+                var now = DateTime.UtcNow;
+                var minute = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc);
+                var policies = await db.LinkEnterprisePolicies.AsNoTracking()
+                    .Where(p => p.EnvironmentId == environmentId && (p.TenantId == null || p.TenantId == row.TenantId))
+                    .Select(p => p.ApiRequestsPerMinute).ToListAsync(cancellationToken);
+                var quotaValues = policies.Where(v => v.HasValue).Select(v => v!.Value).ToList();
+                var quota = quotaValues.Count > 0 ? quotaValues.Min() : 0;
+                if (quota > 0)
                 {
-                    counter = new LinkQuotaCounterRecord
+                    var counter = await db.LinkQuotaCounters.FirstOrDefaultAsync(c =>
+                        c.EnvironmentId == environmentId && c.TenantId == row.TenantId && c.CounterType == $"api_consumer:{row.Id:N}" &&
+                        c.PeriodStartUtc == minute, cancellationToken);
+                    if (counter is null)
                     {
-                        Id = Guid.NewGuid(), EnvironmentId = environmentId, TenantId = row.TenantId,
-                        CounterType = $"api_consumer:{row.Id:N}", PeriodStartUtc = minute, Value = 0,
-                    };
-                    db.LinkQuotaCounters.Add(counter);
+                        counter = new LinkQuotaCounterRecord
+                        {
+                            Id = Guid.NewGuid(), EnvironmentId = environmentId, TenantId = row.TenantId,
+                            CounterType = $"api_consumer:{row.Id:N}", PeriodStartUtc = minute, Value = 0,
+                        };
+                        db.LinkQuotaCounters.Add(counter);
+                    }
+                    if (counter.Value >= quota)
+                    {
+                        db.ChangeTracker.Clear();
+                        return new LinkApiConsumerAuthenticationResult(false, null, null, 429, "consumer_rate_limit_exceeded", "API consumer request quota exceeded.");
+                    }
+                    counter.Value++;
                 }
-                if (counter.Value >= quota)
-                    return new(false, null, null, 429, "consumer_rate_limit_exceeded", "API consumer request quota exceeded.");
-                counter.Value++;
-            }
-            var tracked = await db.LinkApiConsumers.FirstOrDefaultAsync(c => c.Id == row.Id, cancellationToken);
-            if (tracked is null) return new(false, null, null, 401, "invalid_api_key", "API key is invalid.");
-            tracked.TotalRequests += 1;
-            tracked.LastUsedUtc = now;
-            var hour = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Utc);
-            var bucket = await db.LinkApiConsumerUsage.FirstOrDefaultAsync(u =>
-                u.ConsumerId == row.Id && u.HourUtc == hour, cancellationToken);
-            if (bucket is null)
-            {
-                bucket = new LinkApiConsumerUsageRecord { Id = Guid.NewGuid(), ConsumerId = row.Id, EnvironmentId = environmentId, HourUtc = hour, Requests = 0 };
-                db.LinkApiConsumerUsage.Add(bucket);
-            }
-            bucket.Requests += 1;
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        finally { gate.Release(); }
+                var tracked = await db.LinkApiConsumers.FirstOrDefaultAsync(c => c.Id == row.Id, cancellationToken);
+                if (tracked is null)
+                    return new LinkApiConsumerAuthenticationResult(false, null, null, 401, "invalid_api_key", "API key is invalid.");
+                tracked.TotalRequests += 1;
+                tracked.LastUsedUtc = now;
+                var hour = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Utc);
+                var bucket = await db.LinkApiConsumerUsage.FirstOrDefaultAsync(u =>
+                    u.ConsumerId == row.Id && u.HourUtc == hour, cancellationToken);
+                if (bucket is null)
+                {
+                    bucket = new LinkApiConsumerUsageRecord { Id = Guid.NewGuid(), ConsumerId = row.Id, EnvironmentId = environmentId, HourUtc = hour, Requests = 0 };
+                    db.LinkApiConsumerUsage.Add(bucket);
+                }
+                bucket.Requests += 1;
+                await db.SaveChangesAsync(cancellationToken);
+                return null;
+            }, cancellationToken);
+        if (denied is not null) return denied;
 
         string? tenantKey = null;
         if (row.TenantId.HasValue)
@@ -276,7 +280,7 @@ public sealed class LinkApiConsumerService(
 
     private static (string Prefix, string Secret, string Hash) GenerateCredential()
     {
-        var prefix = "tara_l4_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+        var prefix = "tara_l4_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
         var secret = Base64Url(RandomNumberGenerator.GetBytes(32));
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret))).ToLowerInvariant();
         return (prefix, $"{prefix}.{secret}", hash);

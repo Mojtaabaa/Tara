@@ -17,13 +17,25 @@ public sealed class LinkAnalyticsRetentionHostedService(
                     configuration.GetValue("Tara:Link:Retention:Enabled", true))
                 {
                     await using var scope = serviceProvider.CreateAsyncScope();
-                    var rollup = scope.ServiceProvider.GetRequiredService<LinkAnalyticsRollupService>();
-                    var result = await rollup.RunRetentionAsync(null, stoppingToken);
-                    if (result.RawEventsDeleted > 0 || result.HourlyStatsDeleted > 0 || result.DailyStatsDeleted > 0)
+                    var leases = scope.ServiceProvider.GetRequiredService<LinkWorkerLeaseService>();
+                    var token = await leases.TryAcquireAsync("link-analytics-retention", "global", TimeSpan.FromSeconds(600), stoppingToken);
+                    if (token is not null)
                     {
-                        logger.LogInformation(
-                            "Link retention removed raw={Raw}, hourly={Hourly}, daily={Daily}, dimensions={Dimensions}.",
-                            result.RawEventsDeleted, result.HourlyStatsDeleted, result.DailyStatsDeleted, result.DimensionStatsDeleted);
+                        try
+                        {
+                            var rollup = scope.ServiceProvider.GetRequiredService<LinkAnalyticsRollupService>();
+                            var result = await rollup.RunRetentionAsync(null, stoppingToken);
+                            if (result.RawEventsDeleted > 0 || result.HourlyStatsDeleted > 0 || result.DailyStatsDeleted > 0)
+                            {
+                                logger.LogInformation(
+                                    "Link retention removed raw={Raw}, hourly={Hourly}, daily={Daily}, dimensions={Dimensions}.",
+                                    result.RawEventsDeleted, result.HourlyStatsDeleted, result.DailyStatsDeleted, result.DimensionStatsDeleted);
+                            }
+                        }
+                        finally
+                        {
+                            try { await leases.ReleaseAsync("link-analytics-retention", "global", token.Value, CancellationToken.None); } catch { }
+                        }
                     }
                 }
             }

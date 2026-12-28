@@ -102,7 +102,7 @@ public static class LinkQueryStringBuilder
                 if (string.IsNullOrWhiteSpace(pair.Key) || pair.Key.Length > 64 || !IsSafeParamName(pair.Key))
                     continue;
 
-                if (pair.Value is not null && pair.Value.Any(c => c < 0x20 || c == 0x7f))
+                if (pair.Value is null || pair.Value.Any(c => c < 0x20 || c == 0x7f))
                     continue;
 
                 result[pair.Key] = pair.Value;

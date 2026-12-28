@@ -697,7 +697,8 @@ public sealed class LinkScheduledReportsController(
 public sealed class LinkEnterpriseDashboardController(
     LinkTenantStore tenants,
     LinkEnterpriseDashboardService dashboard,
-    LinkAutomationService automation) : LinkL4ControllerBase(tenants)
+    LinkAutomationService automation,
+    LinkWorkerLeaseService leases) : LinkL4ControllerBase(tenants)
 {
     [HttpGet("dashboard")]
     [Authorize(Policy = LinkPolicies.View)]
@@ -715,13 +716,24 @@ public sealed class LinkEnterpriseDashboardController(
     [Authorize(Policy = LinkPolicies.View)]
     [ProducesResponseType(typeof(IReadOnlyList<LinkInactiveLinkDto>), StatusCodes.Status200OK)]
     public Task<IActionResult> InactiveAsync(Guid environmentId, [FromQuery] int days = 30, CancellationToken cancellationToken = default) =>
-        RunAsync(async () => { RequireL4("Tara:Link:Enterprise:AutomationEnabled"); var access = await ResolveAccessAsync(environmentId, cancellationToken); return Ok(await automation.ListInactiveLinksAsync(access.EnvironmentId, days, cancellationToken)); });
+        RunAsync(async () => { RequireL4("Tara:Link:Enterprise:AutomationEnabled"); var access = await ResolveAccessAsync(environmentId, cancellationToken); return Ok(await automation.ListInactiveLinksAsync(access, days, cancellationToken)); });
 
     [HttpPost("automation/run")]
     [Authorize(Policy = LinkPolicies.TenantsManage)]
     [ProducesResponseType(typeof(LinkAutomationRunResultDto), StatusCodes.Status200OK)]
     public Task<IActionResult> AutomationRunAsync(Guid environmentId, CancellationToken cancellationToken) =>
-        RunAsync(async () => { RequireL4("Tara:Link:Enterprise:AutomationEnabled"); _ = await ResolveAccessAsync(environmentId, cancellationToken); return Ok(await automation.RunOnceAsync(environmentId, cancellationToken)); });
+        RunAsync(async () =>
+        {
+            RequireL4("Tara:Link:Enterprise:AutomationEnabled");
+            var access = await ResolveAccessAsync(environmentId, cancellationToken);
+            if (access.IsTenantScoped)
+                throw new LinkForbiddenException("Lifecycle automation is environment-scoped and cannot be run by a tenant-scoped caller.");
+            var token = await leases.TryAcquireAsync("lifecycle-automation", environmentId.ToString("N"), TimeSpan.FromSeconds(180), cancellationToken);
+            if (token is null)
+                throw new LinkConflictException("Lifecycle automation is already running for this environment.", "automation_in_progress");
+            try { return Ok(await automation.RunOnceAsync(environmentId, cancellationToken)); }
+            finally { await leases.ReleaseAsync("lifecycle-automation", environmentId.ToString("N"), token.Value, CancellationToken.None); }
+        });
 
     [HttpGet("info")]
     [Authorize(Policy = LinkPolicies.View)]

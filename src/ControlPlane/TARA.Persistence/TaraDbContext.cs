@@ -73,6 +73,7 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
     public DbSet<LinkScheduledReportRunRecord> LinkScheduledReportRuns => Set<LinkScheduledReportRunRecord>();
     public DbSet<LinkEventInboxRecord> LinkEventInbox => Set<LinkEventInboxRecord>();
     public DbSet<LinkQuotaCounterRecord> LinkQuotaCounters => Set<LinkQuotaCounterRecord>();
+    public DbSet<LinkWorkerLeaseRecord> LinkWorkerLeases => Set<LinkWorkerLeaseRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -314,7 +315,10 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasKey(x => x.EventId);
             b.Property(x => x.EventType).HasMaxLength(64).IsRequired();
             b.Property(x => x.Payload).IsRequired();
+            b.Property(x => x.ClaimedBy).HasMaxLength(128);
+            b.Property(x => x.ClaimToken).IsConcurrencyToken();
             b.HasIndex(x => x.NextAttemptUtc);
+            b.HasIndex(x => new { x.SentUtc, x.NextAttemptUtc });
         });
 
         modelBuilder.Entity<PublishApprovalRecord>(b =>
@@ -592,6 +596,8 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.DuplicatePolicy).HasMaxLength(16);
             b.Property(x => x.ResultFileName).HasMaxLength(256);
             b.Property(x => x.ResultContentType).HasMaxLength(128);
+            b.Property(x => x.ClaimedBy).HasMaxLength(128);
+            b.Property(x => x.ClaimToken).IsConcurrencyToken();
             b.HasIndex(x => new { x.EnvironmentId, x.Status, x.CreatedUtc });
             b.HasIndex(x => x.ExpiresUtc);
         });
@@ -855,8 +861,10 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.Status).HasMaxLength(24).IsRequired();
             b.Property(x => x.LastError).HasMaxLength(512);
             b.Property(x => x.Payload).IsRequired();
+            b.Property(x => x.ClaimedBy).HasMaxLength(128);
+            b.Property(x => x.ClaimToken).IsConcurrencyToken();
             b.HasIndex(x => new { x.Status, x.NextAttemptUtc });
-            b.HasIndex(x => new { x.SubscriptionId, x.EventId });
+            b.HasIndex(x => new { x.SubscriptionId, x.EventId }).IsUnique().HasFilter("[ReplayOfDeliveryId] IS NULL");
             b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
         });
 
@@ -925,6 +933,8 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.Provider).HasMaxLength(64);
             b.Property(x => x.ProviderMessageId).HasMaxLength(128);
             b.Property(x => x.LastError).HasMaxLength(512);
+            b.Property(x => x.ClaimedBy).HasMaxLength(128);
+            b.Property(x => x.ClaimToken).IsConcurrencyToken();
             b.HasIndex(x => new { x.Status, x.NextAttemptUtc });
             b.HasIndex(x => new { x.EnvironmentId, x.CreatedUtc });
             b.HasIndex(x => new { x.EnvironmentId, x.DedupKey });
@@ -944,6 +954,8 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.Property(x => x.LastError).HasMaxLength(512);
             b.Property(x => x.CreatedBy).HasMaxLength(128).IsRequired();
             b.Property(x => x.UpdatedBy).HasMaxLength(128);
+            b.Property(x => x.ClaimedBy).HasMaxLength(128);
+            b.Property(x => x.ClaimToken).IsConcurrencyToken();
             b.Property(x => x.RowVersion).IsRowVersion();
             b.HasIndex(x => new { x.Enabled, x.Paused, x.NextRunUtc });
             b.HasIndex(x => new { x.EnvironmentId, x.TenantId });
@@ -975,6 +987,18 @@ public sealed class TaraDbContext(DbContextOptions<TaraDbContext> options) : DbC
             b.HasKey(x => x.Id);
             b.Property(x => x.CounterType).HasMaxLength(64).IsRequired();
             b.HasIndex(x => new { x.EnvironmentId, x.TenantId, x.CounterType, x.PeriodStartUtc }).IsUnique();
+        });
+
+        modelBuilder.Entity<LinkWorkerLeaseRecord>(b =>
+        {
+            b.ToTable("WorkerLeases", "links");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.WorkerName).HasMaxLength(128).IsRequired();
+            b.Property(x => x.ResourceKey).HasMaxLength(256).IsRequired();
+            b.Property(x => x.OwnerId).HasMaxLength(128).IsRequired();
+            b.Property(x => x.LeaseToken).IsConcurrencyToken();
+            b.HasIndex(x => new { x.WorkerName, x.ResourceKey }).IsUnique();
+            b.HasIndex(x => x.ExpiresUtc);
         });
     }
 }

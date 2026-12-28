@@ -11,7 +11,6 @@ namespace TARA.Persistence.Links;
 public sealed class LinkDomainService(
     TaraDbContext db,
     LinkTenantStore tenants,
-    LinkSettingsService settings,
     IDnsTxtResolver dnsTxtResolver,
     IOutboxWriter outbox)
 {

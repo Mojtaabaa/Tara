@@ -303,6 +303,9 @@ public sealed class LinkJobRecord
     public DateTime? StartedUtc { get; set; }
     public DateTime? CompletedUtc { get; set; }
     public DateTime? ExpiresUtc { get; set; }
+    public string? ClaimedBy { get; set; }
+    public Guid? ClaimToken { get; set; }
+    public DateTime? ClaimedUntilUtc { get; set; }
 }
 
 public sealed class LinkHourlyStatisticRecord

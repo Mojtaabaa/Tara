@@ -193,59 +193,109 @@ public sealed class LinkImportExportService(
 
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken)
     {
-        var next = await db.LinkJobs.AsNoTracking()
+        var candidates = await db.LinkJobs.AsNoTracking()
             .Where(j => j.Status == "Pending" || j.Status == "Running")
             .OrderBy(j => j.CreatedUtc)
+            .Take(10)
             .Select(j => j.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (next == Guid.Empty)
-            return false;
-        await ProcessJobAsync(next, cancellationToken);
-        return true;
+            .ToListAsync(cancellationToken);
+        foreach (var next in candidates)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var token = await LinkWorkClaim.TryClaimJobAsync(db, next, DateTime.UtcNow, DateTime.UtcNow.AddSeconds(900), cancellationToken);
+            if (token is null) continue;
+            await ProcessClaimedJobAsync(next, token.Value, cancellationToken);
+            return true;
+        }
+        return false;
     }
 
     public async Task ProcessJobAsync(Guid jobId, CancellationToken cancellationToken)
     {
-        var job = await db.LinkJobs.FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
-        if (job is null || job.Status is "Completed" or "Failed" or "Cancelled")
+        var token = await LinkWorkClaim.TryClaimJobAsync(db, jobId, DateTime.UtcNow, DateTime.UtcNow.AddSeconds(900), cancellationToken);
+        if (token is null) return;
+        await ProcessClaimedJobAsync(jobId, token.Value, cancellationToken);
+    }
+
+    private async Task ProcessClaimedJobAsync(Guid jobId, Guid token, CancellationToken cancellationToken)
+    {
+        var owner = LinkWorkOwner.Current;
+        var job = await db.LinkJobs.FirstOrDefaultAsync(j =>
+            j.Id == jobId && j.ClaimToken == token && j.ClaimedBy == owner, cancellationToken);
+        if (job is null) return;
+        if (job.Status is "Completed" or "Failed" or "Cancelled")
+        {
+            job.ClaimedBy = null;
+            job.ClaimToken = null;
+            job.ClaimedUntilUtc = null;
+            try { await db.SaveChangesAsync(cancellationToken); }
+            catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
             return;
+        }
         if (job.CancelRequested)
         {
             job.Status = "Cancelled";
             job.CompletedUtc = DateTime.UtcNow;
             job.Payload = null;
+            job.ClaimedBy = null;
+            job.ClaimToken = null;
+            job.ClaimedUntilUtc = null;
             await db.SaveChangesAsync(cancellationToken);
             return;
         }
 
         job.Status = "Running";
         job.StartedUtc ??= DateTime.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
-
         try
         {
+            await db.SaveChangesAsync(cancellationToken);
             if (job.JobType == "Import")
                 await ProcessImportJobAsync(job, cancellationToken);
             else if (job.JobType == "Export")
                 await ProcessExportJobAsync(job, cancellationToken);
             else
                 throw new InvalidOperationException($"Unsupported job type '{job.JobType}'.");
+            job.ClaimedBy = null;
+            job.ClaimToken = null;
+            job.ClaimedUntilUtc = null;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another worker reclaimed the job after lease expiry; discard stale result.
+            db.ChangeTracker.Clear();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            job.Status = "Pending";
-            await db.SaveChangesAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            var pending = await db.LinkJobs.FirstOrDefaultAsync(j => j.Id == jobId && j.ClaimToken == token && j.ClaimedBy == owner, CancellationToken.None);
+            if (pending is not null)
+            {
+                pending.Status = "Pending";
+                pending.ClaimedBy = null;
+                pending.ClaimToken = null;
+                pending.ClaimedUntilUtc = null;
+                try { await db.SaveChangesAsync(CancellationToken.None); }
+                catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
+            }
             throw;
         }
         catch (Exception ex)
         {
             db.ChangeTracker.Clear();
-            var failed = await db.LinkJobs.FirstAsync(j => j.Id == jobId, CancellationToken.None);
-            failed.Status = "Failed";
-            failed.ErrorMessage = ex is LinkValidationException ? ex.Message : "Job processing failed.";
-            failed.CompletedUtc = DateTime.UtcNow;
-            failed.Payload = null;
-            await db.SaveChangesAsync(CancellationToken.None);
+            var failed = await db.LinkJobs.FirstOrDefaultAsync(j => j.Id == jobId && j.ClaimToken == token && j.ClaimedBy == owner, CancellationToken.None);
+            if (failed is not null)
+            {
+                failed.Status = "Failed";
+                failed.ErrorMessage = ex is LinkValidationException ? ex.Message : "Job processing failed.";
+                failed.CompletedUtc = DateTime.UtcNow;
+                failed.Payload = null;
+                failed.ClaimedBy = null;
+                failed.ClaimToken = null;
+                failed.ClaimedUntilUtc = null;
+                try { await db.SaveChangesAsync(CancellationToken.None); }
+                catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); }
+            }
         }
     }
 

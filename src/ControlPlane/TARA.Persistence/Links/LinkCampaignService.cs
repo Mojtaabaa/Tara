@@ -301,7 +301,16 @@ public sealed class LinkCampaignService(
         return new LinkUtmPreviewResult(builder.Uri.AbsoluteUri, applied, conflicts);
     }
 
-    public async Task<(LinkGoalConversionDto Conversion, bool Replayed)> RecordConversionAsync(
+    public Task<(LinkGoalConversionDto Conversion, bool Replayed)> RecordConversionAsync(
+        LinkAccessContext access, CreateLinkGoalConversionRequest request, CancellationToken cancellationToken)
+    {
+        var lockMaterial = $"{access.EnvironmentId:N}|{request.ExternalConversionId?.Trim()}|{request.IdempotencyKey?.Trim()}|{request.VisitorKey?.Trim()}";
+        var lockKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(lockMaterial))).ToLowerInvariant();
+        return LinkSqlCoordination.ExecuteWithAppLockAsync(db, $"tara-link-conversion:{lockKey}",
+            () => RecordConversionCoreAsync(access, request, cancellationToken), cancellationToken);
+    }
+
+    private async Task<(LinkGoalConversionDto Conversion, bool Replayed)> RecordConversionCoreAsync(
         LinkAccessContext access, CreateLinkGoalConversionRequest request, CancellationToken cancellationToken)
     {
         await tenants.EnsureEnvironmentAsync(access.EnvironmentId, cancellationToken);

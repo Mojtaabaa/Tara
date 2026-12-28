@@ -83,30 +83,34 @@ public sealed class LinkWebhookService(
                 (!tenantId.HasValue || a.TenantId == tenantId.Value), cancellationToken);
             if (!appOk) throw new LinkValidationException(["Application was not found for this scope."]);
         }
-        var max = await policies.GetMaxWebhooksAsync(access.EnvironmentId, tenantId, cancellationToken);
-        if (max is { } maxWebhooks)
+        var (row, secret) = await policies.ExecuteWithQuotaLockAsync(access.EnvironmentId, tenantId, async () =>
         {
-            var count = await db.LinkWebhookSubscriptions.CountAsync(s =>
-                s.EnvironmentId == access.EnvironmentId && s.TenantId == tenantId, cancellationToken);
-            if (count >= maxWebhooks)
-                throw new LinkQuotaExceededException("max_webhooks", maxWebhooks, count);
-        }
-        var secret = GenerateSecret();
-        var now = DateTime.UtcNow;
-        var row = new LinkWebhookSubscriptionRecord
-        {
-            Id = Guid.NewGuid(), EnvironmentId = access.EnvironmentId, TenantId = tenantId,
-            ApplicationId = request.ApplicationId, Name = normalized.Name, Url = normalized.Url,
-            EventTypesJson = LinkEnterpriseJson.Serialize(normalized.EventTypes), Description = normalized.Description,
-            SecretProtected = protector.Protect(secret), Status = "Active", AllowPrivateNetwork = normalized.AllowPrivateNetwork,
-            AllowedPrivateHostsJson = LinkEnterpriseJson.Serialize(normalized.AllowedPrivateHosts),
-            MaxAttempts = normalized.MaxAttempts, TimeoutSeconds = normalized.TimeoutSeconds,
-            CreatedUtc = now, CreatedBy = access.Actor, UpdatedUtc = now, UpdatedBy = access.Actor, SecretLastRotatedUtc = now,
-        };
-        db.LinkWebhookSubscriptions.Add(row);
-        await db.SaveChangesAsync(cancellationToken);
-        await events.PublishAccessAsync(access, "tara.link.webhook.subscription_created", tenantId, null,
-            new { subscriptionId = row.Id, name = row.Name, eventTypes = normalized.EventTypes }, cancellationToken);
+            var max = await policies.GetMaxWebhooksAsync(access.EnvironmentId, tenantId, cancellationToken);
+            if (max is { } maxWebhooks)
+            {
+                var count = await db.LinkWebhookSubscriptions.CountAsync(s =>
+                    s.EnvironmentId == access.EnvironmentId && s.TenantId == tenantId, cancellationToken);
+                if (count >= maxWebhooks)
+                    throw new LinkQuotaExceededException("max_webhooks", maxWebhooks, count);
+            }
+            var secretValue = GenerateSecret();
+            var now = DateTime.UtcNow;
+            var record = new LinkWebhookSubscriptionRecord
+            {
+                Id = Guid.NewGuid(), EnvironmentId = access.EnvironmentId, TenantId = tenantId,
+                ApplicationId = request.ApplicationId, Name = normalized.Name, Url = normalized.Url,
+                EventTypesJson = LinkEnterpriseJson.Serialize(normalized.EventTypes), Description = normalized.Description,
+                SecretProtected = protector.Protect(secretValue), Status = "Active", AllowPrivateNetwork = normalized.AllowPrivateNetwork,
+                AllowedPrivateHostsJson = LinkEnterpriseJson.Serialize(normalized.AllowedPrivateHosts),
+                MaxAttempts = normalized.MaxAttempts, TimeoutSeconds = normalized.TimeoutSeconds,
+                CreatedUtc = now, CreatedBy = access.Actor, UpdatedUtc = now, UpdatedBy = access.Actor, SecretLastRotatedUtc = now,
+            };
+            db.LinkWebhookSubscriptions.Add(record);
+            await db.SaveChangesAsync(cancellationToken);
+            await events.PublishAccessAsync(access, "tara.link.webhook.subscription_created", tenantId, null,
+                new { subscriptionId = record.Id, name = record.Name, eventTypes = normalized.EventTypes }, cancellationToken);
+            return (record, secretValue);
+        }, cancellationToken);
         return new LinkWebhookSubscriptionCreatedDto(Map(row), secret);
     }
 
@@ -191,15 +195,21 @@ public sealed class LinkWebhookService(
         var envelope = new LinkEventEnvelope(eventId, LinkEventCatalog.WebhookTest, 1, row.TenantId ?? Guid.Empty,
             row.EnvironmentId, null, DateTime.UtcNow, access.TraceId, row.Id.ToString("D"), new { test = true, subscriptionId = row.Id });
         var payload = JsonSerializer.Serialize(envelope, JsonOptions);
+        var testClaimToken = Guid.NewGuid();
         var delivery = new LinkWebhookDeliveryRecord
         {
             Id = Guid.NewGuid(), EnvironmentId = row.EnvironmentId, TenantId = row.TenantId, SubscriptionId = row.Id,
             EventId = eventId, EventType = LinkEventCatalog.WebhookTest, Payload = payload, Status = "Pending",
             MaxAttempts = row.MaxAttempts, CreatedUtc = DateTime.UtcNow, NextAttemptUtc = DateTime.UtcNow,
+            // Hold a short lease so background workers cannot also claim this synchronous test delivery.
+            ClaimedBy = LinkWorkOwner.Current, ClaimToken = testClaimToken, ClaimedUntilUtc = DateTime.UtcNow.AddSeconds(60),
         };
         db.LinkWebhookDeliveries.Add(delivery);
         await db.SaveChangesAsync(cancellationToken);
         await ProcessDeliveryAsync(delivery, row, cancellationToken);
+        delivery.ClaimedBy = null;
+        delivery.ClaimToken = null;
+        delivery.ClaimedUntilUtc = null;
         await db.SaveChangesAsync(cancellationToken);
         await events.PublishAccessAsync(access, "tara.link.webhook.test_sent", row.TenantId, null,
             new { subscriptionId = row.Id, deliveryId = delivery.Id, delivery.Status }, cancellationToken);
@@ -333,34 +343,62 @@ public sealed class LinkWebhookService(
         if (!configuration.GetValue("Tara:Link:Enterprise:Enabled", false) ||
             !configuration.GetValue("Tara:Link:Enterprise:WebhooksEnabled", false))
             return 0;
-        var now = DateTime.UtcNow;
-        var due = await db.LinkWebhookDeliveries
-            .Where(d => (d.Status == "Pending" || d.Status == "Retrying") && d.NextAttemptUtc != null && d.NextAttemptUtc <= now)
-            .OrderBy(d => d.NextAttemptUtc).Take(Math.Clamp(batchSize, 1, 100)).ToListAsync(cancellationToken);
-        if (due.Count == 0) return 0;
-        var subIds = due.Select(d => d.SubscriptionId).Distinct().ToList();
-        var subs = await db.LinkWebhookSubscriptions.AsNoTracking().Where(s => subIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+        var batch = Math.Clamp(batchSize, 1, 100);
+        var leaseSeconds = Math.Clamp(configuration.GetValue("Tara:Link:Webhooks:WorkerLeaseSeconds", 120), 10, 900);
+        var candidates = await db.LinkWebhookDeliveries.AsNoTracking()
+            .Where(d => (d.Status == "Pending" || d.Status == "Retrying") && d.NextAttemptUtc != null && d.NextAttemptUtc <= DateTime.UtcNow)
+            .OrderBy(d => d.NextAttemptUtc).Take(batch)
+            .Select(d => d.Id).ToListAsync(cancellationToken);
+        if (candidates.Count == 0) return 0;
         var processed = 0;
-        // Deliveries are processed sequentially within the single scoped DbContext to keep EF change
-        // tracking safe; the hosted worker is single-instance per process. Multi-node delivery is an
-        // operational backlog item (LINK-OPS) and would require per-delivery scopes + lease claiming.
         await DeliveryConcurrency.WaitAsync(cancellationToken);
         try
         {
-            foreach (var delivery in due)
+            foreach (var deliveryId in candidates)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!subs.TryGetValue(delivery.SubscriptionId, out var sub)) continue;
-                if (sub.Status != "Active")
+                var claimNow = DateTime.UtcNow;
+                var token = await LinkWorkClaim.TryClaimWebhookDeliveryAsync(db, deliveryId, claimNow, claimNow.AddSeconds(leaseSeconds), cancellationToken);
+                if (token is null) continue;
+                var tokenValue = token.Value;
+                var owner = LinkWorkOwner.Current;
+                var delivery = await db.LinkWebhookDeliveries.FirstOrDefaultAsync(d =>
+                    d.Id == deliveryId && d.ClaimToken == tokenValue && d.ClaimedBy == owner, cancellationToken);
+                if (delivery is null) continue;
+                var sub = await db.LinkWebhookSubscriptions.AsNoTracking().FirstOrDefaultAsync(s => s.Id == delivery.SubscriptionId, cancellationToken);
+                if (sub is null)
+                {
+                    delivery.Status = "DeadLettered";
+                    delivery.LastError = "subscription_missing";
+                    delivery.NextAttemptUtc = null;
+                }
+                else if (sub.Status != "Active")
                 {
                     delivery.NextAttemptUtc = DateTime.UtcNow.AddSeconds(60);
-                    await db.SaveChangesAsync(cancellationToken);
-                    continue;
                 }
-                await ProcessDeliveryAsync(delivery, sub, cancellationToken);
-                await db.SaveChangesAsync(cancellationToken);
-                processed++;
+                else
+                {
+                    await ProcessDeliveryAsync(delivery, sub, cancellationToken);
+                }
+                delivery.ClaimedBy = null;
+                delivery.ClaimToken = null;
+                delivery.ClaimedUntilUtc = null;
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                    processed++;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // Lease expired and another worker claimed the row; discard this stale result.
+                    db.ChangeTracker.Clear();
+                }
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            db.ChangeTracker.Clear();
+            throw;
         }
         finally { DeliveryConcurrency.Release(); }
         return processed;

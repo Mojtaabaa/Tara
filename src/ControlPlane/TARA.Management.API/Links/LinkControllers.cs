@@ -72,17 +72,15 @@ public sealed class LinksController(LinkTenantStore tenants, LinkService links, 
         {
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
             var tenantForPolicy = access.IsTenantScoped ? access.TenantId : request.TenantId;
-            var gate = LinkEnterprisePolicyService.GetGate(environmentId, tenantForPolicy);
-            await gate.WaitAsync(cancellationToken);
-            TARA.Persistence.Links.LinkCreateOutcome outcome;
-            try
+            var outcome = await policies.ExecuteWithQuotaLockAsync(environmentId, tenantForPolicy, async () =>
             {
                 var effectiveRequest = await policies.ApplyCreateDefaultsAsync(access, request, cancellationToken);
                 await policies.EnsureCanCreateLinkAsync(access, effectiveRequest, cancellationToken);
-                outcome = await links.CreateAsync(access, effectiveRequest, idempotencyKey, cancellationToken);
-                await policies.RecordLinkCreatedAsync(access, outcome.Link.TenantId, cancellationToken);
-            }
-            finally { gate.Release(); }
+                var created = await links.CreateAsync(access, effectiveRequest, idempotencyKey, cancellationToken);
+                if (!created.Replayed)
+                    await policies.RecordLinkCreatedAsync(access, tenantForPolicy, cancellationToken);
+                return created;
+            }, cancellationToken);
             if (!string.IsNullOrEmpty(outcome.Link.ETag))
                 Response.Headers.ETag = outcome.Link.ETag;
             return StatusCode(outcome.Replayed ? StatusCodes.Status200OK : StatusCodes.Status201Created, outcome.Link);
@@ -331,8 +329,12 @@ public sealed class LinkDomainsController(LinkTenantStore tenants, LinkDomainSer
         RunAsync(async () =>
         {
             var access = await ResolveAccessAsync(environmentId, cancellationToken);
-            await policies.EnsureCustomDomainAllowedAsync(access, access.IsTenantScoped ? access.TenantId : request.TenantId, cancellationToken);
-            var created = await domains.CreateAsync(access, request, cancellationToken);
+            var domainTenant = access.IsTenantScoped ? access.TenantId : request.TenantId;
+            var created = await policies.ExecuteWithQuotaLockAsync(environmentId, domainTenant, async () =>
+            {
+                await policies.EnsureCustomDomainAllowedAsync(access, domainTenant, cancellationToken);
+                return await domains.CreateAsync(access, request, cancellationToken);
+            }, cancellationToken);
             if (!string.IsNullOrEmpty(created.ETag))
                 Response.Headers.ETag = created.ETag;
             return StatusCode(StatusCodes.Status201Created, created);
