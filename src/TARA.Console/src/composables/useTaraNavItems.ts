@@ -17,8 +17,12 @@ const tenantOperatorRoutes = new Set([
 
 type NavEntry = Record<string, any>
 
-function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
+function linkNavItems(can: (permission: string) => boolean, feature: (name: string) => boolean): NavEntry[] {
   const items: NavEntry[] = []
+  const l4 = (name: string, permission: string, title: string, route: string, icon: string) => {
+    if (feature('enterprise') && feature(name) && can(permission))
+      items.push({ title, to: { name: route }, icon: { icon } })
+  }
   if (can('links.view')) {
     items.push({
       title: 'links.menu.dashboard',
@@ -156,11 +160,25 @@ function linkNavItems(can: (permission: string) => boolean): NavEntry[] {
       },
     )
   }
+  l4('enterpriseDashboard', 'links.view', 'links.l4.menu.dashboard', 'links-enterprise-dashboard', 'ri-speed-up-line')
+  l4('enterprisePolicies', 'links.tenants.manage', 'links.l4.menu.policies', 'links-enterprise-policies', 'ri-shield-star-line')
+  l4('enterprisePolicies', 'links.tenants.manage', 'links.l4.menu.quotas', 'links-quotas', 'ri-donut-chart-line')
+  l4('applications', 'links.view', 'links.l4.menu.applications', 'links-applications', 'ri-apps-2-line')
+  l4('apiConsumers', 'links.integrations.manage', 'links.l4.menu.consumers', 'links-api-consumers', 'ri-key-2-line')
+  l4('campaigns', 'links.campaigns.manage', 'links.l4.menu.campaigns', 'links-campaigns', 'ri-megaphone-line')
+  l4('campaigns', 'links.campaigns.manage', 'links.l4.menu.utm', 'links-utm-builder', 'ri-link-m')
+  l4('conversions', 'links.analytics.view', 'links.l4.menu.conversions', 'links-conversions', 'ri-line-chart-line')
+  l4('webhooks', 'links.webhooks.manage', 'links.l4.menu.webhooks', 'links-webhooks', 'ri-webhook-line')
+  l4('webhooks', 'links.webhooks.manage', 'links.l4.menu.deliveries', 'links-webhook-deliveries', 'ri-send-plane-line')
+  l4('notifications', 'links.integrations.manage', 'links.l4.menu.notificationRules', 'links-notification-rules', 'ri-notification-3-line')
+  l4('notifications', 'links.integrations.manage', 'links.l4.menu.notificationHistory', 'links-notification-history', 'ri-history-line')
+  l4('scheduledReports', 'links.analytics.view', 'links.l4.menu.reports', 'links-scheduled-reports', 'ri-calendar-schedule-line')
+  l4('enterprise', 'links.view', 'links.l4.menu.docs', 'links-developer-docs', 'ri-book-open-line')
   return items
 }
 
 function buildSource(source: NavEntry[], auth: ReturnType<typeof useAuthStore>, linkCaps: ReturnType<typeof useLinkCapabilitiesStore>) {
-  const linkChildren = linkNavItems(linkCaps.can)
+  const linkChildren = linkNavItems(linkCaps.can, linkCaps.feature)
   const withLinks: NavEntry[] = [...source]
   if (linkCaps.enabled && linkChildren.length > 0) {
     const index = withLinks.findIndex(item => item.title === 'Clusters')

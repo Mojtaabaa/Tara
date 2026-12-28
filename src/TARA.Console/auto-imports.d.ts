@@ -56,6 +56,7 @@ declare global {
   const formatDate: typeof import('./src/@core/utils/formatters')['formatDate']
   const formatDateToMonthShort: typeof import('./src/@core/utils/formatters')['formatDateToMonthShort']
   const formatL3Date: typeof import('./src/composables/useLinkL3')['formatL3Date']
+  const formatL4Date: typeof import('./src/composables/useLinkL4')['formatL4Date']
   const getActivePinia: typeof import('pinia')['getActivePinia']
   const getCurrentInstance: typeof import('vue')['getCurrentInstance']
   const getCurrentScope: typeof import('vue')['getCurrentScope']
@@ -146,6 +147,7 @@ declare global {
   const shallowReadonly: typeof import('vue')['shallowReadonly']
   const shallowRef: typeof import('vue')['shallowRef']
   const splitL3List: typeof import('./src/composables/useLinkL3')['splitL3List']
+  const splitL4: typeof import('./src/composables/useLinkL4')['splitL4']
   const storeToRefs: typeof import('pinia')['storeToRefs']
   const syncRef: typeof import('@vueuse/core')['syncRef']
   const syncRefs: typeof import('@vueuse/core')['syncRefs']
@@ -156,6 +158,8 @@ declare global {
   const throttledWatch: typeof import('@vueuse/core')['throttledWatch']
   const toL3Iso: typeof import('./src/composables/useLinkL3')['toL3Iso']
   const toL3LocalInput: typeof import('./src/composables/useLinkL3')['toL3LocalInput']
+  const toL4Iso: typeof import('./src/composables/useLinkL4')['toL4Iso']
+  const toL4Local: typeof import('./src/composables/useLinkL4')['toL4Local']
   const toRaw: typeof import('vue')['toRaw']
   const toReactive: typeof import('@vueuse/core')['toReactive']
   const toRef: typeof import('vue')['toRef']
@@ -260,6 +264,7 @@ declare global {
   const useKeyModifier: typeof import('@vueuse/core')['useKeyModifier']
   const useLastChanged: typeof import('@vueuse/core')['useLastChanged']
   const useLinkL3Base: typeof import('./src/composables/useLinkL3')['useLinkL3Base']
+  const useLinkL4Base: typeof import('./src/composables/useLinkL4')['useLinkL4Base']
   const useLocalStorage: typeof import('@vueuse/core')['useLocalStorage']
   const useMagicKeys: typeof import('@vueuse/core')['useMagicKeys']
   const useManualRefHistory: typeof import('@vueuse/core')['useManualRefHistory']
@@ -444,6 +449,7 @@ declare module 'vue' {
     readonly formatDate: UnwrapRef<typeof import('./src/@core/utils/formatters')['formatDate']>
     readonly formatDateToMonthShort: UnwrapRef<typeof import('./src/@core/utils/formatters')['formatDateToMonthShort']>
     readonly formatL3Date: UnwrapRef<typeof import('./src/composables/useLinkL3')['formatL3Date']>
+    readonly formatL4Date: UnwrapRef<typeof import('./src/composables/useLinkL4')['formatL4Date']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -534,6 +540,7 @@ declare module 'vue' {
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
     readonly splitL3List: UnwrapRef<typeof import('./src/composables/useLinkL3')['splitL3List']>
+    readonly splitL4: UnwrapRef<typeof import('./src/composables/useLinkL4')['splitL4']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
@@ -544,6 +551,8 @@ declare module 'vue' {
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>
     readonly toL3Iso: UnwrapRef<typeof import('./src/composables/useLinkL3')['toL3Iso']>
     readonly toL3LocalInput: UnwrapRef<typeof import('./src/composables/useLinkL3')['toL3LocalInput']>
+    readonly toL4Iso: UnwrapRef<typeof import('./src/composables/useLinkL4')['toL4Iso']>
+    readonly toL4Local: UnwrapRef<typeof import('./src/composables/useLinkL4')['toL4Local']>
     readonly toRaw: UnwrapRef<typeof import('vue')['toRaw']>
     readonly toReactive: UnwrapRef<typeof import('@vueuse/core')['toReactive']>
     readonly toRef: UnwrapRef<typeof import('vue')['toRef']>
@@ -647,6 +656,7 @@ declare module 'vue' {
     readonly useKeyModifier: UnwrapRef<typeof import('@vueuse/core')['useKeyModifier']>
     readonly useLastChanged: UnwrapRef<typeof import('@vueuse/core')['useLastChanged']>
     readonly useLinkL3Base: UnwrapRef<typeof import('./src/composables/useLinkL3')['useLinkL3Base']>
+    readonly useLinkL4Base: UnwrapRef<typeof import('./src/composables/useLinkL4')['useLinkL4Base']>
     readonly useLocalStorage: UnwrapRef<typeof import('@vueuse/core')['useLocalStorage']>
     readonly useMagicKeys: UnwrapRef<typeof import('@vueuse/core')['useMagicKeys']>
     readonly useManualRefHistory: UnwrapRef<typeof import('@vueuse/core')['useManualRefHistory']>

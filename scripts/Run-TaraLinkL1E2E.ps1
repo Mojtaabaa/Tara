@@ -46,6 +46,29 @@ if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'Health') {
     $mgmt.Tara.Link.Health.Enabled = $true
     $mgmt.Tara.Link.Health.ProbeWorkerEnabled = $false
 }
+if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'Enterprise') {
+    $mgmt.Tara.Link.Enterprise.Enabled = $true
+    $mgmt.Tara.Link.Enterprise.PoliciesEnabled = $true
+    $mgmt.Tara.Link.Enterprise.ApplicationsEnabled = $true
+    $mgmt.Tara.Link.Enterprise.ApiConsumersEnabled = $true
+    $mgmt.Tara.Link.Enterprise.WebhooksEnabled = $true
+    $mgmt.Tara.Link.Enterprise.CampaignsEnabled = $true
+    $mgmt.Tara.Link.Enterprise.ConversionsEnabled = $true
+    $mgmt.Tara.Link.Enterprise.NotificationsEnabled = $true
+    $mgmt.Tara.Link.Enterprise.ScheduledReportsEnabled = $true
+    $mgmt.Tara.Link.Enterprise.DashboardEnabled = $true
+    $mgmt.Tara.Link.Enterprise.AutomationEnabled = $true
+}
+if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'Webhooks') {
+    $mgmt.Tara.Link.Webhooks.AllowPrivateNetworks = $true
+    $mgmt.Tara.Link.Webhooks.WorkerIntervalSeconds = 1
+}
+if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'Notifications') {
+    $mgmt.Tara.Link.Notifications.WorkerIntervalSeconds = 1
+}
+if ($mgmt.Tara.Link.PSObject.Properties.Name -contains 'ScheduledReports') {
+    $mgmt.Tara.Link.ScheduledReports.WorkerIntervalSeconds = 5
+}
 ($mgmt | ConvertTo-Json -Depth 30) | Set-Content $mgmtPath -Encoding UTF8
 
 $proxyPath = Join-Path $TempRoot 'TARA.Proxy.Host\appsettings.Development.json'
