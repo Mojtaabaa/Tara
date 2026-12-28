@@ -240,18 +240,19 @@ test('L3 UI admin flow and browser resolver: destinations, rules, simulator, exp
 
   // Health: override Primary to Unhealthy, history dialog, policy create/delete.
   await page.goto('/links/health')
-  const primaryHealthRow = page.locator('[data-testid="health-row-Primary"]')
+  // Scope to the seeded L3 link so shared-DB combined runs with other L1/L2 links remain deterministic.
+  const primaryHealthRow = page.locator('[data-testid="health-row-Primary"]').filter({ hasText: linkTitle })
   await expect(primaryHealthRow).toBeVisible()
   await primaryHealthRow.locator('[data-testid="health-override"]').click()
   await chooseSelectOption(page, 'health-override-status', 'Unhealthy')
   await page.locator('[data-testid="health-override-reason"] input').fill('E2E maintenance')
   await page.locator('[data-testid="health-override-save"]').click()
-  await expect(page.locator('[data-testid="health-status-Primary"]')).toHaveText('Unhealthy')
+  await expect(primaryHealthRow.locator('[data-testid="health-status-Primary"]')).toHaveText('Unhealthy')
   await primaryHealthRow.locator('[data-testid="health-override"]').click()
   await chooseSelectOption(page, 'health-override-status', 'Healthy')
   await page.locator('[data-testid="health-override-reason"] input').fill('Restored')
   await page.locator('[data-testid="health-override-save"]').click()
-  await expect(page.locator('[data-testid="health-status-Primary"]')).toHaveText('Healthy')
+  await expect(primaryHealthRow.locator('[data-testid="health-status-Primary"]')).toHaveText('Healthy')
   await primaryHealthRow.getByRole('button', { name: 'History' }).click()
   await expect(page.getByText('ManualOverride').first()).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()
