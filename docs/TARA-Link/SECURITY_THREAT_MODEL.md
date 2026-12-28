@@ -115,3 +115,22 @@
 | Unbounded retention/DB growth | 90d raw/24m aggregate defaults, retention jobs roll up before purge, indexes added; staging DB growth validation pending |
 
 Residual risks and staging labs remain tracked in `PHASE_L2_REPORT.md` and `LINK-OPS-001..011`.
+
+## L3 Threat Model Addendum (2026-12-28)
+
+| Threat | L3 Control / Evidence |
+| --- | --- |
+| Health probe SSRF to loopback/private/RFC1918/CGNAT/link-local/metadata | Scheme http/https only, reject userinfo, block metadata hosts/IPs always, inspect all resolved IPv4/IPv6 addresses, explicit AllowPrivateNetwork + exact AllowedPrivateHosts required for private; `LinkL3HealthProbeTests` (eligible/blocked cases, metadata, mixed DNS, IPv6) |
+| DNS rebinding between validation and connect | Resolve/validate once and connect via `SocketsHttpHandler.ConnectCallback` to the pinned IP only; no second lookup; policy service revalidation; unit tests |
+| Redirect-based SSRF / response abuse | Auto-redirect disabled by default; opt-in redirects revalidated every hop ≤5; body stream capped MaxResponseSizeBytes; timeout; no decompression; header length cap; per-worker concurrency semaphore; tests include 200/503/oversized/timeout/loopback allowlist |
+| Rule injection / ReDoS / dynamic code | Whitelist field/operator AST only; no regex operator/expression compiler; depth/condition limits; header access only from AllowedHeaders; malicious strings treated as data and matched literally; unit/API tests |
+| Header spoofing to influence routing | Only allowlisted headers copied into routing context; direct client spoofing still subject to same allowlist policy; trusted networks explicit config; proxy tests verify disallowed header ignored |
+| Cross-tenant/environment routing data access | Every service scopes links/destinations/rules/experiments/policies by EnvironmentId (+TenantId when tenant-scoped); cross-env destination lookup returns 404; viewer/cross-tenant negative API tests |
+| Routing/config concurrency races / lost updates | RowVersion ETag + If-Match (428/412) on updates/deletes; DB unique indexes; concurrency exceptions mapped; tests cover ETag required/stale/updated |
+| Experiment conversion fraud / replay / duplicate counting | Visitor assignment hash check; explicit variant mismatch 400; idempotency key unique per environment + duplicate replay 200; conversion blocked Draft/RolledBack; raw visitor key never stored (SHA-256 only); tests |
+| Privacy leakage via traces/analytics/simulator | Traces contain only IDs/reason/version/ms/outcome/correlation; simulator read-only; no query/header/UA/secrets; policy snapshot excludes secrets; existing redaction preserved |
+| Misconfigured/broken routing causing unsafe redirect | Snapshot compiler validates targets/rules/experiment variants/health policy references; invalid snapshot rejected; resolver keeps LKG; destination URL validation/no self-redirect; fail-closed 503 when no eligible destination; proxy/API tests |
+| Feature exposure before readiness | L3 flags default off; controller feature gates and capabilities; Authorization policies per action; UI permission-aware; feature-disabled tests |
+| Probe worker resource exhaustion | Bounded concurrency, timeout, max response size, candidate cap, per-probe policy validation; worker only runs when flags enabled |
+
+Residual staging validation (real outbound network, multi-node snapshot propagation, HTTPS load/soak, external probe targets) remains Pending under `LINK-OPS-001..011` and `PHASE_L3_REPORT.md`.

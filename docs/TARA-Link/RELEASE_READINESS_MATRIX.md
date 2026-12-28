@@ -93,7 +93,8 @@ All 11 items are **Release Blocking** for Production and remain **Pending** unti
 | L2 implementation start | **Done** | MVP checkpoint `09d8c0b` created; `feature/tara-link-l2` branch/worktree used; local commits only |
 | L2 tests | **Pass (automated)** | Unit 178 passed, Proxy 26 passed/1 skip, PoC 3 passed/2 skip, OpenAPI 3 passed, vulnerability scan clean; L2 browser E2E pending |
 | MVP Release Validation Track continuity | **Required / Pending** | `LINK-OPS-001..011` remain Pending on MVP checkpoint; L2 does not approve Production or replace operational evidence |
-| L3/L4 | **Out of scope / Not Started** | Awaiting owner approval after L2 review; no L3/L4 code implemented |
+| L3 | **Implemented (Development)** | `PHASE_L3_REPORT.md`, L3 gate matrix in section 7; automated + local E2E evidence pass; staging operational evidence pending |
+| L4 | **Not Started** | Awaiting explicit owner approval after L3 review; no L4 code implemented |
 
 ## 7. Release Decision Summary
 
@@ -102,4 +103,18 @@ All 11 items are **Release Blocking** for Production and remain **Pending** unti
 - **Production:** **Not Approved / Pending** until `LINK-OPS-001..011` and policy decisions complete with real evidence.
 - **Git:** MVP checkpoint commit created locally (`09d8c0b`); Push/Merge/Tag awaiting separate owner approval; L2 branch local only.
 - **L2:** Implemented and accepted for development scope on `feature/tara-link-l2`; staging/real-component evidence and L2 browser E2E pending; not Production-released.
-- **L3:** Not started; awaiting owner approval after L2 review.
+- **L3:** Implemented at Development scope on `feature/tara-link-l3`; automated tests (Unit 197 passed, Proxy 33 passed/1 skip, PoC 3 passed/2 skip), OpenAPI contract, vulnerability scan, Console build, L3 E2E 2/2 and L2 E2E 3/3 pass locally; staging/operational labs and security sign-off remain Pending; not Production-released.
+- **L4:** Not started; awaiting owner approval after L3 review.
+
+## 7. L3 Development Gate Matrix (2026-12-28)
+
+| Item | Status | Condition / Evidence |
+| --- | --- | --- |
+| L3 backlog `LINK-L3-001..014` | **Implemented (Development)** | Destinations/rules/policy/simulator/experiments/health/failover/snapshot/traces/API/UI/E2E/tests/docs; statuses in `PRODUCT_BACKLOG.md`; `PHASE_L3_REPORT.md` |
+| L3 shared engine + snapshot | **Verified (automated + E2E)** | Shared `LinkRoutingEngine`; additive snapshot fields with legacy compatibility; publish→real proxy resolver in L3 E2E |
+| L3 security controls | **Verified (automated)** | SSRF/DNS pinning/private allowlist tests; rule whitelist/no regex; tenant/permission negative tests; trace privacy; ETag concurrency |
+| L3 automated tests | **Pass** | Unit **197 passed / 0 failed**, Proxy **33 passed / 1 existing skip**, PoC **3 passed / 2 existing skips**, OpenAPI contract pass, vulnerability scan clean |
+| L3 browser E2E | **Pass (local real Chrome)** | L3 spec **2/2 passed** (1.7m) with 14 screenshots; L2 regression **3/3 passed** (2.1m) |
+| L3 staging labs | **Pending** | Real SQL Server 2022 migration, external health probe network, multi-node snapshot/health propagation, HTTPS load/24h soak, alert delivery drill remain in `LINK-OPS` / staging validation |
+| L4 | **Not Started** | Requires explicit owner approval after L3 review; no L4 code or docs scope implemented |
+| Production | **Not Approved** | `LINK-OPS-001..011` remain Pending blockers; L3 does not change Production flags (default off) |

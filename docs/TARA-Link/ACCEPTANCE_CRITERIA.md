@@ -267,3 +267,24 @@ Status legend: **Pass** = evidence executed and passed; **Partial** = local/subs
 | Security review / L2 acceptance | Conditional for development; staging/sign-off pending | `PHASE_L2_REPORT.md`, `SECURITY_REVALIDATION_REPORT.md`, future staging evidence |
 
 **L2 Production Release criteria remain open** until independent staging evidence for `LINK-OPS` + L2-specific RabbitMQ/Redis/GeoIP/SQL 2022 labs, L2 browser E2E, HTTPS load/soak and security sign-off are attached. No Production approval is implied by L2 development acceptance.
+
+## L3 Acceptance Criteria & Evidence (2026-12-28)
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| AC-L3-01 declarative safe rules + shared engine/simulator | Pass (Development) | Shared pure `LinkRoutingEngine`; `LinkRoutingEngineTests`; `LinkL3ApiTests` simulator; E2E simulator matched/unmatched; `ROUTING_RULES_CATALOG.md` |
+| AC-L3-02 priority/order/deterministic tie-break | Pass | Priority then Id for rules/destinations; unit tests conflict/order; reorder API test |
+| AC-L3-03 algorithm coverage (priority/weighted/WRR/stable/percentage/time/manual/health) | Pass (Development; RR/WRR/WeightedRandom per-node state documented) | `LinkRoutingEngineTests` statistical bounds, deterministic stable, manual/time; proxy stable test |
+| AC-L3-04 health-based selection/failover + fallback | Pass (Development) | Unit health eligibility; proxy failover/fallback tests; E2E override/health; `FAILOVER_STRATEGY.md` |
+| AC-L3-05 recovery/threshold/cooldown/degraded/stale | Pass (Development automated) | Unit staleness/requireHealthy/degraded; health service transitions/probe tests; real probe lab pending |
+| AC-L3-06 SSRF/rules/tenant isolation security | Pass (Development) | `LinkL3HealthProbeTests`, `LinkL3ApiTests` permission/isolation, proxy disallowed header test; `SECURITY_THREAT_MODEL.md` |
+| AC-L3-07 publish/rollback snapshot integration | Pass (Development) | Snapshot compiler + L3 validate endpoint; E2E publish→resolver; L2 publish/rollback tests pass; `SMART_ROUTING_DESIGN.md` |
+| AC-L3-08 rollback/restore previous version | Pass (L1/L2 pipeline preserved + L3 snapshot fields) | Existing snapshot publish/rollback tests in unit; L3 E2E publish; actual staging LKG drill pending LINK-OPS-010 |
+| AC-L3-09 Control Plane HA / multi-node snapshot consistency | Partial/Pending | Stateless shared engine + existing snapshot/LKG pipeline; multi-node real staging/LKG consistency remains Pending operational |
+| AC-L3-10 A/B experiment lifecycle/rollback/stable assignment/Conversion | Pass (Development automated) | Unit experiment assignment; API lifecycle/conversions/idempotency/honest analytics; proxy split; E2E UI lifecycle; `AB_TESTING_DESIGN.md` |
+| AC-L3-11 L3 frontend pages FA/EN RTL/LTR dark/light responsive permission-aware | Pass (local browser E2E) | 7 pages + rule builder component; E2E 2/2 incl. FA/EN light/dark, mobile, viewer read-only; 14 screenshots |
+| AC-L3-12 health state fail-closed 503 (no silent fallback) | Pass | Proxy all-unhealthy 503 EN/FA test; unit no-destination; branded error |
+| AC-L3-13 algorithm determinism/statistical distribution | Pass (automated) | Unit weighted 90/10 bounds, WRR 2:1 near-exact, stable reassignment bounds, percentage bounds |
+| AC-L3-14 regression existing TARA | Pass (local) | Unit 197 pass; Proxy 33 pass/1 skip; PoC 3 pass/2 skip; L2 E2E 3/3; Console build; OpenAPI; scan clean |
+
+**L3 Production Release remains Not Approved:** staging/real infrastructure evidence for `LINK-OPS-001..011` (SQL Server 2022 migration/backup, HTTPS load/soak, multi-node, real outbound health probes, security sign-off) is still Pending. No L4 implementation is included.

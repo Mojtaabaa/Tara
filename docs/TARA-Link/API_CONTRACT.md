@@ -201,3 +201,18 @@ Generated contract: `docs/API/management-openapi.v1.json` (re-exported from runn
 - Internal resolver node API (node key header, no user JWT): `POST /api/v1/link-resolver/password/verify`, `POST /api/v1/link-resolver/usage/consume`.
 - DTO changes are additive/optional (existing clients remain compatible): Link DTO security/usage/policy/quarantine fields, LinkSettings retention months, LinkCapabilities features dictionary, LinkClickEvent analytics dimensions/UTM fields, snapshot optional link fields (backward-compatible v1 canonical hash).
 
+
+## L3 API Addendum (2026-12-28)
+
+Generated contract re-exported to `docs/API/management-openapi.v1.json` (OpenAPI contract test passes). All L3 routes are additive under `/api/v1/environments/{environmentId}` and require JWT permissions; feature flags return `404 link_feature_disabled` when off.
+
+- **Destinations:** `GET|POST /links/{linkId}/destinations`; `GET|PUT|DELETE /links/{linkId}/destinations/{destinationId}`; ETag/If-Match on update/delete (`428`/`412`); validation `400`, policy violation (last destination/disable last) `422`, missing/in-use `404`/`409`.
+- **Routing policy:** `GET|PUT /links/{linkId}/routing-policy` (ETag/If-Match; algorithms whitelist, Manual requires `manualDestinationId`).
+- **Routing rules:** `GET|POST /links/{linkId}/routing-rules`; `GET|PUT|DELETE /links/{linkId}/routing-rules/{ruleId}`; `POST /links/{linkId}/routing-rules/reorder` (all rule ids exactly once, priorities renumbered 10,20,…; max 100/link; validation rejects unknown fields/operators/headers/depth/width/CIDR/timezone).
+- **Experiments:** `GET|POST /links/{linkId}/experiments`; `GET|PUT|DELETE /{experimentId}`; `POST /{experimentId}/{start|pause|resume|stop|rollback}`; `POST /{experimentId}/winner`; `GET /{experimentId}/analytics` (`links.analytics.view`); `POST /{experimentId}/conversions` (idempotent replay returns `200 Duplicate=true`; `409` for conflict/state).
+- **Health policies:** `GET|POST /environments/{environmentId}/link-health-policies`; `GET|PUT|DELETE .../{policyId}` (names unique per env/tenant; in-use delete `409 health_policy_in_use`).
+- **Destination health:** `GET /links/{linkId}/destinations/{destinationId}/health`; `GET .../health/history?limit=`; `POST .../health/probe`; `POST .../health/override`; overview `GET /link-routing/health/overview`.
+- **Simulator/validation:** `POST /link-routing/simulate` (returns selected destination/rule/experiment, decision/fallback/weight/health reasons, rule condition trace tree, destination eligibility, policyVersion; zero DB/outbox/trace writes); `POST /link-routing/validate` (`links.routing.publish`, compiles full snapshot and returns `{valid,linkCount,message}`).
+- **Traces/history:** `GET /link-routing/traces?linkId&fromUtc&toUtc&limit` (privacy-safe routing metadata projection); `GET /link-routing/history?linkId&page&pageSize`.
+- **Capabilities:** `/link-capabilities` features now include `routing`, `routingExperiments`, `routingHealth` in addition to L2 flags; existing permissions catalog gains enforced policies `TaraLinkRoutingView`, `TaraLinkRoutingManage`, `TaraLinkRoutingPublish` (permissions `links.routing.view`, `links.routing.manage`, `links.routing.publish`).
+- **Additive DTOs:** Link destination/rules/policy/experiment/conversion/health/trace/simulation contracts in `TARA.Contracts.Links`; `LinkClickEventDto` gains optional `DestinationId`, `RuleId`, `ExperimentId`, `VariantId`, `DecisionReason`, `PolicyVersion`, `CorrelationId`; snapshot adds optional `Destinations`, `RoutingPolicy`, `Settings.AllowedHeaders` (backward-compatible v1).

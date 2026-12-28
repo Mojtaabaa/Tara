@@ -1,7 +1,7 @@
-# ADR-LINK-09: Rule Engine Declarative، الگوریتم‌های انتخاب، A/B و Health
+﻿# ADR-LINK-09: Rule Engine Declarative، الگوریتم‌های انتخاب، A/B و Health
 
 ## Status
-Proposed
+Accepted (implemented at L3 Development scope; see ADR-LINK-14-l3-routing-implementation.md)
 
 ## Context
 L3 نیازمند چند مقصد، قوانین شرطی AND/OR/NOT، توزیع وزن، A/B و Failover است. Rule Engine نباید کد دلخواه اجرا کند و Header/Query کاربر نباید مبنای اعطای دسترسی امنیتی باشد. TARA از قبل الگوریتم‌های Balancing (Weighted Round Robin، Consistent Hash، Ip Hash، Weighted Least Requests، Adaptive) و Health (Probe، Circuit، Outlier) دارد اما آن‌ها برای Forward به Backend هستند، نه Redirect و مقصد خارجی.

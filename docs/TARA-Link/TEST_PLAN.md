@@ -184,3 +184,19 @@
 Test evidence reports: `E2E_TEST_REPORT.md`, `CONCURRENCY_TEST_REPORT.md`, `HA_VALIDATION_REPORT.md`, `DNS_TLS_VALIDATION_REPORT.md`, `PERFORMANCE_TEST_REPORT.md`, `SOAK_TEST_REPORT.md`, `SECURITY_REVALIDATION_REPORT.md`, `PHASE_L1_1_REPORT.md`.
 
 Automated accessibility (axe/WCAG) and keyboard-only audit are not yet in the automated suite (manual/basic checks only); add before Production if required by release policy.
+
+## L3 Test Coverage & Evidence (2026-12-28)
+
+| Test Area | Command / Suite | Actual Result |
+| --- | --- | --- |
+| Full unit/contract suite | `dotnet test tests/TARA.UnitTests/TARA.UnitTests.csproj -c Release --no-build -v minimal` | **Passed 197, Failed 0, Skipped 0** (includes 12 routing engine, 5 L3 API integration, 2 health probe/SSRF tests, OpenAPI contract) |
+| Proxy integration | `dotnet test tests/TARA.Proxy.IntegrationTests/TARA.Proxy.IntegrationTests.csproj -c Release --no-build -v minimal` | **Passed 33, Failed 0, Skipped 1** (existing placeholder smoke skip; includes 5 L3 resolver proxy tests) |
+| PoC integration | `dotnet test tests/TARA.Poc.IntegrationTests/TARA.Poc.IntegrationTests.csproj -c Release --no-build -v minimal` | **Passed 3, Failed 0, Skipped 2** (existing placeholders) |
+| L3 browser E2E (real Chrome/Playwright) | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-TaraLinkL1E2E.ps1 -SkipBuild -Spec e2e/link-l3.spec.ts` | **Passed 2/2** (1.7m; admin CRUD/rules/simulator/experiments/health/history + real proxy resolver trace; viewer permissions + FA/EN RTL/LTR dark/light/mobile; 14 screenshots ignored under artifacts) |
+| L2 E2E regression | `... -Spec e2e/link-l2.spec.ts` | **Passed 3/3** (2.1m) |
+| Console build | `node node_modules/vite/bin/vite.js build` (or `npm run build`) in `src/TARA.Console` | **Pass**; PWA precache 237 entries |
+| OpenAPI snapshot | `scripts/Export-ManagementOpenApi.ps1` + contract test | **Pass**; `docs/API/management-openapi.v1.json` updated including L3 routes/ETag headers |
+| Dependency vulnerability scan | `dotnet list TARA.slnx package --vulnerable --include-transitive` | **Clean** (no vulnerable packages across all projects) |
+| HTTP/probe real external lab, SQL Server 2022 migration, multi-node snapshot lab, HTTPS load, 24h soak | staging/operational labs | **Pending** (`LINK-OPS-001..011`; local InMemory/SQL LocalDB results are not staging evidence) |
+
+L3 test classes added: `LinkRoutingEngineTests` (determinism/statistical weights/timezone DST/operators/groups/header allowlist/experiments/health/failover/validation/perf), `LinkL3ApiTests` (destination/rule/policy CRUD+ETag+validation, simulator zero side effects, experiment lifecycle/analytics/conversions, health policies/override/history, permissions/isolation), `LinkL3HealthProbeTests` (SSRF/DNS/loopback/metadata/size/timeout), `LinkL3ResolverProxyTests` (rules/stable split/experiment/health failover-fallback-503/access policy/usage confirm/doc route). L3 E2E spec `src/TARA.Console/e2e/link-l3.spec.ts`.

@@ -117,3 +117,15 @@ L2 added/changed enforced permissions and policies:
 | `links.analytics.view` | existing `TaraLinkAnalyticsView` | Advanced analytics query |
 
 Role mapping note: `Viewer` has analytics view but no export/create/update/security; `TenantOperator` has link CRUD/bulk/analytics view but no security.manage/analytics.export in current catalog unless explicitly granted; `LinkManager`/`LinkAdministrator`/`Admin` include `links.security.manage` and export per catalog. Feature flags further gate UI/capability display (`LinkCapabilitiesDto.Features`). Tenancy/environment scoping is enforced in services for blocklist, abuse reports, jobs, QR templates and security settings; internal resolver endpoints authenticate with node key (`X-Tara-Link-Node-Key`), not user JWT.
+
+## L3 Permission Enforcement Update (2026-12-28)
+
+| Permission | Policy | Used For |
+| --- | --- | --- |
+| `links.routing.view` | `TaraLinkRoutingView` | GET destinations/policy/rules/experiments/health policies/health overview/history/traces; POST simulate; health policy/destination reads |
+| `links.routing.manage` | `TaraLinkRoutingManage` | POST/PUT/DELETE destinations, rules, reorder, routing policy update, experiment create/update/delete/transitions/winner, health policy create/update/delete, health override/probe |
+| `links.routing.publish` | `TaraLinkRoutingPublish` | `POST /link-routing/validate` snapshot compilation validation |
+| `links.analytics.view` | `TaraLinkAnalyticsView` (existing) | `GET /links/{linkId}/experiments/{experimentId}/analytics` |
+| `links.update` | `TaraLinkUpdate` (existing) | `POST /links/{linkId}/experiments/{experimentId}/conversions` |
+
+Role mapping (from `LinkPermissionCatalog`): `Admin` all; `LinkManager` includes RoutingView/RoutingManage/RoutingPublish; `Viewer` and `LinkAnalyst` include RoutingView + AnalyticsView only; `TenantOperator` includes RoutingView only (tenant-scoped reads/simulate, no routing manage/publish); `LinkCreator` lacks routing permissions. All L3 mutations enforce Environment/Tenant scope in services; UI hides/disables controls without permission/capability; feature flags `routing`, `routingExperiments`, `routingHealth` exposed via `/link-capabilities` default off.

@@ -1,0 +1,29 @@
+# ADR-LINK-14: L3 Smart Routing Implementation Decisions
+
+- **Status:** Accepted (implemented at L3 Development scope, 2026-12-28)
+- **Supersedes / extends:** `ADR-LINK-09-routing-experiments-health.md` (decision remains valid; this ADR records implementation choices)
+
+## Context
+
+L3 required a deterministic routing engine shared by the Management simulator and the Data Plane resolver, while preserving L1/L2 snapshot compatibility, fail-closed security, no hot-path dependencies and honest A/B analytics. L2 Development Gate was accepted on `feature/tara-link-l2`; L3 work started on independent branch `feature/tara-link-l3` from review head `e02d490`.
+
+## Decisions
+
+1. **Pure shared engine in TARA.Contracts.** `LinkRoutingEngine` and routing contracts live in `src/Shared/TARA.Contracts/Links` with no ASP.NET/EF dependencies. Management simulator and resolver call `Evaluate(document, link, context, state)` with the same immutable snapshot model. Selection state is abstracted by `ILinkRoutingSelectionState` (`InMemoryLinkRoutingSelectionState` in Proxy, `StatelessLinkRoutingSelectionState` in simulator).
+2. **Additive snapshot schema v1.** `LinkResolverLink` gains optional `Destinations` and `RoutingPolicy`; `LinkResolverSettings` gains optional `AllowedHeaders`. Legacy/simple links omit these fields to keep canonical L1/L2 snapshot output and hashes unchanged. LKG/checksum/rollback reuse existing snapshot pipeline.
+3. **Rule engine AST whitelist.** Declarative JSON (`LinkRuleCondition`) supports groups (`and`/`or`, `not`) and condition leaves with whitelisted fields/operators only. Regex/dynamic code is not supported. Depth/condition limits are configurable (`Tara:Link:Routing:MaxRuleDepth`/`MaxRuleConditions`). Header access requires `Tara:Link:Routing:AllowedHeaders` (default `x-tara-segment`, `x-tara-cohort`, `accept-language`), also compiled into snapshot settings.
+4. **Deterministic ordering.** Rules order by `Priority` then `Id`; destinations order by `Priority` then `Id`; first matching eligible rule wins; rules precede experiments, experiments precede policy algorithm. Stable algorithms/experiments use SHA-256 over existing daily HMAC visitor key + salt/link/experiment identifiers — no new fingerprinting and no persisted raw identifier.
+5. **Algorithms supported:** `FirstMatch`, `Priority`, `RoundRobin`, `WeightedRandom`, `WeightedRoundRobin`, `ConsistentHash`, `StableVisitor`, `Percentage`, `TimeBased`, `HealthAware`, `Manual`. RoundRobin/WeightedRandom/WeightedRoundRobin state is per-node memory (documented limitation, resets on restart); stable algorithms are node-independent.
+6. **Health model.** Statuses `Unknown/Healthy/Degraded/Unhealthy/Disabled`; stale health older than `ValidForSeconds = max(interval*3, 30)` treated as Unknown; health-aware links exclude unhealthy/unknown/disabled (and Degraded when `RequireHealthy=true`); fallback destinations only used on failover and subject to same eligibility; no eligible destination -> fail closed `503`.
+7. **Active probe safety.** Probe worker in Management Control Plane (`LinkDestinationHealthProbeHostedService` + `LinkDestinationProbeRunner`) validates scheme/host/DNS all resolved addresses, blocks metadata/loopback/link-local/private unless explicit `AllowPrivateNetwork` and exact `AllowedPrivateHosts`, pins the validated IP via `SocketsHttpHandler.ConnectCallback`, disables automatic redirects unless policy opts in with revalidation per hop, caps timeout/response size/concurrency and records history/outbox/metrics. No hot-path probe.
+8. **Experiments & honest analytics.** Lifecycle `Draft -> Running <-> Paused -> Stopped/Completed/RolledBack`; one Running per link; stable weighted assignment; manual winner only after pause/stop; conversions require valid visitor key/event and idempotency key uniqueness, store only SHA-256 visitor hash; analytics shows `Not Available` until valid conversions exist; no automatic statistical winner claims.
+9. **Traces without hot-path writes.** Routing metadata is attached to existing asynchronous click-event DTO (`DestinationId`, `RuleId`, `ExperimentId`, `VariantId`, `DecisionReason`, `PolicyVersion`, `CorrelationId`), persisted by existing analytics ingestion, and projected by `LinkRoutingTraceService`. Simulator performs no DB writes. Traces exclude query values/raw headers/secrets.
+10. **Concurrency/audit/feature flags.** ETags + `If-Match` (`428/412`) on mutable resources; `LinkEtag.EnsureIfMatch` normalizes quoted/unquoted tokens on both sides. Configuration changes audited to `LinkRoutingHistory` + outbox `tara.link.routing.*`. New flags default off: `Tara:Link:Routing:Enabled`, `Tara:Link:Routing:ExperimentsEnabled`, `Tara:Link:Health:Enabled`; Management `/link-capabilities` advertises `routing`, `routingExperiments`, `routingHealth`. New permissions `links.routing.view/manage/publish` map to `TaraLinkRoutingView/Manage/Publish` policies.
+11. **Additive EF migration.** `20261228041907_L3_SmartRouting` adds routing columns/tables/indexes; no destructive changes. L3 UI pages built in Vue 3/Vuetify with FA/EN/RTL/LTR/dark/light/responsive and permission-aware controls.
+
+## Consequences
+
+- Simulator and resolver decisions are guaranteed consistent by sharing one pure engine and snapshot contract.
+- Legacy links, L1/L2 smoke/functional tests, L2 E2E and existing snapshots remain compatible.
+- Per-node state for RR/WRR/WeightedRandom and Control-Plane probe model are explicit limitations; distributed/edge-wide routing counters and Node Agent probe execution are out of L3 scope.
+- Staging/operational validation (`LINK-OPS-001..011`), real SQL Server 2022, real Redis/RabbitMQ, real outbound health probe infrastructure, HTTPS load/24h soak remain Pending and must not be marked complete from local in-memory/lab evidence alone.

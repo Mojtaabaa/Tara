@@ -475,7 +475,7 @@
 ## L3 — Smart Link Routing
 
 ### LINK-L3-001 — مدل و API چند مقصد (Destination Management)
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** CRUD مقصدها (Primary/Secondary/Fallback، Priority، Weight، Enabled، Schedule، HealthPolicy)، اعتبارسنجی وزن/اولویت، Unique Primary، ETag، Audit.
 - **Dependencies:** LINK-L2-016
 - **Existing Components:** `LinkDestinations` (L1 schema)، `ClusterService` (الگوی Validation)
@@ -484,7 +484,7 @@
 - **Security Considerations:** همان URL Validation/SSRF Policy؛ DTO Whitelist؛ Audit.
 
 ### LINK-L3-002 — مدل و API قوانین مسیریابی (Declarative)
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 2.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** CRUD قوانین با Condition JSON (AND/OR/NOT/Group)، فیلدها/عملگرهای Whitelist، Priority/Enabled/Start/End/Target Destination، Validation و نسخه‌بندی Rule.
 - **Dependencies:** LINK-L3-001
 - **Existing Components:** `LinkRoutingRules`/`LinkRuleConditions` (L1 schema)
@@ -493,7 +493,7 @@
 - **Security Considerations:** عدم Dynamic Expression؛ محدودیت عمق/طول AST؛ عدم Header حساس به‌عنوان شرط آزاد.
 
 ### LINK-L3-003 — کامپایلر Rule و Evaluator در Data Plane
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 3d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** کامپایل Rule/Destination/Experiment به Snapshot؛ Evaluator Declarative با ترتیب Deterministic، AND/OR/NOT، عملگرها، بدون Allocation غیرضروری؛ الگوریتم‌های Priority/Weighted Random/WRR/Stable Hash/Percentage/Time/Manual.
 - **Dependencies:** LINK-L3-002, LINK-L1-010
 - **Existing Components:** `TARA.LinkResolver`، `TARA.Balancing` (الگوهای Weighted/Consistent Hash، نه استفاده مستقیم)
@@ -502,7 +502,7 @@
 - **Security Considerations:** Parser/Eval محدود؛ عدم ReDoS؛ Header فقط Allowlist؛ عدم Trust مطلق به Header/Query برای دسترسی.
 
 ### LINK-L3-004 — Rule Simulator و Preview
-- **Phase:** L3 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** Endpoint شبیه‌سازی با ورودی Mock (Country/UA/IP/Query/Time) و خروجی Rule/Destination انتخاب‌شده + Trace تصمیم؛ Preview در UI.
 - **Dependencies:** LINK-L3-003
 - **Existing Components:** `LinkResolveContext` مشترک
@@ -511,7 +511,7 @@
 - **Security Considerations:** Permission `links.routing.view`؛ ورودی Mock نامعتبر رد؛ Rate Limit.
 
 ### LINK-L3-005 — A/B Experiments و Conversion Event
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 3d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** CRUD Experiment/Variant، Start/Pause/Complete/Rollback، تخصیص پایدار با Hash VisitorKey، گزارش Variant، Endpoint Conversion Event با Scope/اعتبار، عدم محاسبه Conversion از کلیک.
 - **Dependencies:** LINK-L3-003
 - **Existing Components:** `LinkExperiments`, `LinkExperimentVariants`, `LinkExperimentAssignments` (L1 schema)، Analytics
@@ -520,7 +520,7 @@
 - **Security Considerations:** Visitor Assignment با Hash/Privacy؛ Conversion Endpoint Auth؛ Tenant Isolation.
 
 ### LINK-L3-006 — Health Check مقصد (بازاستفاده از الگوی TARA.Health)
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 3d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 3d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** Active/Passive Health برای LinkDestination با Interval/Timeout/Threshold/Cooldown، Probe Worker (در Node یا Control Plane طبق تصمیم معماری)، SSRF/DNS Rebinding Guard، ثبت `LinkDestinationHealth`/History، پیش‌فرض غیرفعال برای مقصد خارجی.
 - **Dependencies:** LINK-L3-001
 - **Existing Components:** `TARA.Health` (Probe/Circuit/Outlier)، `NodeAgentHostedService`، `NodeDestinationHealthRecord`
@@ -529,7 +529,7 @@
 - **Security Considerations:** Connect-time IP Validation؛ عدم Follow Redirect بیش از حد؛ Response Size Limit؛ Policy صریح.
 
 ### LINK-L3-007 — Failover، Fallback و وضعیت همه ناسالم
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** حذف مقصد ناسالم از انتخاب، Fallback Destination، رفتار 503 در نبود مقصد سالم، Passive Health محافظه‌کارانه (عدم نتیجه‌گیری از موفقیت Redirect)، Eventهای Unhealthy/Recovered.
 - **Dependencies:** LINK-L3-006
 - **Existing Components:** Outbox، `TaraHealthyOnlyDestinationsPolicy` (الگوی Fail Closed)
@@ -538,7 +538,7 @@
 - **Security Considerations:** Fail Closed؛ عدم ارسال کاربر به مقصد ناسالم؛ Audit تغییر وضعیت.
 
 ### LINK-L3-008 — Snapshot Routing، Publish/Rollback و History
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** کامپایل Destination/Rule/Experiment/Health به `links.json`، Validation تعارض/چرخه، Publish/Rollback بدون توقف سرویس، Routing History.
 - **Dependencies:** LINK-L3-003, LINK-L3-007
 - **Existing Components:** `LinkSnapshotCompiler`, `SnapshotPublishService`, `PublishController`
@@ -547,7 +547,7 @@
 - **Security Considerations:** عدم ورود Secret؛ Checksum؛ Approval/Snapshot امن.
 
 ### LINK-L3-009 — API و گزارش‌های Routing/Experiment
-- **Phase:** L3 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P1 | **Estimate:** 1.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** API Routing Analytics/History/Experiment Report؛ فیلتر بازه/مقصد/Variant؛ خروجی گزارش.
 - **Dependencies:** LINK-L3-005, LINK-L3-007
 - **Existing Components:** Analytics Rollup، `AnalyticsController` (الگو)
@@ -556,7 +556,7 @@
 - **Security Considerations:** Permission analytics؛ عدم افشای Visitor خام.
 
 ### LINK-L3-010 — Frontend L3
-- **Phase:** L3 | **Priority:** P1 | **Estimate:** 3.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P1 | **Estimate:** 3.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** صفحات Smart Links، Destination Management، Routing Rules، Rule Builder (AND/OR/NOT/Group)، Rule Simulator، Experiments، Destination Health، Routing Analytics/History.
 - **Dependencies:** LINK-L3-001..009
 - **Existing Components:** Vuetify Forms/Dialogs/Stepper، Charts، `TaraPagination`
@@ -565,7 +565,7 @@
 - **Security Considerations:** نمایش URL با `dir=ltr`؛ عدم XSS؛ Permission UI.
 
 ### LINK-L3-011 — Observability و Alert مقصد/مسیریابی
-- **Phase:** L3 | **Priority:** P1 | **Estimate:** 1d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P1 | **Estimate:** 1d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** متریک `tara_link_destination_health` و رویدادهای Alert، Integration با Outbox/RASA/SLA موجود، Dashboard Health.
 - **Dependencies:** LINK-L3-007
 - **Existing Components:** `TaraMeters`, `TaraHealthMetricsPublisher`, `Outbox`
@@ -574,7 +574,7 @@
 - **Security Considerations:** عدم جزئیات حساس در Alert عمومی.
 
 ### LINK-L3-012 — امنیت L3 و تست‌های SSRF/Tenant/Access
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1.5d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** تست‌های SSRF/DNS Rebinding/Rule Injection/Tenant Isolation روی Rule/Destination/Experiment/Health؛ Hardening.
 - **Dependencies:** LINK-L3-001..007
 - **Existing Components:** `SECURITY_THREAT_MODEL.md`
@@ -583,7 +583,7 @@
 - **Security Considerations:** بازبینی امنیتی قبل از L4.
 
 ### LINK-L3-013 — تست‌های خودکار L3
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 2d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 2d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** Unit/Statistical/Integration/Failover/Rollback/Security for L3.
 - **Dependencies:** LINK-L3-001..012
 - **Existing Components:** تست‌های L2
@@ -592,7 +592,7 @@
 - **Security Considerations:** Fixture بدون Secret؛ تست Deterministic.
 
 ### LINK-L3-014 — پذیرش L3 و گزارش فاز
-- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1d | **Status:** Not Started
+- **Phase:** L3 | **Priority:** P0 | **Estimate:** 1d | **Status:** Done (L3 Development; staging evidence pending where applicable)
 - **Description:** Regression، Security Review، گزارش فاز و آمادگی L4.
 - **Dependencies:** LINK-L3-013
 - **Existing Components:** قالب گزارش فاز
@@ -828,3 +828,27 @@ Prior IDs (`LINK-L1-001..020`, `LINK-L1-HARDEN-001..012`) remain unchanged. New 
 - L2 implementation: `feature/tara-link-l2` (worktree `C:\Projects\Tara-link-l2`).
 - Implemented all LINK-L2-001..019 at development scope; details/evidence: `PHASE_L2_REPORT.md`, `L2_PACKAGE_REVIEW.md`, `MVP_CHECKPOINT_REVIEW.md`.
 - Staging/production evidence remains pending under `LINK-OPS-001..011`; L3 not started/awaiting owner approval.
+
+
+## L3 Delivery Status (2026-12-28)
+
+All `LINK-L3-001..014` implemented at L3 Development scope on `feature/tara-link-l3` (see `PHASE_L3_REPORT.md`, `SMART_ROUTING_DESIGN.md`, `ROUTING_RULES_CATALOG.md`, `DESTINATION_HEALTH_DESIGN.md`, `FAILOVER_STRATEGY.md`, `AB_TESTING_DESIGN.md`, ADR-LINK-14).
+
+| ID | Delivery Status | Notes |
+| --- | --- | --- |
+| LINK-L3-001 | Done (Development) | Destination management API/service/UI, priority/weight/schedule/fallback/health policy, ETag/audit |
+| LINK-L3-002 | Done (Development) | Declarative rule CRUD/reorder/validation, whitelist AST |
+| LINK-L3-003 | Done (Development) | Shared rule/destination/algorithm/experiment engine in Contracts + Proxy integration |
+| LINK-L3-004 | Done (Development) | Zero-side-effect simulator API + UI with decision/trace preview |
+| LINK-L3-005 | Done (Development) | Experiments/variants/lifecycle, stable hash assignment, conversion events idempotent, honest analytics |
+| LINK-L3-006 | Done (Development; real probe lab pending) | Health policies/state/history, SSRF-safe runner + worker, override/probe APIs; external probe staging validation pending |
+| LINK-L3-007 | Done (Development; staging failover drill pending) | Health-aware failover, fallback-only-on-failover, fail-closed 503, outbox/events |
+| LINK-L3-008 | Done (Development; staging LKG drill pending) | Snapshot compile/validate, legacy compatibility, publish/rollback integration, RoutingHistory |
+| LINK-L3-009 | Done (Development) | Routing analytics/history/traces APIs with tenant isolation |
+| LINK-L3-010 | Done (Development) | 7 Vue/Vuetify L3 pages + rule builder, FA/EN RTL/LTR dark/light responsive, permission-aware |
+| LINK-L3-011 | Done (Development; alert delivery drill pending) | `tara_link_destination_health` gauge, outbox health events, health overview dashboard; staging alert delivery pending |
+| LINK-L3-012 | Done (Development; final security sign-off pending) | SSRF/DNS pinning, rule injection/header/tenant/conversion/trace/privacy tests |
+| LINK-L3-013 | Done (Development) | Unit 197 pass, Proxy 33 pass/1 skip, PoC 3 pass/2 skip, L3 E2E 2/2, L2 E2E 3/3 |
+| LINK-L3-014 | Done (Development; L4 approval pending) | Regression, security review, phase report; L4 not started; Production not approved |
+
+Operational validation `LINK-OPS-001..011` remains Pending and Production remains Not Approved; no L4 implementation.

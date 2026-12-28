@@ -366,3 +366,21 @@ New/changed SQL schema (additive migrations `20261227201046_L2_LinkAdvancedFeatu
 - `links.ClickEvents`: device/browser/OS/country/UTM fields + index.
 - New tables: `UsageConsumptions`, `QrTemplates`, `Jobs`, `HourlyStatistics`, `DailyStatistics`, `DimensionStatistics`, `AnalyticsRollupStates`, `AnalyticsDeadLetters`, `BlocklistEntries`, `AbuseReports`.
 - Password hash never in snapshots/exports; usage consumption idempotency key unique per environment; all indexes designed for rollup/retention/query paths.
+
+## L3 Data Model Addendum (2026-12-28)
+
+Additive EF migration: `20261228041907_L3_SmartRouting` (SQL Server backup before apply; tables/columns only, no destructive changes).
+
+- **Extended `links.Destinations`:** `Name`, `Description`, `IsDefault`, `IsFallback`, `HealthCheckPolicyId`, `TagsJson nvarchar(2000)`, `MetadataJson nvarchar(4000)`; existing L1 columns (`Label`, `IsPrimary`, `Priority`, `Weight`, `IsEnabled`, validity window, `RowVersion`) retained. Index `(LinkId, IsEnabled, Priority)`.
+- **Extended `links.Links`:** routing policy fields `RoutingAlgorithm` (default `Priority`), `RoutingHealthAware`, `RoutingRequireHealthy`, `ManualDestinationId`.
+- **Extended `links.ClickEvents`:** nullable routing/trace columns `DestinationId`, `RuleId`, `ExperimentId`, `VariantId`, `DecisionReason nvarchar(64)`, `PolicyVersion int`, `CorrelationId nvarchar(128)`; no new hot-path table writes.
+- **New tables (schema `links`):**
+  - `RoutingRules`: Id, EnvironmentId, TenantId, LinkId FK cascade, Name, Description, Priority, IsEnabled, StartUtc/EndUtc, ConditionsJson, TargetDestinationId, audit fields, RowVersion; indexes `(LinkId, Priority)`, `(EnvironmentId, LinkId)`.
+  - `Experiments`: Id, EnvironmentId, TenantId, LinkId FK cascade, Name (unique per link enforced in service/conflict), Description, Status, Metric, StartUtc/EndUtc, WinnerVariantId, Salt, audit fields, RowVersion; index `(LinkId, Status)`.
+  - `ExperimentVariants`: Id, ExperimentId FK cascade, Name, DestinationId, Weight, IsControl, IsEnabled.
+  - `ConversionEvents`: Id, EnvironmentId, TenantId, LinkId, ExperimentId, VariantId, EventName, VisitorKeyHash, Value, IdempotencyKey, OccurredUtc, ReceivedUtc; index `(EnvironmentId, IdempotencyKey)` (idempotent per environment; raw visitor key never stored).
+  - `HealthCheckPolicies`: Id, EnvironmentId, TenantId nullable, Name, Enabled, Method, HealthCheckPath, TimeoutMs, IntervalSeconds, ExpectedStatusCodesJson, FailureThreshold, RecoveryThreshold, CooldownSeconds, MaxResponseSizeBytes, AllowPrivateNetwork, AllowedPrivateHostsJson, DegradedLatencyMs, FollowRedirects, MaxRedirects, audit fields, RowVersion; index `(EnvironmentId, Name)`.
+  - `DestinationHealth`: PK DestinationId, Status, ConsecutiveFailures/Successes, LastCheckedUtc/LastSuccessUtc/LastFailureUtc, LastLatencyMs, LastError, NextProbeUtc, UpdatedUtc, LastCheckManual; index `(Status, NextProbeUtc)`.
+  - `DestinationHealthHistory`: Id, DestinationId, Status, PreviousStatus, CheckedUtc, LatencyMs, Error, Source; index `(DestinationId, CheckedUtc)`.
+  - `RoutingHistory`: Id, EnvironmentId, TenantId nullable, LinkId nullable, EntityType, EntityId nullable, Action, Actor, CreatedUtc, Summary nvarchar(1000); index for environment/link history queries.
+- **Integrity/retention:** all routing entities scoped by environment/tenant; destination deletion rejected while referenced by rule/variant or when last destination; experiments/conversion records retained with link lifecycle; ClickEvents retention/rollups continue to apply (routing trace columns inherit ClickEvents retention); secrets/raw visitor keys never stored. Rollback: disable feature flags + keep additive schema (Down migration only in test environments).

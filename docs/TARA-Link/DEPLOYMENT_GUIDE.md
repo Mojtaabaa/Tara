@@ -288,3 +288,18 @@ See `PHASE_L2_REPORT.md` sections 17–18 and `L2_PACKAGE_REVIEW.md`. Summary:
   (`Tara:Link:Cache:Provider=Redis`, connection string). Normal links never require SQL/Redis/RabbitMQ.
 - **Verification gates:** apply migrations, health probes, publish snapshot (L2 fields included), test protected/usage
   links through real Proxy + Management, run broker/Redis/GeoIP labs, load/soak, backup/restore and rollback drill.
+
+## L3 Deployment Addendum (2026-12-28)
+
+See `PHASE_L3_REPORT.md` and ADR-LINK-14. Summary:
+
+- **Migration (additive, backup first):** `20261228041907_L3_SmartRouting`. Apply to SQL Server 2022 staging first (`LINK-OPS-002`); verify schema/indexes and rollback plan before Production. Do not run Down migration in Production.
+- **Feature flags (default off):**
+  - Management: `Tara:Link:Routing:Enabled=false`, `Tara:Link:Routing:ExperimentsEnabled=false`, `Tara:Link:Health:Enabled=false`; optional `Tara:Link:Routing:AllowedHeaders`, `TrustedNetworks`, `MaxRuleDepth`, `MaxRuleConditions`, `Tara:Link:Health:ProbeWorkerEnabled`, `MaxConcurrentProbes`, `WorkerIntervalSeconds`.
+  - Proxy: `Tara:Link:Routing:Enabled=false` (must be enabled for routed links to use routing policy; otherwise legacy link resolution applies); optional `Tara:Link:Routing:TrustedNetworks`.
+  - Development sandbox only sets these true for local E2E; Production appsettings must keep flags off until release approval.
+- **Health probe worker:** runs in Management API only when Link + Routing + Health flags enabled and `ProbeWorkerEnabled=true`. Outbound HTTPS/HTTP from Management to destination origins is required; firewall/proxy allowlist must be approved per environment. SSRF protections block private/loopback/metadata by default; any private destination health checks require explicit `AllowPrivateNetwork` + exact `AllowedPrivateHosts` on the policy (policy approval required).
+- **Headers/trusted networks:** header-based rules only read names from configured allowlist (or default `x-tara-segment`, `x-tara-cohort`, `accept-language`); do not allow sensitive headers. `TrustedNetworks` uses CIDR list for `trusted_network`/header trust context only.
+- **Rollback:** turn L3 flags off (Management UI/routes return 404; Proxy ignores routing fields if `Tara:Link:Routing:Enabled=false`), republish or rollback snapshot version via existing publish/rollback endpoints; additive schema remains. Verify `/link-capabilities` shows flags disabled and legacy links continue redirecting.
+- **Publish requirement:** destination/rule/policy/experiment/health state changes become effective in Data Plane only after snapshot publish; LKG/checksum/approval semantics unchanged. Validate with `POST /link-routing/validate` before publish.
+- **Operational gates pending:** real SQL 2022 migration, external probe network validation, multi-node snapshot/health timing, HTTPS load/24h soak, alert delivery drill, security sign-off (`LINK-OPS-001..011`). Local InMemory/E2E results are development evidence only.
