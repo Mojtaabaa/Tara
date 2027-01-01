@@ -245,12 +245,12 @@ watchEnvironment(refresh)
         >
           <thead>
             <tr>
-              <th>{{ t('maintenance.colState') }}</th>
-              <th>{{ t('maintenance.reason') }}</th>
-              <th>{{ t('maintenance.colStart') }}</th>
-              <th>{{ t('maintenance.colEnd') }}</th>
-              <th>{{ t('activities.actor') }}</th>
-              <th v-if="auth.isAdmin" />
+              <th scope="col">{{ t('maintenance.colState') }}</th>
+              <th scope="col">{{ t('maintenance.reason') }}</th>
+              <th scope="col">{{ t('maintenance.colStart') }}</th>
+              <th scope="col">{{ t('maintenance.colEnd') }}</th>
+              <th scope="col">{{ t('activities.actor') }}</th>
+              <th scope="col" v-if="auth.isAdmin" />
             </tr>
           </thead>
           <tbody>

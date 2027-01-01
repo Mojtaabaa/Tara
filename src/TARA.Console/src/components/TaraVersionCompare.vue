@@ -151,8 +151,8 @@ async function compare() {
       >
         <thead>
           <tr>
-            <th>{{ t('versions.compareRoutes') }}</th>
-            <th />
+            <th scope="col">{{ t('versions.compareRoutes') }}</th>
+            <th scope="col" />
           </tr>
         </thead>
         <tbody>
@@ -177,7 +177,7 @@ async function compare() {
       >
         <thead>
           <tr>
-            <th>{{ t('versions.compareClusters') }}</th>
+            <th scope="col">{{ t('versions.compareClusters') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -201,9 +201,9 @@ async function compare() {
       >
         <thead>
           <tr>
-            <th>{{ t('versions.compareDestinations') }}</th>
-            <th>{{ t('versions.compareLeft') }}</th>
-            <th>{{ t('versions.compareRight') }}</th>
+            <th scope="col">{{ t('versions.compareDestinations') }}</th>
+            <th scope="col">{{ t('versions.compareLeft') }}</th>
+            <th scope="col">{{ t('versions.compareRight') }}</th>
           </tr>
         </thead>
         <tbody>

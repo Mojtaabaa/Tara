@@ -60,6 +60,7 @@ function linkLabel(key: string) {
       :variant="route.name === link.name ? 'flat' : 'tonal'"
       :color="route.name === link.name ? 'primary' : undefined"
       :prepend-icon="link.icon"
+      :aria-current="route.name === link.name ? 'page' : undefined"
     >
       {{ linkLabel(link.label) }}
     </VBtn>

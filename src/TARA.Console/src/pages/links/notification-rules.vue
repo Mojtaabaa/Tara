@@ -69,7 +69,7 @@ whenReady(load)
     <template v-if="canIntegrations && enterprise && notificationsEnabled">
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-notification-rules-table">
-          <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.notifications.eventType') }}</th><th>{{ t('links.l4.notifications.channel') }}</th><th>{{ t('links.l4.notifications.severity') }}</th><th>{{ t('links.l4.notifications.recipients') }}</th><th>{{ t('links.l4.notifications.template') }}</th><th>{{ t('links.l4.notifications.enabled') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.notifications.eventType') }}</th><th scope="col">{{ t('links.l4.notifications.channel') }}</th><th scope="col">{{ t('links.l4.notifications.severity') }}</th><th scope="col">{{ t('links.l4.notifications.recipients') }}</th><th scope="col">{{ t('links.l4.notifications.template') }}</th><th scope="col">{{ t('links.l4.notifications.enabled') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in rules" :key="row.id" :data-testid="`l4-notification-rule-row-${row.name}`">
               <td>{{ row.name }}</td><td dir="ltr" class="text-caption">{{ row.eventType }}</td><td>{{ row.channel }}</td><td>{{ row.severity }}</td>

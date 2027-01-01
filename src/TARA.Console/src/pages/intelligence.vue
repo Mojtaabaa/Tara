@@ -491,10 +491,10 @@ watchEnvironment(load)
       >
         <thead>
           <tr>
-            <th>{{ t('intelligence.overrideCluster') }}</th>
-            <th>{{ t('intelligence.overrideDestination') }}</th>
-            <th>{{ t('intelligence.overrideWeight') }}</th>
-            <th />
+            <th scope="col">{{ t('intelligence.overrideCluster') }}</th>
+            <th scope="col">{{ t('intelligence.overrideDestination') }}</th>
+            <th scope="col">{{ t('intelligence.overrideWeight') }}</th>
+            <th scope="col" />
           </tr>
         </thead>
         <tbody>
@@ -610,10 +610,10 @@ watchEnvironment(load)
     >
       <thead>
         <tr>
-          <th>{{ t('intelligence.remedialType') }}</th>
-          <th>{{ t('intelligence.remedialTarget') }}</th>
-          <th>{{ t('nodes.state') }}</th>
-          <th v-if="auth.isAdmin" />
+          <th scope="col">{{ t('intelligence.remedialType') }}</th>
+          <th scope="col">{{ t('intelligence.remedialTarget') }}</th>
+          <th scope="col">{{ t('nodes.state') }}</th>
+          <th scope="col" v-if="auth.isAdmin" />
         </tr>
       </thead>
       <tbody>

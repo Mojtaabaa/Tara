@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "schemaVersion": 1,
+  "sha256": "2cbf063ce890430c0ab835bce3ce354010ca18acb25d135114544b1146a7d3c8",
+  "generatedUtc": "2027-01-01T10:26:19.4598308Z",
+  "resolver": {
+    "environmentId": "11111111-1111-1111-1111-111111111101",
+    "domains": [],
+    "links": [],
+    "settings": {
+      "reservedSlugs": [
+        "__tara",
+        "_debug",
+        "admin",
+        "api",
+        "assets",
+        "auth",
+        "favicon.ico",
+        "health",
+        "login",
+        "logout",
+        "metrics",
+        "openapi",
+        "ops",
+        "robots.txt",
+        "sitemap.xml",
+        "static",
+        "swagger"
+      ],
+      "allowedHeaders": [
+        "x-tara-segment",
+        "x-tara-cohort",
+        "accept-language"
+      ]
+    }
+  }
+}

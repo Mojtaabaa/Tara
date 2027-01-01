@@ -1,0 +1,80 @@
+/*
+ * TARA Design Tokens — CSS Variables.
+ * Semantic color aliases reference Vuetify theme variables so light/dark stay synced.
+ */
+:root {
+  /* Semantic color aliases */
+  --tara-color-primary: rgb(var(--v-theme-primary));
+  --tara-color-on-primary: rgb(var(--v-theme-on-primary));
+  --tara-color-secondary: rgb(var(--v-theme-secondary));
+  --tara-color-success: rgb(var(--v-theme-success));
+  --tara-color-warning: rgb(var(--v-theme-warning));
+  --tara-color-error: rgb(var(--v-theme-error));
+  --tara-color-info: rgb(var(--v-theme-info));
+  --tara-color-background: rgb(var(--v-theme-background));
+  --tara-color-surface: rgb(var(--v-theme-surface));
+  --tara-color-on-surface: rgb(var(--v-theme-on-surface));
+  --tara-color-border: rgba(var(--v-border-color), var(--v-border-opacity));
+  --tara-color-disabled: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+  --tara-color-scrim: rgb(var(--v-theme-chart-tooltip-bg));
+  --tara-color-image-crop-backdrop: #111111;
+
+  /* Spacing */
+  --tara-space-none: 0;
+  --tara-space-xs: 0.25rem;
+  --tara-space-sm: 0.5rem;
+  --tara-space-md: 0.75rem;
+  --tara-space-lg: 1rem;
+  --tara-space-xl: 1.25rem;
+  --tara-space-2xl: 1.5rem;
+  --tara-space-3xl: 2rem;
+  --tara-space-4xl: 2.5rem;
+
+  /* Sizing */
+  --tara-control-height-sm: 32px;
+  --tara-control-height: 40px;
+  --tara-control-height-lg: 48px;
+  --tara-touch-target: 44px;
+  --tara-field-height-compact: 40px;
+  --tara-field-height: 48px;
+  --tara-icon-xs: 16px;
+  --tara-icon-sm: 18px;
+  --tara-icon-md: 20px;
+  --tara-icon-lg: 24px;
+  --tara-icon-xl: 32px;
+  --tara-icon-empty: 48px;
+
+  /* Radius */
+  --tara-radius-xs: 2px;
+  --tara-radius-sm: 4px;
+  --tara-radius-md: 6px;
+  --tara-radius-lg: 8px;
+  --tara-radius-xl: 10px;
+  --tara-radius-pill: 999px;
+
+  /* Elevation */
+  --tara-elevation-flat: none;
+  --tara-elevation-card: 0 6px 18px -10px rgba(15, 23, 42, 0.35);
+  --tara-elevation-menu: 0 8px 24px -12px rgba(15, 23, 42, 0.4);
+  --tara-elevation-dialog: 0 12px 36px -12px rgba(15, 23, 42, 0.45);
+  --tara-elevation-notification: 0 12px 32px -12px rgba(15, 23, 42, 0.5);
+
+  /* Motion */
+  --tara-motion-fast: 150ms;
+  --tara-motion-normal: 200ms;
+  --tara-motion-slow: 300ms;
+  --tara-motion-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-index */
+  --tara-z-sticky: 10;
+  --tara-z-navbar: 100;
+  --tara-z-nav-overlay: 1002;
+  --tara-z-nav: 1003;
+  --tara-z-dialog: 2400;
+  --tara-z-skip-link: 3000;
+  --tara-z-notification: 3100;
+
+  /* Typography */
+  --tara-font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif;
+  --tara-font-family-mono: Consolas, "Cascadia Mono", monospace;
+}

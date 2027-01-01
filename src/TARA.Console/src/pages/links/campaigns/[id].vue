@@ -3,7 +3,7 @@ import { formatL4Date, useLinkL4Base } from '@/composables/useLinkL4'
 
 const { linkCaps, loading, t, router, environmentId, whenReady, watchEnvironment, error, notice, canCampaigns, enterprise, feature, envBase, links, init, busy, showNotice, handleError } = useLinkL4Base()
 const route = useRoute()
-const campaignId = String(route.params.id)
+const campaignId = String((route.params as { id?: string }).id ?? '')
 const campaign = ref<any>(null)
 const campaignLinks = ref<any[]>([])
 const analytics = ref<any>(null)
@@ -82,7 +82,7 @@ whenReady(load)
       <TaraPageCard :title="t('links.l4.campaigns.attachedLinks')" class="mb-4">
         <div class="tara-table-responsive">
           <VTable density="compact" data-testid="l4-campaign-links-table">
-            <thead><tr><th>{{ t('links.l4.common.link') }}</th><th>{{ t('links.l4.campaigns.shortUrl') }}</th><th>{{ t('links.l4.campaigns.status') }}</th><th /></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.l4.common.link') }}</th><th scope="col">{{ t('links.l4.campaigns.shortUrl') }}</th><th scope="col">{{ t('links.l4.campaigns.status') }}</th><th scope="col" /></tr></thead>
             <tbody>
               <tr v-for="l in campaignLinks" :key="l.linkId"><td>{{ l.title }}</td><td dir="ltr">{{ l.shortUrl }}</td><td>{{ l.status }}</td><td class="text-end"><VBtn size="small" variant="text" color="error" @click="detach(l.linkId)">{{ t('links.l4.campaigns.detach') }}</VBtn></td></tr>
               <tr v-if="!campaignLinks.length"><td colspan="4" class="text-center text-medium-emphasis">{{ t('links.l4.common.empty') }}</td></tr>

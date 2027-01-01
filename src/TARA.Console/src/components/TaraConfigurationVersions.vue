@@ -11,6 +11,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const auth = useAuthStore()
 const publish = useTaraPublishContext()
 
@@ -127,10 +128,10 @@ defineExpose({ load })
       >
         <thead>
           <tr>
-            <th>{{ t('config.activeVersion') }}</th>
-            <th>{{ t('versions.publishedAt') }}</th>
-            <th>{{ t('config.sha256') }}</th>
-            <th />
+            <th scope="col">{{ t('config.activeVersion') }}</th>
+            <th scope="col">{{ t('versions.publishedAt') }}</th>
+            <th scope="col">{{ t('config.sha256') }}</th>
+            <th scope="col" />
           </tr>
         </thead>
         <tbody>
@@ -149,7 +150,7 @@ defineExpose({ load })
                 {{ t('versions.active') }}
               </VChip>
             </td>
-            <td>{{ new Date(row.createdUtc).toLocaleString() }}</td>
+            <td>{{ formatDateTime(row.createdUtc) }}</td>
             <td class="text-truncate" style="max-width: 14rem">
               {{ row.sha256 }}
             </td>

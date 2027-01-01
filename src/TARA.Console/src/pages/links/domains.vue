@@ -4,6 +4,7 @@ import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
 
 const { t } = useI18n()
+const { formatDate, formatDateTime } = useTaraLocaleFormat()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
@@ -177,14 +178,14 @@ whenReady(load)
     <VTable density="compact" class="text-no-wrap">
       <thead>
         <tr>
-          <th>{{ t('links.table.domain') }}</th>
-          <th>{{ t('links.table.tenant') }}</th>
-          <th>{{ t('links.domains.verification') }}</th>
-          <th>{{ t('links.domains.dns') }}</th>
-          <th>{{ t('links.domains.tls') }}</th>
-          <th class="text-end">{{ t('links.domains.links') }}</th>
-          <th>{{ t('links.domains.flags') }}</th>
-          <th>{{ t('links.table.actions') }}</th>
+          <th scope="col">{{ t('links.table.domain') }}</th>
+          <th scope="col">{{ t('links.table.tenant') }}</th>
+          <th scope="col">{{ t('links.domains.verification') }}</th>
+          <th scope="col">{{ t('links.domains.dns') }}</th>
+          <th scope="col">{{ t('links.domains.tls') }}</th>
+          <th scope="col" class="text-end">{{ t('links.domains.links') }}</th>
+          <th scope="col">{{ t('links.domains.flags') }}</th>
+          <th scope="col">{{ t('links.table.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -197,11 +198,11 @@ whenReady(load)
           </td>
           <td>{{ domain.tenantExternalKey || domain.tenantId }}</td>
           <td><VChip size="small" :color="statusColor(domain.verificationStatus)" variant="tonal">{{ domain.verificationStatus }}</VChip></td>
-          <td>{{ domain.dnsStatus }}<span v-if="domain.lastDnsCheckedUtc" class="text-caption text-medium-emphasis"> ({{ new Date(domain.lastDnsCheckedUtc).toLocaleString() }})</span></td>
+          <td>{{ domain.dnsStatus }}<span v-if="domain.lastDnsCheckedUtc" class="text-caption text-medium-emphasis"> ({{ formatDateTime(domain.lastDnsCheckedUtc) }})</span></td>
           <td>
             <div>{{ domain.healthStatus }}</div>
             <div v-if="domain.certificateThumbprint" dir="ltr" class="text-caption text-medium-emphasis">{{ domain.certificateThumbprint.slice(0, 16) }}…</div>
-            <div v-if="domain.certificateExpiresUtc" class="text-caption text-medium-emphasis">{{ new Date(domain.certificateExpiresUtc).toLocaleDateString() }}</div>
+            <div v-if="domain.certificateExpiresUtc" class="text-caption text-medium-emphasis">{{ formatDate(domain.certificateExpiresUtc) }}</div>
           </td>
           <td class="text-end">{{ domain.enabledLinkCount }} / {{ domain.linkCount }}</td>
           <td>
@@ -211,7 +212,7 @@ whenReady(load)
           </td>
           <td>
             <VMenu>
-              <template #activator="{ props }"><VBtn v-bind="props" icon="ri-more-2-line" size="small" variant="text" :data-testid="`domain-actions-${domain.host}`" /></template>
+              <template #activator="{ props }"><VBtn v-bind="props" icon="ri-more-2-line" size="small" variant="text" :aria-label="t('links.table.actions')" :title="t('links.table.actions')" :data-testid="`domain-actions-${domain.host}`" /></template>
               <VList density="compact">
                 <VListItem v-if="linkCaps.can('links.domains.verify')" :title="t('links.domains.verify')" @click="openVerify(domain)" />
                 <VListItem v-if="linkCaps.can('links.domains.manage')" :title="domain.enabled ? t('links.common.disable') : t('links.common.enable')" @click="updateDomain(domain, { enabled: !domain.enabled })" />

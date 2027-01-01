@@ -10,14 +10,14 @@
  * This example uses Iconify Tools to import and clean up icons.
  * For Iconify Tools documentation visit https://docs.iconify.design/tools/tools2/
  */
-import { promises as fs } from 'node:fs'
+import { promises as fs, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 
 // Installation: npm install --save-dev @iconify/tools @iconify/utils @iconify/json @iconify/iconify
 import { cleanupSVG, importDirectory, isEmptyColor, parseColors, runSVGO } from '@iconify/tools'
 import type { IconifyJSON } from '@iconify/types'
-import { getIcons, getIconsCSS, stringToIcon } from '@iconify/utils'
+import { getIconsCSS, stringToIcon } from '@iconify/utils'
 
 // Create require function for ES modules
 const require = createRequire(import.meta.url)
@@ -60,6 +60,49 @@ interface BundleScriptConfig {
   json?: (string | BundleScriptCustomJSONConfig)[]
 }
 
+/**
+ * Scan frontend sources so only actually referenced Remix icons are bundled.
+ * This keeps the self-hosted icon CSS small (offline/on-premise friendly).
+ */
+function collectUsedRemixIcons(): string[] {
+  const consoleRoot = join(__dirname, '../../..')
+  const srcRoot = join(consoleRoot, 'src')
+  const files: string[] = []
+  function walk(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'public')
+          continue
+        walk(full)
+      }
+      else if (['.vue', '.ts', '.js'].includes(extname(entry.name)) && entry.name !== 'build-icons.ts') {
+        files.push(full)
+      }
+    }
+  }
+  walk(srcRoot)
+  const themeConfig = join(consoleRoot, 'themeConfig.ts')
+  try {
+    files.push(themeConfig)
+  }
+  catch {
+    // optional
+  }
+  const used = new Set<string>()
+  for (const file of files) {
+    const content = readFileSync(file, 'utf8')
+    for (const match of content.matchAll(/\bri-[a-z0-9-]+/g))
+      used.add(match[0])
+  }
+  const riSet = JSON.parse(readFileSync(require.resolve('@iconify-json/ri/icons.json'), 'utf8')) as IconifyJSON
+  const known = new Set([...Object.keys(riSet.icons ?? {}), ...Object.keys(riSet.aliases ?? {})])
+  return [...used].map(name => name.slice(3)).filter(name => known.has(name)).sort()
+}
+
+const usedRemixIcons = collectUsedRemixIcons()
+console.log(`Bundling ${usedRemixIcons.length} referenced Remix icons.`)
+
 const sources: BundleScriptConfig = {
 
   svg: [
@@ -89,8 +132,11 @@ const sources: BundleScriptConfig = {
     // Custom JSON file
     // 'json/gg.json',
 
-    // Iconify JSON file (@iconify/json is a package name, /json/ is directory where files are, then filename)
-    require.resolve('@iconify-json/ri/icons.json'),
+    // Only bundle icons referenced by the frontend source (reduces CSS >1.4MB to a few KB).
+    {
+      filename: require.resolve('@iconify-json/ri/icons.json'),
+      icons: usedRemixIcons,
+    },
     {
       filename: require.resolve('@iconify-json/mdi/icons.json'),
       icons: [
@@ -174,15 +220,22 @@ const target = join(__dirname, 'icons.css')
       const filename = typeof item === 'string' ? item : item.filename
       const content = JSON.parse(await fs.readFile(filename, 'utf8')) as IconifyJSON
 
-      // Filter icons
+      // Filter icons (manual subset keeps the bundle deterministic without mutating source metadata)
       if (typeof item !== 'string' && item.icons?.length) {
-        const filteredContent = getIcons(content, item.icons)
-
-        if (!filteredContent)
-          throw new Error(`Cannot find required icons in ${filename}`)
-
-        // Collect filtered icons
-        allIcons.push(filteredContent)
+        const wanted = new Set(item.icons)
+        const subsetIcons: Record<string, unknown> = {}
+        for (const name of item.icons) {
+          if (content.icons?.[name])
+            subsetIcons[name] = content.icons[name]
+        }
+        if (Object.keys(subsetIcons).length !== wanted.size) {
+          const missing = item.icons.filter(name => !content.icons?.[name])
+          throw new Error(`Cannot find required icons in ${filename}: ${missing.slice(0, 10).join(', ')}`)
+        }
+        allIcons.push({
+          ...content,
+          icons: subsetIcons as IconifyJSON['icons'],
+        })
       }
       else {
         // Collect all icons from the JSON file

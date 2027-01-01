@@ -6,8 +6,9 @@ import { initConfigStore, useConfigStore } from '@core/stores/config'
 import { hexToRgb } from '@core/utils/colorConverter'
 
 const { global } = useTheme()
+const { t } = useI18n()
 
-// ℹ️ Sync current theme with initial loader theme
+// Sync current theme with initial loader theme
 initCore()
 initConfigStore()
 
@@ -16,10 +17,15 @@ const configStore = useConfigStore()
 
 <template>
   <VLocaleProvider :rtl="configStore.isAppRTL">
-    <!-- ℹ️ This is required to set the background color of active nav link based on currently active global theme's primary -->
+    <!-- Required to set the background color of active nav link based on currently active global theme's primary -->
     <VApp :style="`--v-global-theme-primary: ${hexToRgb(global.current.value.colors.primary)}`">
+      <a class="tara-skip-link" href="#main-content">
+        {{ t('a11y.skipToContent') }}
+      </a>
       <RouterView />
 
+      <TaraNotifyHost />
+      <TaraUnsavedChangesHost />
       <ScrollToTop />
     </VApp>
   </VLocaleProvider>

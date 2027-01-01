@@ -11,6 +11,7 @@ import UserGuideLink from '@/components/UserGuideLink.vue'
 import TechnicalGuideLink from '@/components/TechnicalGuideLink.vue'
 import NavBarI18n from '@core/components/I18n.vue'
 import TaraBrandLogo from '@/components/branding/TaraBrandLogo.vue'
+import TaraCommandPalette from '@/components/TaraCommandPalette.vue'
 import TaraPageHeader from '@/components/TaraPageHeader.vue'
 
 // @layouts plugin
@@ -42,7 +43,6 @@ watch([
       >
         <TaraBrandLogo
           variant="horizontal"
-          locale="fa"
           class="flex-grow-0"
         />
       </RouterLink>
@@ -53,19 +53,27 @@ watch([
         <IconBtn
           id="vertical-nav-toggle-btn"
           class="ms-n2"
+          :aria-label="$t('a11y.navigationMenu')"
+          :title="$t('a11y.navigationMenu')"
           @click="toggleVerticalOverlayNavActive(true)"
         >
           <VIcon icon="ri-menu-line" />
         </IconBtn>
 
-        <RouterLink to="/" class="d-flex align-center me-2 text-high-emphasis">
-          <TaraBrandLogo variant="horizontal" locale="fa" class="d-none d-sm-flex" />
+        <RouterLink
+          v-if="configStore.isLessThanOverlayNavBreakpoint"
+          to="/"
+          class="d-flex align-center me-2 text-high-emphasis"
+          :aria-label="$t('a11y.homeLink')"
+        >
+          <TaraBrandLogo variant="symbol" />
         </RouterLink>
 
+        <TaraCommandPalette />
         <NavbarThemeSwitcher />
 
-        <UserGuideLink class="ms-2" />
-        <TechnicalGuideLink class="ms-1" />
+        <UserGuideLink class="ms-2 d-none d-lg-inline-flex" />
+        <TechnicalGuideLink class="ms-1 d-none d-lg-inline-flex" />
 
         <VSpacer />
 

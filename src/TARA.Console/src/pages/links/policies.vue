@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
@@ -34,8 +35,7 @@ const pipelineStatus = ref<PipelineStatus | null>(null)
 const allowed = computed(() => linkCaps.can('links.settings.manage'))
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 async function load() {
@@ -180,15 +180,15 @@ whenReady(load)
         <VCol cols="12" md="6">
           <TaraPageCard :title="t('links.l2.policies.backfill')">
             <VRow>
-              <VCol cols="12" md="6"><VTextField v-model="backfillFrom" type="datetime-local" :label="t('links.l2.policies.from')" /></VCol>
-              <VCol cols="12" md="6"><VTextField v-model="backfillTo" type="datetime-local" :label="t('links.l2.policies.to')" /></VCol>
+              <VCol cols="12" md="6"><TaraDatePicker v-model="backfillFrom" type="datetime-local" :label="t('links.l2.policies.from')" /></VCol>
+              <VCol cols="12" md="6"><TaraDatePicker v-model="backfillTo" type="datetime-local" :label="t('links.l2.policies.to')" /></VCol>
             </VRow>
             <VBtn color="primary" class="mt-2" :loading="busy" :disabled="!backfillFrom || !backfillTo" prepend-icon="ri-play-line" @click="runBackfill">
               {{ t('links.l2.policies.runBackfill') }}
             </VBtn>
             <VDivider class="my-4" />
             <VRow>
-              <VCol cols="12" md="8"><VTextField v-model="reconcileDay" type="date" :label="t('links.l2.policies.day')" /></VCol>
+              <VCol cols="12" md="8"><TaraDatePicker v-model="reconcileDay" type="date" :label="t('links.l2.policies.day')" /></VCol>
               <VCol cols="12" md="4" class="d-flex align-center">
                 <VBtn variant="tonal" :loading="busy" :disabled="!reconcileDay" @click="runReconcile">{{ t('links.l2.policies.runReconcile') }}</VBtn>
               </VCol>

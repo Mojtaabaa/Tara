@@ -55,7 +55,7 @@
       overflow-x: auto;
       margin: 0.5rem 0 1rem;
     }
-    .page { max-width: 54rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .page { max-width: 84rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
     header {
       margin-bottom: 2rem;
       padding-bottom: 1rem;
@@ -173,6 +173,10 @@
         <li><a href="#database">پایگاه داده</a></li>
         <li><a href="#console">کنسول مدیریت</a></li>
         <li><a href="#node-mtls">هویت نود و mTLS</a></li>
+        <li><a href="#route-patterns">مسیرهای YARP — الگوهای Path، Host، Order و حذف پیشوند</a></li>
+        <li><a href="#cluster-destination-semantics">آدرس مقصد، پیشوند مسیر و صفحهٔ ریشه</a></li>
+        <li><a href="#proxy-domain-https">دامنه بدون پورت بالای پراکسی (IIS ARR / HTTPS)</a></li>
+
         <li><a href="#verify">تست و smoke</a></li>
         <li><a href="#ci">CI و مخزن</a></li>
         <li><a href="#phase">نقشهٔ فاز P1</a></li>
@@ -1250,6 +1254,322 @@ curl -k --cert-type P12 --cert "sandbox\certs\node-{id}.pfx:password" ^
 npm run dev
 </pre>
     </section>
+
+    <section id="route-patterns">
+      <h2>مسیرهای YARP — الگوهای Path، Host، Order و حذف پیشوند</h2>
+
+      <p>
+        در فرم <strong>مسیر جدید</strong> چهار تصمیم اصلی دارید:
+        <strong>الگوی Path</strong>، <strong>Host</strong>، <strong>ترتیب (Order)</strong> و
+        <strong>حذف پیشوند Path</strong> (اختیاری). قاعدهٔ کلی: درخواست وقتی به یک مسیر می‌خورد که
+        <em>هم Host و هم Path</em> (اگر Host تعیین شده باشد) با آن مطابقت کنند؛ اگر چند مسیر مطابقت کنند،
+        مسیری که <strong>Order کوچک‌تری</strong> دارد اول انتخاب می‌شود.
+      </p>
+
+      <h4 style="margin:1rem 0 0.35rem;">۱) الگوهای متداول Path</h4>
+      <p>
+        الگوی Path در <span lang="en" class="en">YARP</span> شبیه مسیرهای <span lang="en" class="en">ASP.NET</span> است و باید با
+        <code>/</code> شروع شود. برای «همهٔ مسیرهای زیر یک پیشوند» از <code>{**catch-all}</code> استفاده کنید؛
+        نوشتن <code>/api/*</code> الگوی درستی در <span lang="en" class="en">YARP</span> نیست.
+        رشتهٔ پرس‌وجو (<code>?x=1</code>) در الگوی Path نوشته نمی‌شود و هنگام فوروارد به بک‌اند حفظ می‌شود.
+      </p>
+      <table>
+        <thead>
+          <tr><th>الگوی Path</th><th>چه URLهایی را تطبیق می‌دهد</th><th>کاربرد معمول</th><th>مثال</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>/</code></td>
+            <td>فقط ریشهٔ دامنه (<code>https://host/</code>)؛ زیرمسیرها را نمی‌گیرد. <strong>در TARA Proxy مسیر <code>/</code> برای پاسخ JSON خود پراکسی رزرو است</strong> و به کلاستر نمی‌رسد.</td>
+            <td>لندینگ در سیستم‌های دیگر؛ در TARA از <code>/index.html</code> یا rewrite لایهٔ جلویی استفاده کنید</td>
+            <td><code>GET /index.html</code> ← کلاستر <code>portal</code></td>
+          </tr>
+          <tr>
+            <td><code>/api/status</code></td>
+            <td>فقط همین مسیر دقیق؛ <code>/api/status/details</code> را شامل نمی‌شود</td>
+            <td>یک endpoint مشخص مثل سلامت یا نسخه</td>
+            <td><code>GET /api/status</code> ← کلاستر <code>api</code></td>
+          </tr>
+          <tr>
+            <td><code>/api/{**catch-all}</code></td>
+            <td>همهٔ مسیرهای زیر <code>/api/</code> (هر تعداد بخش پس از آن)</td>
+            <td>API اصلی سازمان</td>
+            <td><code>/api/v1/users</code> ← کلاستر <code>api</code></td>
+          </tr>
+          <tr>
+            <td><code>/lms/{**catch-all}</code></td>
+            <td>همهٔ مسیرهای زیر <code>/lms/</code></td>
+            <td>اپلیکیشن LMS که زیر یک پیشوند سرو می‌شود</td>
+            <td><code>/lms/courses/42</code> ← کلاستر <code>lms</code></td>
+          </tr>
+          <tr>
+            <td><code>/static/{**catch-all}</code></td>
+            <td>همهٔ فایل‌های زیر <code>/static/</code></td>
+            <td>فایل‌های استاتیک یا CDN داخلی</td>
+            <td><code>/static/app.js</code> ← کلاستر <code>static</code></td>
+          </tr>
+          <tr>
+            <td><code>/{**catch-all}</code></td>
+            <td>همهٔ مسیرهای دامنه (catch-all عمومی)</td>
+            <td>پورتال یا fallback؛ باید آخرین اولویت باشد</td>
+            <td><code>/about</code> ← کلاستر <code>portal</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <strong>نکته:</strong> برای یک مسیر دقیق، فقط همان Path را بنویسید (مثلاً <code>/api/status</code>).
+        برای پوشش زیرمسیرها <code>{**catch-all}</code> را در انتهای مسیر قرار دهید. الگوهایی مثل
+        <code>/api/*</code> یا <code>/api/{*}</code> در این فرم پشتیبانی نمی‌شوند.
+        مسیرهای <code>/</code>، <code>/health/...</code>، <code>/metrics</code> و <code>/ops/...</code>
+        در خود پراکسی رزرو هستند و حتی با <code>/{**catch-all}</code> به بک‌اند نمی‌رسند.
+      </div>
+
+      <h4 style="margin:1rem 0 0.35rem;">۲) Host — محدود کردن مسیر به دامنه</h4>
+      <p>
+        فیلد <strong>Host</strong> اختیاری است. خالی گذاشتن آن یعنی مسیر برای <strong>هر Host</strong> بررسی شود.
+        اگر مقدار بدهید، فقط درخواست‌هایی تطبیق می‌خورند که هدر <code>Host</code> آن‌ها با مقدار واردشده برابر باشد.
+        نام دامنه را <strong>بدون</strong> <code>https://</code>، پورت یا مسیر بنویسید؛ مثلاً
+        <code>api.school.local</code> یا <code>customer.viannacloud.ir</code>.
+      </p>
+      <ul>
+        <li>چند دامنه را با کاما جدا کنید: <code>api.school.local, admin.school.local</code>.</li>
+        <li>اگر هم Host و هم Path بدهید، هر دو باید هم‌زمان برقرار باشند.</li>
+        <li>می‌توانید یک Path یکسان را روی دو Host مختلف به دو کلاستر متفاوت وصل کنید.</li>
+      </ul>
+      <table>
+        <thead><tr><th>مسیر</th><th>Host</th><th>Path</th><th>کلاستر</th><th>نتیجه</th></tr></thead>
+        <tbody>
+          <tr><td><code>route-api</code></td><td><code>api.school.local</code></td><td><code>/{**catch-all}</code></td><td><code>cluster-api</code></td><td><code>https://api.school.local/...</code> ← API</td></tr>
+          <tr><td><code>route-portal</code></td><td><code>portal.school.local</code></td><td><code>/{**catch-all}</code></td><td><code>cluster-portal</code></td><td><code>https://portal.school.local/...</code> ← پورتال</td></tr>
+        </tbody>
+      </table>
+
+      <h4 style="margin:1rem 0 0.35rem;">۳) Order — اولویت وقتی چند مسیر تطبیق می‌کنند</h4>
+      <p>
+        <strong>Order</strong> عدد صحیح بین <code>0</code> تا <code>10000</code> است. عدد <strong>کوچک‌تر</strong>
+        زودتر بررسی می‌شود. ترتیب نمایش در جدول صفحه مهم نیست؛ فقط مقدار Order تعیین‌کننده است.
+        برای مسیرهای خاص (Path دقیق یا پیشوند بلندتر) Order کوچک و برای catch-all عمومی Order بزرگ بگذارید.
+        از دادن Order یکسان به دو مسیر هم‌پوشان خودداری کنید.
+      </p>
+      <table>
+        <thead><tr><th>مسیر</th><th>Host</th><th>Path</th><th>Order</th><th>کلاستر</th><th>توضیح</th></tr></thead>
+        <tbody>
+          <tr><td><code>route-api-status</code></td><td><code>api.school.local</code></td><td><code>/api/status</code></td><td><code>0</code></td><td><code>cluster-api</code></td><td>خاص‌ترین مسیر؛ اول بررسی می‌شود</td></tr>
+          <tr><td><code>route-api</code></td><td><code>api.school.local</code></td><td><code>/api/{**catch-all}</code></td><td><code>50</code></td><td><code>cluster-api</code></td><td>بعد از مسیر دقیق Status</td></tr>
+          <tr><td><code>route-portal</code></td><td>(خالی = هر Host)</td><td><code>/{**catch-all}</code></td><td><code>1000</code></td><td><code>cluster-portal</code></td><td>fallback نهایی؛ باید آخرین باشد</td></tr>
+        </tbody>
+      </table>
+
+      <h4 style="margin:1rem 0 0.35rem;">۴) حذف پیشوند Path (<span lang="en" class="en">PathRemovePrefix</span>)</h4>
+      <p>
+        این فیلد اختیاری است و فقط وقتی مقدار بدهید، یک <strong>پیشوند ثابت</strong> از ابتدای Path درخواست
+        حذف می‌شود و بقیهٔ Path به‌همراه query string به بک‌اند می‌رود. مقدار باید با <code>/</code> شروع شود،
+        پیشوند واقعی ابتدای <code>Match Path</code> باشد و <strong>بدون</strong> <code>*</code> یا
+        <code>{**catch-all}</code> نوشته شود؛ مثل <code>/lms</code> یا <code>/api</code>.
+        اگر خالی بماند، Path بدون تغییر به بک‌اند می‌رسد (مناسب وقتی خود بک‌اند انتظار همان پیشوند را دارد).
+      </p>
+      <table>
+        <thead><tr><th>Match Path</th><th>PathRemovePrefix</th><th>درخواست کاربر</th><th>Path رسیده به بک‌اند</th></tr></thead>
+        <tbody>
+          <tr><td><code>/lms/{**catch-all}</code></td><td><code>/lms</code></td><td><code>/lms/courses/42?lang=fa</code></td><td><code>/courses/42?lang=fa</code></td></tr>
+          <tr><td><code>/api/{**catch-all}</code></td><td><code>/api</code></td><td><code>/api/v1/users</code></td><td><code>/v1/users</code></td></tr>
+          <tr><td><code>/api/{**catch-all}</code></td><td>(خالی)</td><td><code>/api/v1/users</code></td><td><code>/api/v1/users</code></td></tr>
+          <tr><td><code>/static/{**catch-all}</code></td><td><code>/static</code></td><td><code>/static/assets/app.js</code></td><td><code>/assets/app.js</code></td></tr>
+          <tr><td><code>/{**catch-all}</code></td><td>(خالی)</td><td><code>/about?ref=1</code></td><td><code>/about?ref=1</code></td></tr>
+        </tbody>
+      </table>
+      <div class="warn">
+        <strong>اشتباه رایج:</strong> نوشتن <code>/lms/{**catch-all}</code> یا <code>/lms/*</code> در فیلد حذف پیشوند نادرست است.
+        آنجا فقط پیشوند ثابت <code>/lms</code> را بنویسید. اگر بک‌اند شما مسیر کامل <code>/lms/...</code> یا
+        <code>/api/...</code> را می‌خواهد، این فیلد را خالی بگذارید.
+      </div>
+
+      <h4 style="margin:1rem 0 0.35rem;">۵) نمونهٔ کامل برای سناریوی <code>customer.viannacloud.ir</code></h4>
+      <table>
+        <thead><tr><th>مسیر</th><th>Host</th><th>Path</th><th>Order</th><th>حذف پیشوند</th><th>کلاستر</th><th>نتیجه</th></tr></thead>
+        <tbody>
+          <tr><td><code>route-lms</code></td><td><code>customer.viannacloud.ir</code> یا خالی</td><td><code>/lms/{**catch-all}</code></td><td><code>10</code></td><td><code>/lms</code> اگر بک‌اند LMS در ریشه باشد؛ وگرنه خالی</td><td><code>lms</code></td><td><code>/lms/courses/42</code> ← LMS (در حالت حذف پیشوند: <code>/courses/42</code>)</td></tr>
+          <tr><td><code>route-api</code></td><td><code>customer.viannacloud.ir</code> یا خالی</td><td><code>/api/{**catch-all}</code></td><td><code>20</code></td><td>خالی اگر بک‌اند <code>/api/...</code> می‌خواهد؛ یا <code>/api</code> اگر <code>/v1/...</code> می‌خواهد</td><td><code>api</code></td><td><code>/api/v1/users</code> ← API</td></tr>
+          <tr><td><code>route-portal</code></td><td>(خالی = هر Host)</td><td><code>/{**catch-all}</code></td><td><code>1000</code></td><td>خالی</td><td><code>portal</code></td><td>بقیهٔ مسیرها ← پورتال</td></tr>
+        </tbody>
+      </table>
+      <p>
+        بعد از ذخیرهٔ هر مسیر، در پایین صفحه <strong>Validate</strong> و سپس <strong>Plan</strong> و
+        <strong>Publish</strong> را اجرا کنید تا snapshot جدید به نود پراکسی برسد. برای بررسی:
+      </p>
+      <pre class="mono">curl.exe -i https://customer.viannacloud.ir/lms/courses/42
+curl.exe -i https://customer.viannacloud.ir/api/v1/users
+curl.exe -i https://customer.viannacloud.ir/about</pre>
+
+    </section>
+
+    <section id="cluster-destination-semantics">
+      <h2>آدرس مقصد، پیشوند مسیر و صفحهٔ ریشه</h2>
+      <p>
+        در کلاستر، هر <strong>مقصد (Destination)</strong> یک آدرس پایه با قالب
+        <code>scheme://host[:port]/[prefix]</code> است. هنگام ساخت snapshot در
+        <code>YarpSnapshotCompiler</code> آدرس به شکل <code>destination.Address.TrimEnd('/') + "/"</code>
+        نرمال می‌شود؛ بنابراین اضافه یا حذف کردن <code>/</code> انتهایی در فیلد کنسول اثر عملی ندارد.
+        اما مسیر نوشته‌شده بعد از میزبان <strong>پیشوند مسیر</strong> است و به ابتدای مسیر درخواست اضافه می‌شود:
+      </p>
+      <pre>Destination.Address:  https://backend.example.ir/tms/login/
+Route Match.Path:     /{**catch-all}
+PathRemovePrefix:     (خالی)
+Request:              GET /courses/42?lang=fa
+Upstream:             https://backend.example.ir/tms/login/courses/42?lang=fa
+
+Destination.Address:  https://backend.example.ir/
+Route Match.Path:     /lms/{**catch-all}
+PathRemovePrefix:     /lms
+Request:              GET /lms/courses/42?lang=fa
+Upstream:             https://backend.example.ir/courses/42?lang=fa</pre>
+      <p>
+        مسیر فعال سلامت مقصد (<code>HealthCheck.Active.Path</code>، پیش‌فرض <code>/health/ready</code>) نیز
+        به همین آدرس پایه اضافه می‌شود؛ اگر سرویس بک‌اند مسیر سلامت را در ریشه دارد، آدرس مقصد را فقط تا
+        میزبان (با <code>/</code> پایانی) ثبت کنید.
+      </p>
+
+      <h3>مسیرهای رزرو پراکسی و صفحهٔ اصلی</h3>
+      <p>
+        در <code>src/DataPlane/TARA.Proxy.Host/Program.cs</code> چند endpoint مستقیم روی خود پراکسی ثبت شده‌اند:
+        <code>/</code> (JSON معرفی سرویس)، <code>/health/live</code>، <code>/health/ready</code>،
+        <code>/health/details</code>، <code>/metrics</code> و مسیرهای <code>/ops/...</code>.
+        این مسیرها حتی با وجود مسیر <code>/{**catch-all}</code> به کلاستر نمی‌روند، چون endpointهای مستقیم
+        بر مسیر catch-all اولویت دارند. به‌ویژه ریشهٔ <code>/</code> پاسخ JSON زیر را می‌دهد:
+      </p>
+      <pre>{"service":"TARA.Proxy.Host","plane":"Data","sandbox":"C:\\inetpub\\Tara\\sandbox\\TARA.Proxy.Host"}</pre>
+      <p>
+        برای دیدن صفحهٔ اصلی مقصدها از طریق پراکسی، یک مسیر غیررزرو مثل <code>/index.html</code> یا
+        <code>/test/path</code> بزنید. اگر آدرس مقصد دارای پیشوند مسیر باشد، درخواست
+        <code>/index.html</code> به <code>&lt;آدرس مقصد&gt;/index.html</code> می‌رود. برای اینکه ریشهٔ دامنه
+        در مرورگر صفحهٔ اصلی را نشان دهد، در لایهٔ جلویی (IIS/Nginx/Caddy) یک rewrite از <code>/</code> به
+        <code>/index.html</code> انجام دهید یا از مسیر واقعی برنامه استفاده کنید.
+      </p>
+
+      <h3>چند مقصد در یک کلاستر و RoundRobin</h3>
+      <ul>
+        <li>مقصدهای یک کلاستر باید معمولاً <strong>replicaهای یک سرویس</strong> با ساختار مسیر یکسان باشند؛
+        وگرنه درخواست‌های فایل‌های CSS/JS/API بین برنامه‌های مختلف پخش می‌شود و صفحه ناقص یا اشتباه می‌شود.</li>
+        <li>برای برنامه‌های متفاوت، برای هر برنامه یک کلاستر و مسیر جدا (یا تفکیک با <code>Host</code>) بسازید.</li>
+        <li>در سیاست <code>RoundRobin</code>، هر درخواست جدید به نوبت به مقصد بعدی می‌رود؛ نمی‌توان از روی URL
+        تعیین کرد درخواست بعدی به کدام مقصد برسد. برای تست:
+<pre>1..6 | ForEach-Object {
+  curl.exe -sS -i http://127.0.0.1:5080/index.html |
+    Select-String '^HTTP/|Access-Control-Allow-Origin|<title>'
+}</pre>
+        </li>
+        <li>اگر انتخاب مقصد خاص لازم است، آن را در کلاستر جدا با مسیر/<code>Host</code> جدا قرار دهید یا
+        برای همان سرویس از session affinity استفاده کنید.</li>
+      </ul>
+
+      <h3>بارگذاری LKG و ۴۰۴ پس از Publish</h3>
+      <p>
+        فایل‌های snapshot پراکسی در <code>C:\inetpub\Tara\sandbox\TARA.Proxy.Host\lkg</code> قرار دارند
+        (<code>active.json</code> و <code>snapshot-&lt;version&gt;.json</code>). در نسخه‌های فعلی،
+        <code>TaraProxyConfigProvider</code> پس از تغییر فایل‌های LKG با
+        <code>InMemoryConfigProvider.Update</code> توکن تغییر YARP را فعال می‌کند و مسیرها/کلاسترها
+        <strong>بدون ری‌استارت سرویس</strong> بارگذاری می‌شوند. اگر پس از Validate/Publish هنوز ۴۰۴ گرفتید:
+      </p>
+      <ol>
+        <li>نسخهٔ فعال را در کنسول و وجود مسیر در صفحهٔ Routes همان محیط بررسی کنید.</li>
+        <li>مسیر رزروشده مثل <code>/</code> یا <code>/health/...</code> را با یک مسیر واقعی مثل <code>/index.html</code> عوض کنید.</li>
+        <li>فایل‌های <code>lkg</code> و لاگ سرویس <code>TARA.Proxy</code> را بررسی کنید؛ اگر نسخهٔ قدیمی سرویس در حال اجراست،
+        پکیج به‌روزرسانی را اعمال و سرویس را ری‌استارت کنید.</li>
+      </ol>
+    </section>
+
+    <section id="proxy-domain-https">
+      <h2>دامنه بدون پورت بالای پراکسی (IIS ARR / Nginx / Caddy)</h2>
+      <p>
+        سرویس <code>TARA.Proxy</code> به‌صورت پیش‌فرض فقط روی HTTP و پورت <code>5080</code> گوش می‌دهد.
+        برای اینکه کاربران آدرس بدون پورت مثل <code>https://app.viannacloud.ir/...</code> ببینند، یک
+        <strong>لایهٔ Reverse Proxy با TLS</strong> روی <code>443</code> (و در صورت نیاز ریدایرکت <code>80</code> به
+        <code>443</code>) جلوی آن قرار دهید:
+      </p>
+      <pre>کاربر
+  │  https://app.viannacloud.ir/...
+  ▼
+IIS ARR / Nginx / Caddy  (443 + TLS)
+  │  http://127.0.0.1:5080/...  (حفظ Host و Path)
+  ▼
+TARA.Proxy  (5080) → Route → Cluster → Destination</pre>
+
+      <h3>۱) DNS و فایروال</h3>
+      <ol>
+        <li>یک زیردامنهٔ جدا مثل <code>app.viannacloud.ir</code> بسازید و رکورد <code>A</code> آن را به IP سرور
+        (مثلاً <code>185.236.38.89</code>) اشاره دهید.</li>
+        <li>پورت‌های <code>80</code> و <code>443</code> را در فایروال ویندوز و فایروال ارائه‌دهنده باز کنید.</li>
+        <li>بعد از اطمینان از کارکرد، دسترسی ورودی اینترنتی پورت <code>5080</code> را ببندید یا حذف کنید
+        (قانون فایروال <code>TARA Proxy 5080</code> را حذف/غیرفعال کنید) تا فقط لایهٔ HTTPS عمومی باشد.</li>
+      </ol>
+
+      <h3>۲) گزینهٔ ویندوز — IIS + ARR + URL Rewrite</h3>
+      <ol>
+        <li>ماژول <strong>Application Request Routing (ARR)</strong> و <strong>URL Rewrite</strong> را نصب کنید و
+        در سطح سرور، ARR Proxy را فعال کنید.</li>
+        <li>در IIS یک سایت جدا (مثلاً <code>TaraProxyEdge</code>) با Binding دامنهٔ
+        <code>app.viannacloud.ir</code> روی HTTPS/443 و گواهی SSL همان دامنه بسازید (و در صورت نیاز HTTP/80 را
+        به HTTPS ریدایرکت کنید).</li>
+        <li>در مسیر فیزیکی این سایت یک <code>web.config</code> با قانون Rewrite به پراکسی محلی قرار دهید:</li>
+      </ol>
+      <pre>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;configuration&gt;
+  &lt;system.webServer&gt;
+    &lt;rewrite&gt;
+      &lt;rules&gt;
+        &lt;rule name="TaraProxyAll" stopProcessing="true"&gt;
+          &lt;match url="(.*)" /&gt;
+          &lt;action type="Rewrite" url="http://127.0.0.1:5080/{R:1}" /&gt;
+        &lt;/rule&gt;
+      &lt;/rules&gt;
+    &lt;/rewrite&gt;
+  &lt;/system.webServer&gt;
+&lt;/configuration&gt;</pre>
+      <p>
+        برای مسیرهایی که فیلد <code>Host</code> آن‌ها پر شده است، در ARR گزینهٔ
+        <code>preserveHostHeader</code> را فعال کنید تا هدر <code>Host</code> اصلی (<code>app.viannacloud.ir</code>)
+        به پراکسی برسد، نه <code>127.0.0.1:5080</code>.
+      </p>
+      <div class="warn">
+        سایت فعلی <code>tara.viannacloud.ir</code> کنسول و <code>/api</code> را به Management API روی
+        <code>127.0.0.1:5116</code> می‌فرستد؛ آن را به پراکسی 5080 تغییر ندهید. برای پراکسی یک زیردامنه یا
+        IIS Site/Binding جدا بسازید.
+      </div>
+
+      <h3>۳) گزینهٔ ساده — Caddy یا Nginx</h3>
+      <p>اگر Caddy را روی سرور نصب کنید، با گرفتن خودکار گواهی TLS کافی است این بلوک را در <code>Caddyfile</code> بگذارید:</p>
+      <pre>app.viannacloud.ir {
+    reverse_proxy 127.0.0.1:5080
+}</pre>
+      <p>نمونهٔ Nginx (با گواهی TLS موجود):</p>
+      <pre>server {
+    listen 443 ssl;
+    server_name app.viannacloud.ir;
+    ssl_certificate     C:/certs/app.viannacloud.ir.crt;
+    ssl_certificate_key C:/certs/app.viannacloud.ir.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:5080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}</pre>
+
+      <h3>۴) تست و نکات مسیر</h3>
+      <pre>curl.exe -i https://app.viannacloud.ir/index.html
+curl.exe -i https://app.viannacloud.ir/test/path</pre>
+      <ul>
+        <li>اگر در مسیر <code>Match.Hosts</code> قید کرده‌اید، باید برابر دامنهٔ جدید
+        (<code>app.viannacloud.ir</code>) باشد؛ اگر Host مسیر خالی باشد هر هدر Host پذیرفته می‌شود.</li>
+        <li>ریشهٔ <code>https://app.viannacloud.ir/</code> همچنان JSON خود <code>TARA.Proxy.Host</code> را
+        برمی‌گرداند؛ برای صفحهٔ اصلی یا از <code>/index.html</code> استفاده کنید یا در لایهٔ جلویی
+        (IIS/Nginx/Caddy) یک rewrite از <code>/</code> به <code>/index.html</code> اضافه کنید.</li>
+        <li>پس از تست، پورت <code>5080</code> را از اینترنت ببندید؛ Healthcheckهای داخلی را می‌توانید روی
+        <code>127.0.0.1:5080/health/live</code> و <code>/health/ready</code> نگه دارید.</li>
+      </ul>
+    </section>
+
 
     <section id="verify">
       <h2>تست و smoke</h2>

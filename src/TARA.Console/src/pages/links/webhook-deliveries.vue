@@ -69,7 +69,7 @@ whenReady(load)
       </VRow>
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-deliveries-table">
-          <thead><tr><th>{{ t('links.l4.common.time') }}</th><th>{{ t('links.l4.deliveries.subscription') }}</th><th>{{ t('links.l4.deliveries.event') }}</th><th>{{ t('links.l4.deliveries.status') }}</th><th>{{ t('links.l4.deliveries.attempts') }}</th><th>{{ t('links.l4.deliveries.lastStatus') }}</th><th>{{ t('links.l4.deliveries.error') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.time') }}</th><th scope="col">{{ t('links.l4.deliveries.subscription') }}</th><th scope="col">{{ t('links.l4.deliveries.event') }}</th><th scope="col">{{ t('links.l4.deliveries.status') }}</th><th scope="col">{{ t('links.l4.deliveries.attempts') }}</th><th scope="col">{{ t('links.l4.deliveries.lastStatus') }}</th><th scope="col">{{ t('links.l4.deliveries.error') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in deliveries" :key="row.id" :data-testid="`l4-delivery-row-${row.status}`">
               <td class="text-caption">{{ formatL4Date(row.createdUtc) }}</td><td>{{ subscriptionName(row.subscriptionId) }}</td>

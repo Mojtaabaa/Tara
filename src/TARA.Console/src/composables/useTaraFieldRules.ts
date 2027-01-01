@@ -81,7 +81,7 @@ export function useTaraFieldRules() {
         return t('validation.urlNoUserinfo')
       if (uri.search || uri.hash)
         return t('validation.urlNoQuery')
-      if (uri.port < 0 || uri.port > 65535)
+      if (uri.port && (Number(uri.port) < 1 || Number(uri.port) > 65535))
         return t('validation.urlPort')
       return true
     },
@@ -145,7 +145,7 @@ export function useTaraFieldRules() {
       catch {
         return t('validation.urlAbsolute')
       }
-      return maxLength(TARA_LIMITS.webhookUrl)(v)
+      return s.length <= TARA_LIMITS.webhookUrl || t('validation.maxLength', { max: TARA_LIMITS.webhookUrl })
     },
   ]
 

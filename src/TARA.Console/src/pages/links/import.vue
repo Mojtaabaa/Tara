@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
@@ -31,8 +32,7 @@ const domains = ref<DomainDto[]>([])
 const allowed = computed(() => linkCaps.can('links.bulk.manage') && linkCaps.feature('bulk'))
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 async function load() {
@@ -164,7 +164,7 @@ whenReady(load)
             <template v-if="previewResult.errors.length">
               <h3 class="text-subtitle-2 mb-2" data-testid="import-errors-title">{{ t('links.l2.bulk.errors') }}</h3>
               <VTable density="compact" class="mb-4">
-                <thead><tr><th>#</th><th>{{ t('links.l2.bulk.errors') }}</th></tr></thead>
+                <thead><tr><th scope="col">#</th><th scope="col">{{ t('links.l2.bulk.errors') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="(err, idx) in previewResult.errors.slice(0, 50)" :key="idx">
                     <td>{{ err.rowNumber }}</td>
@@ -176,8 +176,8 @@ whenReady(load)
             <VTable density="compact">
               <thead>
                 <tr>
-                  <th>#</th><th>{{ t('links.table.title') }}</th><th>{{ t('links.table.slug') }}</th>
-                  <th>{{ t('links.table.domain') }}</th><th>{{ t('links.table.destination') }}</th><th>Valid</th>
+                  <th scope="col">#</th><th scope="col">{{ t('links.table.title') }}</th><th scope="col">{{ t('links.table.slug') }}</th>
+                  <th scope="col">{{ t('links.table.domain') }}</th><th scope="col">{{ t('links.table.destination') }}</th><th scope="col">Valid</th>
                 </tr>
               </thead>
               <tbody>

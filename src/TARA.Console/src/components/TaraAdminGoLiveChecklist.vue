@@ -12,7 +12,10 @@ const { t } = useI18n()
 const siteSettings = useConsoleSiteSettings()
 const { envStore, environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
-const open = ref(true)
+const OPEN_KEY = 'tara-golive-open-v1'
+const open = ref(localStorage.getItem(OPEN_KEY) !== '0')
+watch(open, value => localStorage.setItem(OPEN_KEY, value ? '1' : '0'))
+
 const hidden = ref(false)
 const clusterCount = ref(0)
 const routeCount = ref(0)
@@ -103,24 +106,23 @@ async function loadProgress() {
   if (!id)
     return
   readHidden()
-  loading.value = true
-  try {
-    const clusters = await $api<unknown[]>(`/environments/${id}/clusters`)
-    const routes = await $api<unknown[]>(`/environments/${id}/routes`)
-    clusterCount.value = clusters.length
-    routeCount.value = routes.length
-    try {
-      const active = await $api<{ version?: number }>(`/environments/${id}/publish/active`)
-      hasPublished.value = active.version != null && active.version > 0
-    }
-    catch {
-      hasPublished.value = false
-    }
-  }
-  catch {
+  if (hidden.value) {
     clusterCount.value = 0
     routeCount.value = 0
     hasPublished.value = false
+    return
+  }
+  loading.value = true
+  try {
+    const [clustersResult, routesResult, activeResult] = await Promise.allSettled([
+      $api<unknown[]>(`/environments/${id}/clusters`),
+      $api<unknown[]>(`/environments/${id}/routes`),
+      $api<{ version?: number }>(`/environments/${id}/publish/active`),
+    ])
+    clusterCount.value = clustersResult.status === 'fulfilled' ? clustersResult.value.length : 0
+    routeCount.value = routesResult.status === 'fulfilled' ? routesResult.value.length : 0
+    const active = activeResult.status === 'fulfilled' ? activeResult.value : null
+    hasPublished.value = active?.version != null && active.version > 0
   }
   finally {
     loading.value = false
@@ -128,12 +130,10 @@ async function loadProgress() {
 }
 
 whenReady(async () => {
-  await siteSettings.load()
-  await loadProgress()
+  await Promise.allSettled([siteSettings.load(), loadProgress()])
 })
 watchEnvironment(async () => {
-  await siteSettings.load(true)
-  await loadProgress()
+  await Promise.allSettled([siteSettings.load(true), loadProgress()])
 })
 watch(environmentId, readHidden)
 </script>
@@ -147,12 +147,18 @@ watch(environmentId, readHidden)
   >
     <VCardTitle
       class="d-flex flex-wrap align-center justify-space-between gap-2 cursor-pointer"
+      role="button"
+      tabindex="0"
+      :aria-expanded="open"
       @click="open = !open"
+      @keydown.enter.prevent="open = !open"
+      @keydown.space.prevent="open = !open"
     >
       <span>
         <VIcon
           icon="ri-checkbox-multiple-line"
           class="me-2"
+          aria-hidden="true"
         />
         {{ t('goLive.title') }}
         <VChip
@@ -163,7 +169,10 @@ watch(environmentId, readHidden)
           {{ completedCount }}/{{ steps.length }}
         </VChip>
       </span>
-      <VIcon :icon="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" />
+      <VIcon
+        :icon="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"
+        aria-hidden="true"
+      />
     </VCardTitle>
     <VExpandTransition>
       <VCardText v-show="open">

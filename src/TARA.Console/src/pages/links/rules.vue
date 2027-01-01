@@ -239,13 +239,13 @@ whenReady(loadData)
         <VTable density="compact" data-testid="rules-table">
           <thead>
             <tr>
-              <th>#</th>
-              <th>{{ t('links.l3.rules.name') }}</th>
-              <th>{{ t('links.l3.rules.priority') }}</th>
-              <th>{{ t('links.l3.rules.target') }}</th>
-              <th>{{ t('links.l3.rules.conditions') }}</th>
-              <th>{{ t('links.l3.rules.status') }}</th>
-              <th />
+              <th scope="col">#</th>
+              <th scope="col">{{ t('links.l3.rules.name') }}</th>
+              <th scope="col">{{ t('links.l3.rules.priority') }}</th>
+              <th scope="col">{{ t('links.l3.rules.target') }}</th>
+              <th scope="col">{{ t('links.l3.rules.conditions') }}</th>
+              <th scope="col">{{ t('links.l3.rules.status') }}</th>
+              <th scope="col" />
             </tr>
           </thead>
           <tbody>
@@ -282,8 +282,8 @@ whenReady(loadData)
           <VCol cols="6" md="2"><VTextField v-model.number="form.priority" type="number" :label="t('links.l3.rules.priority')" data-testid="rule-priority" /></VCol>
           <VCol cols="6" md="4"><VSelect v-model="form.targetDestinationId" :items="destinationItems" :label="t('links.l3.rules.target')" data-testid="rule-target" /></VCol>
           <VCol cols="12" md="6"><VTextField v-model="form.description" :label="t('links.l3.rules.description')" /></VCol>
-          <VCol cols="6" md="3"><VTextField v-model="form.startUtc" type="datetime-local" :label="t('links.l3.rules.startUtc')" /></VCol>
-          <VCol cols="6" md="3"><VTextField v-model="form.endUtc" type="datetime-local" :label="t('links.l3.rules.endUtc')" /></VCol>
+          <VCol cols="6" md="3"><TaraDatePicker v-model="form.startUtc" type="datetime-local" :label="t('links.l3.rules.startUtc')" /></VCol>
+          <VCol cols="6" md="3"><TaraDatePicker v-model="form.endUtc" type="datetime-local" :label="t('links.l3.rules.endUtc')" /></VCol>
           <VCol cols="12"><VSwitch v-model="form.isEnabled" :label="t('links.l3.common.enabled')" /></VCol>
           <VCol cols="12">
             <div class="text-subtitle-2 mb-2">{{ t('links.l3.rules.conditions') }}</div>

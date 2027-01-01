@@ -1,20 +1,81 @@
-TARA — پکیج به‌روزرسانی سایت
-================================
+TARA — راهنمای شروع سریع نصب و به‌روزرسانی
+============================================
 
-مسیر artifacts\ فقط روی ماشین بیلد (مثلاً C:\Projects\Tara\artifacts) است.
-داخل فایل ZIP پوشهٔ artifacts وجود ندارد.
+این فایل را با Notepad باز کنید (UTF-8). همهٔ دستورها در PowerShell با
+«Run as administrator» اجرا می‌شوند. مسیر پیش‌فرض نصب: C:\inetpub\Tara
 
-بعد از Expand-Archive به مثلاً C:\TaraSetup:
-  • اگر زیرپوشهٔ TARA-Site-Update-v<نسخه>-<تاریخ> دیدید → cd همان پوشه.
-  • اگر نه، فایل‌ها مستقیم در C:\TaraSetup هستند (پکیج قدیمی/flat) → cd C:\TaraSetup.
-  • در هر دو حالت باید Update-TaraSite.ps1 و tara.package.manifest.json در مسیر فعلی باشند (dir).
-  • مسیر InstallRoot پیش‌فرض روی سرور: C:\inetpub\Tara
+گام ۱ — استخراج
+  فایل ZIP را در مسیر ساده‌ای مثل C:\TaraSetup استخراج کنید.
+  وارد پوشه‌ای شوید که داخل آن یکی از این دو فایل هست:
+    • نصب:        Install-TaraSite.ps1      (پوشهٔ TARA-Site-Install-v...)
+    • به‌روزرسانی: Apply-OrderedUpdate.ps1  (پوشهٔ TARA-Site-Update-v...)
 
-به‌روزرسانی خودکار (PowerShell با Run as administrator):
-  .\Apply-OrderedUpdate.ps1 -InstallRoot C:\inetpub\Tara
+گام ۲ — پیش‌نمایش (بدون تغییر روی سرور)
+  در PowerShell (Administrator) به همان پوشه بروید؛ مثلاً:
+    cd C:\TaraSetup\TARA-Site-Install-v0.3.9.1-*
 
-نسخهٔ 0.3.4+: پس از آپدیت API، migrationهای SQL (P8 مسیرها، P9 آنالیتیکس) — docs\Site-Update-v0.3.4.md
-نسخهٔ 0.3.7: بدون migration جدید؛ جزئیات آپدیت و smoke کنسول — docs\Site-Update-v0.3.7.md
+  نصب کامل (Proxy + Management API + کنسول IIS روی HTTP 8080):
+    .\Install-TaraSite.ps1 -InstallRoot C:\inetpub\Tara -IncludeManagementApi -ConfigureIis -Preview
 
-جزئیات و به‌روزرسانی دستی: README-UPDATE.md
-راهنمای فنی در کنسول: guide\tara-technical-guide.html بخش site-update-procedure
+  نصب بدون IIS (فایل‌ها + سرویس‌ها):
+    .\Install-TaraSite.ps1 -InstallRoot C:\inetpub\Tara -IncludeManagementApi -Preview
+
+  به‌روزرسانی:
+    .\Apply-OrderedUpdate.ps1 -InstallRoot C:\inetpub\Tara -Preview
+
+گام ۳ — اجرای واقعی
+  اگر پیش‌نمایش خطا نداد، همان دستور را بدون -Preview اجرا کنید.
+  اسکریپت‌ها پیش‌نیازها (ASP.NET Core 10، IIS/ماژول‌ها، SQL، پورت‌ها) را
+  بررسی می‌کنند؛ در صورت خطا، پیام راهنما با کد [TARA-...] نمایش داده می‌شود.
+
+گزینه‌های پرکاربرد نصب
+  • HTTPS با گواهی موجود:
+      -ConfigureIis -IisHostName "tara.example.local" -IisEnableHttps -IisSslThumbprint "<40-HEX>"
+  • فقط HTTPS (بدون HTTP):
+      -IisHttpsOnly (همراه با -IisSslThumbprint)
+  • SQL Server واقعی به‌جای LocalDB:
+      -SqlConnectionStringFile C:\TaraSecrets\sql.txt
+      یا -SqlConnectionString "Server=...;Database=TARA_DB;..."
+      (فایل را فقط برای Administrator قابل خواندن نگه دارید؛ آن را commit نکنید.)
+  • جایگزینی امن کلیدها/رمز پایلوت هنگام نصب (مقادیر چاپ نمی‌شوند):
+      -JwtSigningKeyFile C:\TaraSecrets\jwt.txt
+      -NodeApiKeyFile C:\TaraSecrets\node.txt
+      -AdminPasswordFile C:\TaraSecrets\admin.txt -AdminUsername "admin@example.local"
+      (به‌جای فایل می‌توانید از متغیرهای محیطی TARA_INSTALL_* استفاده کنید؛
+       نام متغیرها در README-INSTALL.md آمده است.)
+  • پورت‌های سفارشی:
+      -ProxyPort 5080 -ManagementApiPort 5116 -IisHttpPort 8080
+  • Management API روی سرور دیگر:
+      -ManagementApiBaseUri "https://tara-api.example.local:5116"
+      (بدون -IncludeManagementApi روی این سرور)
+  • نصب/تعمیر دوباره روی سرویس‌های موجود:
+      -Force
+  • فقط فایل‌ها/کنسول بدون نصب سرویس Proxy:
+      -SkipProxy
+
+گزینه‌های پرکاربرد به‌روزرسانی
+  • فقط کنسول:        -SkipProxy -SkipManagementApi
+  • بدون پشتیبان‌گیری: -NoBackup
+  • بدون بررسی سلامت: -SkipHealthCheck
+  • سایت IIS با نام سفارشی: -IisSiteName "MyTaraSite"
+  • ارتقای تدریجی Proxy: -RollingProxyUpgrade
+  به‌روزرسانی به‌طور خودکار سرویس‌های نصب‌شده را تشخیص می‌دهد، از فایل‌های
+  قبلی در InstallRoot\backup پشتیبان می‌گیرد، مقادیر موجود sandbox را حفظ
+  می‌کند و فقط کلیدهای جدید appsettings را از قالب بسته اضافه می‌کند؛ در
+  صورت خطا به نسخهٔ قبل برمی‌گردد.
+
+نصب خراب / حذف
+  تعمیر کامل (ابتدا sandbox را پشتیبان می‌گیرد):
+    .\Run-TaraCleanInstall.ps1 -InstallRoot C:\inetpub\Tara -IncludeManagementApi -ConfigureIis
+  حذف سرویس‌ها (sandbox و فایل‌ها می‌مانند):
+    .\Run-TaraUninstallSite.ps1 -InstallRoot C:\inetpub\Tara -Preview
+    .\Run-TaraUninstallSite.ps1 -InstallRoot C:\inetpub\Tara
+
+پس از نصب
+  • اگر سرویس Management API نصب شده، migrationهای EF با اولین استارت خودکار
+    روی دیتابیس اعمال می‌شوند. Connection string را قبل از استفادهٔ واقعی تنظیم کنید.
+  • در Production مقادیر نمونهٔ پایلوت (JWT signing key، کلید نود، رمز کاربر
+    admin) و SeedDefaults را قبل از بهره‌برداری عوض/غیرفعال کنید.
+  • سلامت: http://127.0.0.1:5080/health/live و http://127.0.0.1:5116/health/live
+
+جزئیات کامل: README-INSTALL.md (نصب) و README-UPDATE.md (به‌روزرسانی)

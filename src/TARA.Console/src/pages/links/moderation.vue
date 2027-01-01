@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
@@ -29,8 +30,7 @@ const linkItems = computed(() => links.value.map(l => ({ title: `${l.title} — 
 const selectedLink = computed(() => links.value.find(l => l.id === selectedLinkId.value) ?? null)
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 async function load() {
@@ -203,7 +203,7 @@ whenReady(load)
               </VCol>
             </VRow>
             <VTable density="compact">
-              <thead><tr><th>{{ t('links.l2.moderation.kind') }}</th><th>{{ t('links.l2.moderation.pattern') }}</th><th /></tr></thead>
+              <thead><tr><th scope="col">{{ t('links.l2.moderation.kind') }}</th><th scope="col">{{ t('links.l2.moderation.pattern') }}</th><th scope="col" /></tr></thead>
               <tbody>
                 <tr v-for="entry in blocklist" :key="entry.id">
                   <td>{{ entry.kind }}</td>
@@ -230,7 +230,7 @@ whenReady(load)
         </VBtn>
         <VTable density="compact">
           <thead>
-            <tr><th>{{ t('links.l2.moderation.category') }}</th><th>{{ t('links.l2.moderation.message') }}</th><th>{{ t('links.l2.jobs.status') }}</th><th /></tr>
+            <tr><th scope="col">{{ t('links.l2.moderation.category') }}</th><th scope="col">{{ t('links.l2.moderation.message') }}</th><th scope="col">{{ t('links.l2.jobs.status') }}</th><th scope="col" /></tr>
           </thead>
           <tbody>
             <tr v-for="report in reports" :key="report.id">

@@ -10,7 +10,7 @@ definePage({
 const router = useRouter()
 
 onMounted(() => {
-  void router.replace({ name: 'index' })
+  void router.replace({ name: 'root' })
 })
 </script>
 

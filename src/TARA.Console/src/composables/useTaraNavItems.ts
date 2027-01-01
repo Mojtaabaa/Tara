@@ -1,4 +1,4 @@
-import type { VerticalNavItems } from '@layouts/types'
+import type { HorizontalNavItems, NavGroup, NavLink, NavSectionTitle, VerticalNavItems } from '@layouts/types'
 import horizontalSource from '@/navigation/horizontal'
 import verticalSource from '@/navigation/vertical'
 import { useAuthStore } from '@/stores/auth'
@@ -15,150 +15,63 @@ const tenantOperatorRoutes = new Set([
   'health',
 ])
 
-type NavEntry = Record<string, any>
+type NavEntry = NavLink | NavGroup | NavSectionTitle
+type NavLinkOrGroup = NavLink | NavGroup
 
-function linkNavItems(can: (permission: string) => boolean, feature: (name: string) => boolean): NavEntry[] {
-  const items: NavEntry[] = []
+function isSectionTitle(item: NavEntry): item is NavSectionTitle {
+  return 'heading' in item
+}
+
+function isGroup(item: NavEntry): item is NavGroup {
+  return !isSectionTitle(item) && 'children' in item && Array.isArray(item.children)
+}
+
+function linkNavItems(can: (permission: string) => boolean, feature: (name: string) => boolean): NavLinkOrGroup[] {
+  const items: NavLinkOrGroup[] = []
+  const push = (title: string, route: string, icon: string) => {
+    items.push({ title, to: { name: route } as NavLink['to'], icon: { icon } })
+  }
   const l4 = (name: string, permission: string, title: string, route: string, icon: string) => {
     if (feature('enterprise') && feature(name) && can(permission))
-      items.push({ title, to: { name: route }, icon: { icon } })
+      push(title, route, icon)
   }
+
+  if (can('links.view'))
+    push('links.menu.dashboard', 'links', 'ri-dashboard-3-line')
+  if (can('links.view'))
+    push('links.menu.list', 'links-list', 'ri-link')
+  if (can('links.create'))
+    push('links.menu.create', 'links-create', 'ri-add-circle-line')
+  if (can('links.domains.view'))
+    push('links.menu.domains', 'links-domains', 'ri-global-line')
   if (can('links.view')) {
-    items.push({
-      title: 'links.menu.dashboard',
-      to: { name: 'links' },
-      icon: { icon: 'ri-dashboard-3-line' },
-    })
+    push('links.menu.categories', 'links-categories', 'ri-price-tag-2-line')
+    push('links.menu.tags', 'links-tags', 'ri-hashtag')
   }
-  if (can('links.view')) {
-    items.push({
-      title: 'links.menu.list',
-      to: { name: 'links-list' },
-      icon: { icon: 'ri-link' },
-    })
-  }
-  if (can('links.create')) {
-    items.push({
-      title: 'links.menu.create',
-      to: { name: 'links-create' },
-      icon: { icon: 'ri-add-circle-line' },
-    })
-  }
-  if (can('links.domains.view')) {
-    items.push({
-      title: 'links.menu.domains',
-      to: { name: 'links-domains' },
-      icon: { icon: 'ri-global-line' },
-    })
-  }
-  if (can('links.view')) {
-    items.push(
-      {
-        title: 'links.menu.categories',
-        to: { name: 'links-categories' },
-        icon: { icon: 'ri-price-tag-2-line' },
-      },
-      {
-        title: 'links.menu.tags',
-        to: { name: 'links-tags' },
-        icon: { icon: 'ri-hashtag' },
-      },
-    )
-  }
-  if (can('links.update')) {
-    items.push({
-      title: 'links.menu.secure',
-      to: { name: 'links-secure' },
-      icon: { icon: 'ri-shield-keyhole-line' },
-    })
-  }
-  if (can('links.qrcode.generate')) {
-    items.push({
-      title: 'links.menu.qr',
-      to: { name: 'links-qr' },
-      icon: { icon: 'ri-qr-code-line' },
-    })
-  }
+  if (can('links.update'))
+    push('links.menu.secure', 'links-secure', 'ri-shield-keyhole-line')
+  if (can('links.qrcode.generate'))
+    push('links.menu.qr', 'links-qr', 'ri-qr-code-line')
   if (can('links.routing.view')) {
-    items.push(
-      {
-        title: 'links.l3.menu.dashboard',
-        to: { name: 'links-smart' },
-        icon: { icon: 'ri-route-line' },
-      },
-      {
-        title: 'links.l3.menu.destinations',
-        to: { name: 'links-destinations' },
-        icon: { icon: 'ri-shuffle-line' },
-      },
-      {
-        title: 'links.l3.menu.rules',
-        to: { name: 'links-rules' },
-        icon: { icon: 'ri-git-branch-line' },
-      },
-      {
-        title: 'links.l3.menu.simulator',
-        to: { name: 'links-simulator' },
-        icon: { icon: 'ri-play-circle-line' },
-      },
-      {
-        title: 'links.l3.menu.experiments',
-        to: { name: 'links-experiments' },
-        icon: { icon: 'ri-flask-line' },
-      },
-      {
-        title: 'links.l3.menu.health',
-        to: { name: 'links-health' },
-        icon: { icon: 'ri-heart-pulse-line' },
-      },
-      {
-        title: 'links.l3.menu.history',
-        to: { name: 'links-routing-history' },
-        icon: { icon: 'ri-history-line' },
-      },
-    )
+    push('links.l3.menu.dashboard', 'links-smart', 'ri-route-line')
+    push('links.l3.menu.destinations', 'links-destinations', 'ri-shuffle-line')
+    push('links.l3.menu.rules', 'links-rules', 'ri-git-branch-line')
+    push('links.l3.menu.simulator', 'links-simulator', 'ri-play-circle-line')
+    push('links.l3.menu.experiments', 'links-experiments', 'ri-flask-line')
+    push('links.l3.menu.health', 'links-health', 'ri-heart-pulse-line')
+    push('links.l3.menu.history', 'links-routing-history', 'ri-history-line')
   }
-  if (can('links.analytics.view')) {
-    items.push({
-      title: 'links.menu.analytics',
-      to: { name: 'links-analytics' },
-      icon: { icon: 'ri-bar-chart-box-line' },
-    })
-  }
+  if (can('links.analytics.view'))
+    push('links.menu.analytics', 'links-analytics', 'ri-bar-chart-box-line')
   if (can('links.bulk.manage')) {
-    items.push(
-      {
-        title: 'links.menu.import',
-        to: { name: 'links-import' },
-        icon: { icon: 'ri-upload-2-line' },
-      },
-      {
-        title: 'links.menu.jobs',
-        to: { name: 'links-jobs' },
-        icon: { icon: 'ri-history-line' },
-      },
-    )
+    push('links.menu.import', 'links-import', 'ri-upload-2-line')
+    push('links.menu.jobs', 'links-jobs', 'ri-history-line')
   }
-  if (can('links.security.manage')) {
-    items.push({
-      title: 'links.menu.moderation',
-      to: { name: 'links-moderation' },
-      icon: { icon: 'ri-shield-user-line' },
-    })
-  }
+  if (can('links.security.manage'))
+    push('links.menu.moderation', 'links-moderation', 'ri-shield-user-line')
   if (can('links.settings.manage')) {
-    items.push(
-      {
-        title: 'links.menu.policies',
-        to: { name: 'links-policies' },
-        icon: { icon: 'ri-shield-check-line' },
-      },
-      {
-        title: 'links.menu.settings',
-        to: { name: 'links-settings' },
-        icon: { icon: 'ri-settings-4-line' },
-      },
-    )
+    push('links.menu.policies', 'links-policies', 'ri-shield-check-line')
+    push('links.menu.settings', 'links-settings', 'ri-settings-4-line')
   }
   l4('enterpriseDashboard', 'links.view', 'links.l4.menu.dashboard', 'links-enterprise-dashboard', 'ri-speed-up-line')
   l4('enterprisePolicies', 'links.tenants.manage', 'links.l4.menu.policies', 'links-enterprise-policies', 'ri-shield-star-line')
@@ -177,12 +90,40 @@ function linkNavItems(can: (permission: string) => boolean, feature: (name: stri
   return items
 }
 
-function buildSource(source: NavEntry[], auth: ReturnType<typeof useAuthStore>, linkCaps: ReturnType<typeof useLinkCapabilitiesStore>) {
+function allowedRoute(item: NavEntry, allowed: Set<string>): boolean {
+  if (isGroup(item))
+    return item.children.some(child => allowedRoute(child, allowed))
+  if (isSectionTitle(item))
+    return true
+  const to = item.to
+  if (!to || typeof to !== 'object' || !('name' in to))
+    return true
+  return allowed.has(String(to.name))
+}
+
+function filterItems(items: NavEntry[], allowed: Set<string> | null): NavEntry[] {
+  if (!allowed)
+    return items
+  const result: NavEntry[] = []
+  for (const item of items) {
+    if (isGroup(item)) {
+      const children = item.children.filter(child => allowedRoute(child, allowed))
+      if (children.length)
+        result.push({ ...item, children })
+      continue
+    }
+    if (allowedRoute(item, allowed))
+      result.push(item)
+  }
+  return result
+}
+
+function buildSource(source: NavEntry[], auth: ReturnType<typeof useAuthStore>, linkCaps: ReturnType<typeof useLinkCapabilitiesStore>): NavEntry[] {
   const linkChildren = linkNavItems(linkCaps.can, linkCaps.feature)
   const withLinks: NavEntry[] = [...source]
   if (linkCaps.enabled && linkChildren.length > 0) {
-    const index = withLinks.findIndex(item => item.title === 'Clusters')
-    const group = {
+    const index = withLinks.findIndex(item => !isSectionTitle(item) && item.title === 'Clusters')
+    const group: NavGroup = {
       title: 'links.menu.title',
       icon: { icon: 'ri-links-line' },
       children: linkChildren,
@@ -198,39 +139,16 @@ function buildSource(source: NavEntry[], auth: ReturnType<typeof useAuthStore>, 
   return filterItems(withLinks, allowedNames)
 }
 
-function filterItems(items: VerticalNavItems, allowed: Set<string> | null): VerticalNavItems {
-  if (!allowed)
-    return items
-  return items.filter((item) => {
-    if ('children' in item && item.children) {
-      const filteredChildren = item.children.filter((child: any) => {
-        const to = child?.to
-        if (!to || typeof to !== 'object' || !('name' in to))
-          return true
-        return allowed.has(String(to.name))
-      })
-      if (filteredChildren.length === 0)
-        return false
-      item.children = filteredChildren as any
-      return true
-    }
-    const to = 'to' in item ? item.to : null
-    if (!to || typeof to !== 'object' || !('name' in to))
-      return true
-    return allowed.has(String(to.name))
-  })
-}
-
 export function useTaraNavItems() {
   const auth = useAuthStore()
   const linkCaps = useLinkCapabilitiesStore()
   void linkCaps.ensureLoaded()
 
-  const verticalNavItems = computed(() =>
-    buildSource(verticalSource as NavEntry[], auth, linkCaps) as VerticalNavItems,
+  const verticalNavItems = computed<VerticalNavItems>(() =>
+    buildSource(verticalSource as NavEntry[], auth, linkCaps),
   )
-  const horizontalNavItems = computed(() =>
-    buildSource(horizontalSource as unknown as NavEntry[], auth, linkCaps) as VerticalNavItems,
+  const horizontalNavItems = computed<HorizontalNavItems>(() =>
+    buildSource(horizontalSource as NavEntry[], auth, linkCaps).filter((item): item is NavLinkOrGroup => !isSectionTitle(item)),
   )
 
   return { verticalNavItems, horizontalNavItems }

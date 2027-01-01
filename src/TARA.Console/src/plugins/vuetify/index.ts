@@ -6,7 +6,7 @@ import { VBtn } from 'vuetify/components/VBtn'
 import { VVideo } from 'vuetify/labs/VVideo'
 import defaults from './defaults'
 import { icons } from './icons'
-import { staticPrimaryColor, staticPrimaryDarkenColor, themes } from './theme'
+import { themes } from './theme'
 import { themeConfig } from '@themeConfig'
 import TaraPagination from '@/components/tara/TaraPagination.vue'
 
@@ -16,25 +16,40 @@ import '@core/scss/template/libs/vuetify/index.scss'
 import 'vuetify/styles'
 
 export default function (app: App) {
-  const cookieThemeValues = {
-    defaultTheme: resolveVuetifyTheme(themeConfig.app.theme),
-    themes: {
-      light: {
-        colors: {
-          'primary': cookieRef('lightThemePrimaryColor', staticPrimaryColor).value,
-          'primary-darken-1': cookieRef('lightThemePrimaryDarkenColor', staticPrimaryDarkenColor).value,
-        },
-      },
-      dark: {
-        colors: {
-          'primary': cookieRef('darkThemePrimaryColor', staticPrimaryColor).value,
-          'primary-darken-1': cookieRef('darkThemePrimaryDarkenColor', staticPrimaryDarkenColor).value,
-        },
-      },
-    },
+  // Only override theme primary colors when the user explicitly customized them.
+  // Using a static default here would overwrite the distinct accessible light/dark palettes in theme.ts.
+  const lightPrimary = cookieRef<string | null>('lightThemePrimaryColor', null).value
+  const lightPrimaryDarken = cookieRef<string | null>('lightThemePrimaryDarkenColor', null).value
+  const darkPrimary = cookieRef<string | null>('darkThemePrimaryColor', null).value
+  const darkPrimaryDarken = cookieRef<string | null>('darkThemePrimaryDarkenColor', null).value
+
+  const lightOverrides: { colors?: Record<string, string> } = {}
+  if (lightPrimary || lightPrimaryDarken) {
+    lightOverrides.colors = {}
+    if (lightPrimary)
+      lightOverrides.colors.primary = lightPrimary
+    if (lightPrimaryDarken)
+      lightOverrides.colors['primary-darken-1'] = lightPrimaryDarken
   }
 
-  const optionTheme = deepMerge({ themes }, cookieThemeValues)
+  const darkOverrides: { colors?: Record<string, string> } = {}
+  if (darkPrimary || darkPrimaryDarken) {
+    darkOverrides.colors = {}
+    if (darkPrimary)
+      darkOverrides.colors.primary = darkPrimary
+    if (darkPrimaryDarken)
+      darkOverrides.colors['primary-darken-1'] = darkPrimaryDarken
+  }
+
+  const optionTheme = deepMerge({
+    defaultTheme: resolveVuetifyTheme(themeConfig.app.theme),
+    themes,
+  }, {
+    themes: {
+      light: lightOverrides,
+      dark: darkOverrides,
+    },
+  })
 
   const vuetify = createVuetify({
     aliases: {

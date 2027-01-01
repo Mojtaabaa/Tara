@@ -15,7 +15,17 @@ const error = ref<string | null>(null)
 const busy = ref(false)
 const dialogOpen = ref(false)
 const editingId = ref<string | null>(null)
+const deleteOpen = ref(false)
+const deleteTarget = ref<CategoryDto | null>(null)
 const form = reactive({ name: '', description: '', sortOrder: 0, isActive: true })
+
+const headers = computed(() => [
+  { title: t('links.categories.name'), key: 'name' },
+  { title: t('links.form.description'), key: 'description' },
+  { title: t('links.domains.links'), key: 'linkCount', align: 'end' as const },
+  { title: t('links.categories.active'), key: 'isActive' },
+  { title: '', key: 'actions', sortable: false, align: 'end' as const },
+])
 
 async function load() {
   if (!environmentId.value)
@@ -47,6 +57,10 @@ function openEdit(item: CategoryDto) {
 async function save() {
   if (!environmentId.value || busy.value)
     return
+  if (!form.name.trim()) {
+    error.value = t('validation.required')
+    return
+  }
   busy.value = true
   error.value = null
   try {
@@ -62,12 +76,20 @@ async function save() {
   finally { busy.value = false }
 }
 
-async function remove(item: CategoryDto) {
-  if (!environmentId.value || busy.value || !globalThis.confirm(t('links.common.confirmDelete')))
+function askRemove(item: CategoryDto) {
+  deleteTarget.value = item
+  deleteOpen.value = true
+}
+
+async function confirmRemove() {
+  if (!environmentId.value || busy.value || !deleteTarget.value)
     return
   busy.value = true
+  error.value = null
   try {
-    await $api(`/environments/${environmentId.value}/link-categories/${item.id}`, { method: 'DELETE' })
+    await $api(`/environments/${environmentId.value}/link-categories/${deleteTarget.value.id}`, { method: 'DELETE' })
+    deleteOpen.value = false
+    deleteTarget.value = null
     await load()
   }
   catch (e) { error.value = parseApiError(e) }
@@ -82,40 +104,87 @@ whenReady(load)
   <TaraEnvironmentBar />
   <TaraPageCard :title="t('links.menu.categories')" :subtitle="t('links.categories.subtitle')" :loading="loading">
     <template #actions>
-      <VBtn variant="tonal" prepend-icon="ri-refresh-line" @click="load">{{ t('links.common.refresh') }}</VBtn>
-      <VBtn v-if="linkCaps.can('links.update')" color="primary" prepend-icon="ri-add-line" data-testid="category-add" @click="openCreate">{{ t('links.common.create') }}</VBtn>
+      <TaraActionButton action="refresh" :loading="loading" @click="load">{{ t('links.common.refresh') }}</TaraActionButton>
+      <TaraActionButton v-if="linkCaps.can('links.update')" action="create" data-testid="category-add" @click="openCreate">{{ t('links.common.create') }}</TaraActionButton>
     </template>
-    <VAlert v-if="error" type="error" variant="tonal" class="mb-3">{{ error }}</VAlert>
-    <VTable density="compact">
-      <thead><tr><th>{{ t('links.categories.name') }}</th><th>{{ t('links.form.description') }}</th><th class="text-end">{{ t('links.domains.links') }}</th><th>{{ t('links.categories.active') }}</th><th /></tr></thead>
-      <tbody>
-        <tr v-for="item in items" :key="item.id">
-          <td>{{ item.name }}</td>
-          <td>{{ item.description || '—' }}</td>
-          <td class="text-end">{{ item.linkCount }}</td>
-          <td><VChip size="small" :color="item.isActive ? 'success' : 'default'" variant="tonal">{{ item.isActive ? t('links.common.yes') : t('links.common.no') }}</VChip></td>
-          <td class="text-end">
-            <VBtn v-if="linkCaps.can('links.update')" size="small" variant="text" @click="openEdit(item)">{{ t('links.common.edit') }}</VBtn>
-            <VBtn v-if="linkCaps.can('links.delete')" size="small" variant="text" color="error" @click="remove(item)">{{ t('links.common.delete') }}</VBtn>
-          </td>
-        </tr>
-        <tr v-if="!items.length && !loading"><td colspan="5" class="text-center text-medium-emphasis py-6">{{ t('links.common.empty') }}</td></tr>
-      </tbody>
-    </VTable>
+    <TaraErrorState v-if="error" :message="error" compact class="mb-3" @retry="load" />
+    <TaraDataTable
+      :headers="headers"
+      :items="items"
+      :loading="loading"
+      :mobile="false"
+      item-value="id"
+      :items-per-page="-1"
+      hide-default-footer
+      :empty-title="t('links.common.empty')"
+      empty-icon="ri-price-tag-2-line"
+    >
+      <template #item.description="{ item }">
+        <span>{{ dataTableItem(item).description || '—' }}</span>
+      </template>
+      <template #item.linkCount="{ item }">
+        <div class="text-end">{{ dataTableItem(item).linkCount }}</div>
+      </template>
+      <template #item.isActive="{ item }">
+        <TaraStatusBadge
+          :status="dataTableItem(item).isActive ? 'Enabled' : 'Disabled'"
+          :label="dataTableItem(item).isActive ? t('links.common.yes') : t('links.common.no')"
+        />
+      </template>
+      <template #item.actions="{ item }">
+        <div class="d-flex justify-end gap-1">
+          <TaraActionButton
+            v-if="linkCaps.can('links.update')"
+            action="edit"
+            variant="text"
+            size="small"
+            no-icon
+            @click="openEdit(dataTableItem(item))"
+          >
+            {{ t('links.common.edit') }}
+          </TaraActionButton>
+          <TaraActionButton
+            v-if="linkCaps.can('links.delete')"
+            action="delete"
+            variant="text"
+            color="error"
+            size="small"
+            no-icon
+            @click="askRemove(dataTableItem(item))"
+          >
+            {{ t('links.common.delete') }}
+          </TaraActionButton>
+        </div>
+      </template>
+    </TaraDataTable>
   </TaraPageCard>
-  <VDialog v-model="dialogOpen" max-width="480">
-    <VCard :title="editingId ? t('links.common.edit') : t('links.common.create')">
-      <VCardText>
-        <VTextField v-model="form.name" :label="t('links.categories.name')" data-testid="category-name" />
-        <VTextField v-model="form.description" :label="t('links.form.description')" class="mt-2" />
-        <VTextField v-model.number="form.sortOrder" type="number" :label="t('links.categories.sortOrder')" class="mt-2" />
-        <VSwitch v-model="form.isActive" :label="t('links.categories.active')" class="mt-2" />
-      </VCardText>
-      <VCardActions>
-        <VSpacer />
-        <VBtn variant="tonal" @click="dialogOpen = false">{{ t('links.common.cancel') }}</VBtn>
-        <VBtn color="primary" :loading="busy" data-testid="category-save" @click="save">{{ t('links.common.save') }}</VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+
+  <TaraDialog
+    v-model="dialogOpen"
+    :title="editingId ? t('links.common.edit') : t('links.common.create')"
+    :max-width="480"
+    :persistent="busy"
+    type="form"
+  >
+    <VForm @submit.prevent="save">
+      <VTextField v-model="form.name" :label="t('links.categories.name')" data-testid="category-name" />
+      <VTextField v-model="form.description" :label="t('links.form.description')" class="mt-2" />
+      <VTextField v-model.number="form.sortOrder" type="number" :label="t('links.categories.sortOrder')" class="mt-2" />
+      <VSwitch v-model="form.isActive" :label="t('links.categories.active')" class="mt-2" />
+    </VForm>
+    <template #actions>
+      <TaraActionButton action="cancel" :disabled="busy" @click="dialogOpen = false">{{ t('links.common.cancel') }}</TaraActionButton>
+      <TaraActionButton action="save" :loading="busy" data-testid="category-save" @click="save">{{ t('links.common.save') }}</TaraActionButton>
+    </template>
+  </TaraDialog>
+
+  <TaraConfirmDialog
+    v-model="deleteOpen"
+    :title="t('links.common.delete')"
+    :message="t('links.common.confirmDelete')"
+    :entity-name="deleteTarget?.name"
+    action="delete"
+    :loading="busy"
+    @confirm="confirmRemove"
+  />
 </template>

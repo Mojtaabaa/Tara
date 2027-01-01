@@ -73,7 +73,7 @@ async function download(row: any, runRow: any) {
   if (!environmentId.value) return
   error.value = null
   try {
-    const blob = await $api<Blob>(`${envBase.value}/link-scheduled-reports/${row.id}/runs/${runRow.id}/download`, { responseType: 'blob' })
+    const blob = await $api<Blob, 'blob'>(`${envBase.value}/link-scheduled-reports/${row.id}/runs/${runRow.id}/download`, { responseType: 'blob' })
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = runRow.fileName; a.click(); URL.revokeObjectURL(url)
   }
   catch (e) { handleError(e) }
@@ -98,7 +98,7 @@ whenReady(load)
     <template v-if="canAnalytics && enterprise && reportsEnabled">
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-reports-table">
-          <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.reports.frequency') }}</th><th>{{ t('links.l4.reports.timezone') }}</th><th>{{ t('links.l4.reports.scope') }}</th><th>{{ t('links.l4.reports.format') }}</th><th>{{ t('links.l4.reports.channel') }}</th><th>{{ t('links.l4.reports.nextRun') }}</th><th>{{ t('links.l4.common.status') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.reports.frequency') }}</th><th scope="col">{{ t('links.l4.reports.timezone') }}</th><th scope="col">{{ t('links.l4.reports.scope') }}</th><th scope="col">{{ t('links.l4.reports.format') }}</th><th scope="col">{{ t('links.l4.reports.channel') }}</th><th scope="col">{{ t('links.l4.reports.nextRun') }}</th><th scope="col">{{ t('links.l4.common.status') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in reports" :key="row.id" :data-testid="`l4-report-row-${row.name}`">
               <td>{{ row.name }}<div class="text-caption text-medium-emphasis">{{ (row.recipientRefs ?? []).join(', ') }}</div></td>
@@ -132,7 +132,7 @@ whenReady(load)
         <VCol cols="6" md="3"><VSelect v-model="form.scope" :items="['Environment', 'Tenant', 'Campaign']" :label="t('links.l4.reports.scope')" data-testid="l4-report-scope" /></VCol>
         <VCol cols="6" md="3"><VSelect v-model="form.format" :items="['Csv', 'Xlsx']" :label="t('links.l4.reports.format')" data-testid="l4-report-format" /></VCol>
         <VCol cols="6" md="3"><VSelect v-model="form.channel" :items="['Rasa', 'DownloadOnly']" :label="t('links.l4.reports.channel')" data-testid="l4-report-channel" /></VCol>
-        <VCol cols="6" md="3"><VTextField v-model="form.firstRunUtc" type="datetime-local" :label="t('links.l4.reports.firstRun')" :disabled="!!editing" /></VCol>
+        <VCol cols="6" md="3"><TaraDatePicker v-model="form.firstRunUtc" type="datetime-local" :label="t('links.l4.reports.firstRun')" :disabled="!!editing" /></VCol>
         <VCol v-if="form.scope === 'Campaign'" cols="12" md="6"><VSelect v-model="form.scopeEntityId" :items="campaigns.map(c => ({ title: c.name, value: c.id }))" :label="t('links.l4.campaigns.campaign')" /></VCol>
         <VCol cols="12"><VTextField v-model="form.recipients" :label="t('links.l4.reports.recipients')" :hint="t('links.l4.common.commaHint')" persistent-hint dir="ltr" data-testid="l4-report-recipients" /></VCol>
         <VCol cols="12" class="d-flex align-center"><VSwitch v-model="form.enabled" :label="t('links.l4.notifications.enabled')" /></VCol>

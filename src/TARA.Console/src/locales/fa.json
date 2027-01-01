@@ -5,9 +5,9 @@
   "Configuration": "پیکربندی",
   "Nodes": "نودهای پروکسی",
   "Gateway": "درگاه API",
-  "Releases": "انتشار و کاناری",
-  "Analytics": "تحلیل و SLA",
-  "Intelligence": "مسیریابی هوشمند",
+  "Releases": "انتشارها",
+  "Analytics": "تحلیل‌ها و SLA",
+  "Intelligence": "هوشمندی مسیریابی",
   "Maintenance": "نگهداری",
   "footer": {
     "tagline": "کنسول مدیریت مسیریابی و توازن بار"
@@ -94,7 +94,8 @@
     "prev": "صفحهٔ قبل",
     "next": "صفحهٔ بعد",
     "last": "صفحهٔ آخر",
-    "page": "صفحه {page}"
+    "page": "صفحه {page}",
+    "label": "صفحه‌بندی"
   },
   "validation": {
     "required": "این فیلد الزامی است.",
@@ -116,7 +117,115 @@
   },
   "common": {
     "yes": "بله",
-    "no": "خیر"
+    "no": "خیر",
+    "unsavedChanges": "تغییرات ذخیره‌نشده دارید. از صفحه خارج می‌شوید؟",
+    "retry": "تلاش مجدد",
+    "loading": "در حال بارگذاری…",
+    "noResults": "نتیجه‌ای یافت نشد.",
+    "forbidden": "شما اجازه انجام این عملیات را ندارید."
+  },
+  "actions": {
+    "create": "ایجاد",
+    "add": "افزودن",
+    "save": "ذخیره",
+    "submit": "ثبت",
+    "confirm": "تأیید",
+    "edit": "ویرایش",
+    "view": "مشاهده",
+    "delete": "حذف",
+    "purge": "حذف دائمی",
+    "cancel": "انصراف",
+    "close": "بستن",
+    "back": "بازگشت",
+    "reject": "رد درخواست",
+    "warning": "هشدار",
+    "restore": "بازیابی",
+    "archive": "بایگانی",
+    "enable": "فعال‌سازی",
+    "disable": "غیرفعال‌سازی",
+    "search": "جست‌وجو",
+    "reset": "پاک‌کردن فیلترها",
+    "download": "دانلود",
+    "export": "خروجی",
+    "upload": "بارگذاری",
+    "import": "ورود",
+    "refresh": "بازخوانی",
+    "print": "چاپ",
+    "copy": "کپی",
+    "retry": "تلاش مجدد",
+    "duplicate": "ایجاد نسخه مشابه",
+    "preview": "پیش‌نمایش",
+    "more": "عملیات بیشتر"
+  },
+  "status": {
+    "active": "فعال",
+    "enabled": "فعال",
+    "healthy": "سالم",
+    "online": "آنلاین",
+    "applied": "اعمال‌شده",
+    "published": "منتشرشده",
+    "completed": "تکمیل‌شده",
+    "approved": "تأییدشده",
+    "verified": "تأییدشده",
+    "success": "موفق",
+    "pending": "در انتظار",
+    "inProgress": "در حال انجام",
+    "draining": "در حال تخلیه",
+    "degraded": "افت‌کرده",
+    "warning": "هشدار",
+    "unknown": "نامشخص",
+    "draft": "پیش‌نویس",
+    "upcoming": "پیش‌رو",
+    "failed": "ناموفق",
+    "error": "خطا",
+    "unhealthy": "ناسالم",
+    "offline": "آفلاین",
+    "rejected": "ردشده",
+    "expired": "منقضی",
+    "disabled": "غیرفعال",
+    "inactive": "غیرفعال",
+    "cancelled": "لغوشده",
+    "archived": "بایگانی‌شده"
+  },
+  "notification": {
+    "close": "بستن اعلان",
+    "successTitle": "انجام شد",
+    "errorTitle": "خطا",
+    "warningTitle": "هشدار",
+    "infoTitle": "اطلاع‌رسانی",
+    "progressTitle": "در حال انجام…"
+  },
+  "designSystem": {
+    "title": "کاتالوگ Design System",
+    "subtitle": "مرجع داخلی توکن‌ها، کامپوننت‌ها و وضعیت‌های استاندارد TARA",
+    "adminOnlyHint": "این صفحه یک مرجع داخلی برای توسعه‌دهندگان و تیم محصول است و فقط برای نقش Admin قابل دسترسی است.",
+    "sampleField": "فیلد نمونه",
+    "samplePlaceholder": "مقدار نمونه",
+    "sampleHint": "راهنمای کوتاه فیلد در کنار Label نمایش داده می‌شود.",
+    "sampleSelect": "انتخاب نمونه",
+    "emptyDescription": "راهکار یا عملیات بعدی در این ناحیه نمایش داده می‌شود.",
+    "errorMessage": "پیام خطای کاربرپسند همراه با امکان تلاش مجدد.",
+    "demoSuccess": "اعلان موفقیت نمونه",
+    "demoWarning": "اعلان هشدار نمونه",
+    "demoError": "اعلان خطای نمونه",
+    "openDialog": "باز کردن Dialog",
+    "openConfirm": "باز کردن Confirm",
+    "openFormDialog": "باز کردن Form Dialog",
+    "formDialogTitle": "فرم نمونه",
+    "formDialogSubtitle": "ساختار استاندارد Header، Body و Actions",
+    "confirmTitle": "حذف نمونه",
+    "confirmMessage": "این عملیات قابل بازگشت نیست.",
+    "sections": {
+      "colors": "رنگ‌های معنایی",
+      "typography": "تایپوگرافی",
+      "actions": "دکمه‌ها و Actionها",
+      "statuses": "وضعیت‌ها",
+      "forms": "فرم‌ها و فیلدها",
+      "states": "Loading / Empty / Error",
+      "feedback": "اعلان‌ها و Dialogها",
+      "table": "جدول استاندارد",
+      "dialogs": "دربارهٔ Dialogها"
+    }
   },
   "auth": {
     "logout": "خروج"
@@ -135,7 +244,9 @@
     "cropApply": "اعمال و آپلود",
     "fieldHints": {
       "displayName": "نامی که در منوی کاربر و داشبورد دیده می‌شود — ۱ تا ۱۲۸ کاراکتر؛ می‌تواند فارسی باشد."
-    }
+    },
+    "menuAria": "منوی حساب کاربری",
+    "avatarAlt": "تصویر حساب کاربری"
   },
   "settings": {
     "menu": "تنظیمات",
@@ -250,10 +361,26 @@
       "email": "نام کاربری کنسول — معمولاً ایمیل (مثلاً admin{'@'}tara.local) یا حساب OIDC.",
       "password": "رمز همان کاربر در DevAuth یا IdP؛ حداقل طول طبق سیاست سرور.",
       "remember": "نشست طولانی‌تر در مرورگر — روی ایستگاه مشترک توصیه نمی‌شود."
-    }
+    },
+    "showPassword": "نمایش رمز عبور",
+    "hidePassword": "پنهان‌کردن رمز عبور",
+    "submitting": "در حال ورود…",
+    "errorInvalid": "نام کاربری یا رمز عبور نادرست است.",
+    "errorRateLimited": "تلاش‌های ورود بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.",
+    "errorNetwork": "ارتباط با سرور برقرار نشد. اتصال شبکه را بررسی کنید.",
+    "errorServer": "خطای موقت سرور. کمی بعد دوباره تلاش کنید."
   },
   "routes": {
     "title": "مسیرهای YARP",
+    "singleRouteTitle": "ایجاد تک‌مسیر برای کلاستر «{clusterId}»",
+    "singleRouteHint": "این فرم با یک کلیک مسیر همهٔ درخواست‌ها را می‌سازد: الگوی {path}، ترتیب 10000 و بدون حذف پیشوند. مسیر فعلی بک‌اند حفظ می‌شود.",
+    "singleRouteHostHint": "اختیاری؛ خالی = همهٔ دامنه‌ها. چند دامنه را با کاما جدا کنید.",
+    "singleRouteConflictWarning": "مسیر catch-all دیگری وجود دارد ({routes}). با ثبت این مسیر، مسیر جدید با Order 10000 ساخته می‌شود و مسیرهای قبلی اولویت خود را حفظ می‌کنند.",
+    "singleRouteExistingSameCluster": "این کلاستر از قبل مسیر تک‌کلاستری دارد ({routeId}). برای تغییر آن به صفحهٔ مسیرها بروید.",
+    "singleRouteCreated": "مسیر «{routeId}» ساخته شد. برای اعمال، در صفحهٔ مسیرها Validate و Publish کنید.",
+    "singleRouteNoPrefix": "بدون حذف پیشوند (مسیر درخواست حفظ می‌شود)",
+    "singleRouteCreate": "ایجاد مسیر",
+    "goToRoutes": "رفتن به مسیرها",
     "none": "هنوز مسیری ثبت نشده",
     "emptyHint": "مسیرها ترافیک دامنه را به کلاستر وصل می‌کنند. ابتدا کلاستر و مقصد بسازید، سپس مسیر اضافه کنید و Validate/Publish کنید.",
     "goClusters": "کلاسترها",
@@ -263,7 +390,7 @@
     "cluster": "کلاستر",
     "matchPath": "الگوی Path",
     "matchHosts": "Host",
-    "hostsHint": "اختیاری؛ چند مقدار با کاما",
+    "hostsHint": "اختیاری؛ چند دامنه با کاما (بدون https یا مسیر). خالی = هر Host",
     "order": "ترتیب (Order)",
     "pathRemovePrefix": "حذف پیشوند Path",
     "sandboxFallback": "هیچ مسیری در پایگاه نیست — اعتبارسنجی و انتشار فقط کلاسترها را می‌بینند. برای عبور ترافیک حداقل یک مسیر بسازید (مثلاً app → backend).",
@@ -275,14 +402,18 @@
     "fieldHints": {
       "routeId": "شناسهٔ یکتا در محیط — در کاناری و لاگ استفاده می‌شود.",
       "cluster": "کلاستری که ترافیک این مسیر به مقصدهای آن فوروارد می‌شود.",
-      "matchPath": "الگوی URL پس از دامنه، مثلاً /api/* برای همهٔ مسیرهای زیر /api/.",
-      "matchHosts": "اختیاری — محدود کردن مسیر به Host خاص؛ چند مقدار با کاما. خالی = هر Host.",
-      "order": "عدد کوچکتر زودتر ارزیابی می‌شود — مسیرهای عمومی‌تر را Order بالاتر بگذارید.",
-      "pathRemovePrefix": "اگر فعال باشد، بخش match از Path قبل از ارسال به بک‌اند حذف می‌شود."
+      "matchPath": "الگوی Path با نحو YARP؛ برای همهٔ زیرمسیرهای یک پیشوند از catch-all دوستاره (دو ستاره داخل آکولاد در انتهای پیشوند) استفاده کنید، مثل /lms/... برای زیرمسیرها یا /api/status برای مسیر دقیق. باید با / شروع شود.",
+      "matchHosts": "اختیاری — محدود کردن مسیر به Host خاص؛ چند مقدار با کاما مثل api.school.local, admin.school.local. خالی = هر Host.",
+      "order": "عدد ۰ تا ۱۰۰۰۰؛ عدد کوچک‌تر زودتر تطبیق داده می‌شود. مسیرهای خاص Order کوچک و catch-all پایانی Order بزرگ (مثلاً 1000) بگیرند.",
+      "pathRemovePrefix": "اختیاری؛ پیشوند Path که باید قبل از ارسال به بک‌اند حذف شود، مثل /lms (بدون ستاره یا catch-all). خالی = بدون تغییر."
     }
   },
   "clusters": {
     "title": "کلاسترها",
+    "createSingleRoute": "ایجاد تک‌مسیر",
+    "singleRoutePromptTitle": "ایجاد مسیر برای کلاستر جدید؟",
+    "singleRoutePromptBody": "کلاستر «{clusterId}» ذخیره شد. می‌خواهید همین حالا یک مسیر تک‌کلاستری برای همهٔ درخواست‌ها بسازید؟",
+    "singleRoutePromptNo": "فعلاً نه",
     "environment": "محیط",
     "add": "کلاستر جدید",
     "policy": "سیاست توازن",
@@ -406,6 +537,7 @@
     "lastSeen": "آخرین حضور",
     "register": "ثبت نود",
     "refresh": "بازخوانی",
+    "empty": "هنوز نودی ثبت نشده است.",
     "save": "ذخیره",
     "cancel": "انصراف",
     "runtimeStatus": "سلامت runtime",
@@ -844,7 +976,8 @@
       "import": "ورود/خروجی گروهی",
       "jobs": "تاریخچه کارها",
       "policies": "سیاست‌ها و نگهداری",
-      "moderation": "کنترل و تخلفات"
+      "moderation": "کنترل و تخلفات",
+      "detail": "جزئیات لینک"
     },
     "common": {
       "refresh": "به‌روزرسانی",
@@ -873,7 +1006,9 @@
       "purge": "حذف دائمی (Purge)",
       "copyFailed": "کپی در کلیپ‌بورد ممکن نشد.",
       "forbidden": "شما اجازه انجام این عملیات را ندارید.",
-      "search": "جست‌وجو"
+      "search": "جست‌وجو",
+      "select": "انتخاب",
+      "loading": "در حال بارگذاری…"
     },
     "status": {
       "all": "همه",
@@ -900,7 +1035,12 @@
       "subtitle": "جست‌وجو، فیلتر و مدیریت لینک‌های کوتاه.",
       "bulkEnable": "فعال‌سازی گروهی",
       "bulkDisable": "غیرفعال‌سازی گروهی",
-      "onlyDeleted": "فقط نمایش لینک‌های حذف‌شده"
+      "onlyDeleted": "فقط نمایش لینک‌های حذف‌شده",
+      "resultCount": "نمایش {from} تا {to} از {total} مورد",
+      "total": "{total} لینک",
+      "clearFilters": "پاک‌کردن فیلترها",
+      "selectedCount": "{count} مورد انتخاب شده",
+      "searchPlaceholder": "جست‌وجو در عنوان، لینک کوتاه یا مقصد…"
     },
     "create": {
       "subtitle": "ایجاد لینک کوتاه جدید روی دامنه تأییدشده."
@@ -952,7 +1092,10 @@
       "allowedParamsHint": "نام پارامترها با کاما جدا شوند؛ فقط در حالت AllowList منتقل می‌شوند.",
       "fixedParams": "پارامترهای ثابت",
       "fixedParamsHint": "هر خط یک key=value. مقدار ثابت بر ورودی اولویت دارد.",
-      "utmOverride": "پارامترهای UTM مقادیر موجود را بازنویسی کنند"
+      "utmOverride": "پارامترهای UTM مقادیر موجود را بازنویسی کنند",
+      "destinationProtocol": "فقط آدرس http یا https مجاز است.",
+      "destinationNoAuth": "آدرس مقصد نباید نام کاربری یا رمز داشته باشد.",
+      "destinationInvalid": "آدرس مقصد باید یک URL معتبر باشد."
     },
     "domains": {
       "subtitle": "مدیریت دامنه‌های کوتاه، تأیید مالکیت و اطلاعات گواهی TLS.",
@@ -1927,5 +2070,38 @@
         "dismiss": "رد"
       }
     }
+  },
+  "a11y": {
+    "skipToContent": "رفتن به محتوای اصلی",
+    "breadcrumb": "مسیر صفحه",
+    "navigationMenu": "باز کردن منوی ناوبری",
+    "homeLink": "رفتن به صفحه اصلی"
+  },
+  "theme": {
+    "system": "هماهنگ با سیستم",
+    "light": "روشن",
+    "dark": "تیره",
+    "switch": "تغییر پوسته"
+  },
+  "language": {
+    "select": "انتخاب زبان"
+  },
+  "commandPalette": {
+    "title": "جست‌وجوی سریع صفحه‌ها",
+    "open": "جست‌وجوی صفحه‌ها (Ctrl+K)",
+    "placeholder": "نام صفحه یا بخش را بنویسید…",
+    "noResults": "صفحه‌ای با این عبارت پیدا نشد.",
+    "navigate": "جابه‌جایی",
+    "select": "انتخاب",
+    "close": "بستن"
+  },
+  "datePicker": {
+    "previousMonth": "ماه قبل",
+    "nextMonth": "ماه بعد",
+    "today": "امروز",
+    "clear": "پاک کردن",
+    "time": "ساعت",
+    "chooseDate": "انتخاب تاریخ",
+    "chooseDateTime": "انتخاب تاریخ و ساعت"
   }
 }

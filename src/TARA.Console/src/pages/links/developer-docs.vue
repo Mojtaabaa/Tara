@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLinkL4Base } from '@/composables/useLinkL4'
 
-const { linkCaps, loading, t, environmentId, whenReady, watchEnvironment, error, canView, enterprise, envBase, init } = useLinkL4Base()
+const { linkCaps, loading, t, environmentId, whenReady, watchEnvironment, error, canView, enterprise, envBase, init, handleError } = useLinkL4Base()
 const info = ref<any>(null)
 
 async function load() {

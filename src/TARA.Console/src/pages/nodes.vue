@@ -210,20 +210,20 @@ watchEnvironment(load)
         </p>
       </VCol>
       <VCol cols="12" md="4" class="d-flex align-center justify-end gap-2">
-        <VBtn
-          variant="tonal"
+        <TaraActionButton
+          action="refresh"
           :loading="loading"
           @click="load"
         >
           {{ t('nodes.refresh') }}
-        </VBtn>
-        <VBtn
+        </TaraActionButton>
+        <TaraActionButton
           v-if="auth.isAdmin"
-          color="primary"
+          action="add"
           @click="registerOpen = true"
         >
           {{ t('nodes.register') }}
-        </VBtn>
+        </TaraActionButton>
       </VCol>
     </VRow>
 
@@ -236,26 +236,25 @@ watchEnvironment(load)
       <p class="mb-2">
         {{ t('nodes.pilotHint') }}
       </p>
-      <VBtn
-        size="small"
+      <TaraActionButton
         variant="outlined"
+        size="small"
+        no-icon
         :href="pilotGuideUrl"
         target="_blank"
         rel="noopener"
       >
         {{ t('nodes.pilotGuide') }}
-      </VBtn>
+      </TaraActionButton>
     </VAlert>
 
-    <VAlert
+    <TaraErrorState
       v-if="error"
-      type="error"
+      :message="error"
+      compact
       class="mb-4"
-      closable
-      @click:close="error = null"
-    >
-      {{ error }}
-    </VAlert>
+      @retry="load"
+    />
 
     <VRow v-if="health" class="mb-4">
       <VCol cols="12" md="4">
@@ -264,13 +263,11 @@ watchEnvironment(load)
             <div class="text-body-2 text-medium-emphasis">
               {{ t('nodes.runtimeStatus') }}
             </div>
-            <VChip
-              :color="healthColor(health.status)"
+            <TaraStatusBadge
+              :status="health.status"
+              :label="healthStatusLabel(health.status)"
               class="mt-2"
-              label
-            >
-              {{ healthStatusLabel(health.status) }}
-            </VChip>
+            />
             <VChip
               v-if="health.stale"
               color="warning"
@@ -308,47 +305,54 @@ watchEnvironment(load)
         >
           {{ t('nodes.destinationUnknownHint') }}
         </VAlert>
-        <VDataTable
+        <TaraDataTable
           :headers="destinationHeaders"
           :items="health.destinations"
           :mobile="tableMobile"
           density="compact"
           item-value="destinationId"
           class="text-no-wrap"
+          :empty-title="t('nodes.destinationInventory')"
         >
           <template #item.status="{ item }">
-            <VChip :color="healthColor(item.status)" size="small" label>
-              {{ healthStatusLabel(item.status) }}
-            </VChip>
+            <TaraStatusBadge
+              :status="dataTableItem(item).status"
+              :label="healthStatusLabel(dataTableItem(item).status)"
+            />
           </template>
-        </VDataTable>
+        </TaraDataTable>
       </VCardText>
     </VCard>
 
-    <VDataTable
+    <TaraDataTable
       :headers="headers"
       :items="nodes"
       :loading="loading"
       :mobile="tableMobile"
       item-value="id"
       class="text-no-wrap"
+      :empty-title="t('nodes.empty')"
+      empty-icon="ri-radar-line"
     >
       <template #item.id="{ item: row }">
         <div class="d-flex align-center gap-1 flex-wrap">
           <span class="text-caption font-weight-medium">{{ dataTableItem(row).id }}</span>
-          <VBtn
+          <TaraActionButton
+            action="copy"
             size="x-small"
             variant="text"
+            no-icon
             @click.stop="copyNodeId(dataTableItem(row).id)"
           >
             {{ t('nodes.copyId') }}
-          </VBtn>
+          </TaraActionButton>
         </div>
       </template>
       <template #item.state="{ item: row }">
-        <VChip :color="stateColor(dataTableItem(row).state)" size="small" label>
-          {{ nodeStateLabel(dataTableItem(row).state) }}
-        </VChip>
+        <TaraStatusBadge
+          :status="dataTableItem(row).state"
+          :label="nodeStateLabel(dataTableItem(row).state)"
+        />
       </template>
       <template #item.lastSeenUtc="{ item: row }">
         <span v-if="dataTableItem(row).lastSeenUtc">{{ formatDateTime(dataTableItem(row).lastSeenUtc!) }}</span>
@@ -359,16 +363,17 @@ watchEnvironment(load)
         <span v-else class="text-medium-emphasis">—</span>
       </template>
       <template #item.actions="{ item: row }">
-        <VBtn
+        <TaraActionButton
           v-if="auth.isAdmin"
-          size="small"
           variant="text"
+          size="small"
+          no-icon
           @click.stop="openCertDialog(dataTableItem(row))"
         >
           {{ t('nodes.mtls') }}
-        </VBtn>
+        </TaraActionButton>
       </template>
-    </VDataTable>
+    </TaraDataTable>
 
     <TaraDialog v-model="registerOpen" :max-width="480" :persistent="registering">
       <VCard :title="t('nodes.register')">

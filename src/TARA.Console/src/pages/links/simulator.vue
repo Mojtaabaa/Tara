@@ -185,7 +185,7 @@ whenReady(loadData)
         <VCol cols="6" md="3"><VTextField v-model="form.operatingSystem" label="OS" dir="ltr" /></VCol>
         <VCol cols="12" md="6"><VTextField v-model="form.userAgent" label="User-Agent" dir="ltr" data-testid="sim-user-agent" /></VCol>
         <VCol cols="6" md="3"><VTextField v-model="form.ipAddress" label="IP" dir="ltr" /></VCol>
-        <VCol cols="6" md="3"><VTextField v-model="form.timeUtc" type="datetime-local" :label="t('links.l3.simulator.timeUtc')" data-testid="sim-time" /></VCol>
+        <VCol cols="6" md="3"><TaraDatePicker v-model="form.timeUtc" type="datetime-local" :label="t('links.l3.simulator.timeUtc')" data-testid="sim-time" /></VCol>
         <VCol cols="12" md="6"><VTextField v-model="form.referrer" label="Referrer" dir="ltr" /></VCol>
         <VCol cols="12" md="6"><VTextField v-model="form.queryText" :label="t('links.l3.simulator.queryParams')" :hint="t('links.l3.simulator.pairsHint')" persistent-hint dir="ltr" data-testid="sim-query" /></VCol>
         <VCol cols="12" md="6"><VTextField v-model="form.headerText" :label="t('links.l3.simulator.headers')" :hint="t('links.l3.simulator.headersHint')" persistent-hint dir="ltr" data-testid="sim-headers" /></VCol>
@@ -221,20 +221,20 @@ whenReady(loadData)
             <VCol cols="12" md="6">
               <VTable density="compact">
                 <tbody>
-                  <tr><th>{{ t('links.l3.simulator.target') }}</th><td dir="ltr">{{ result.selectedTargetUrl ?? '—' }}</td></tr>
-                  <tr><th>{{ t('links.l3.simulator.rule') }}</th><td>{{ result.appliedRuleName ?? '—' }}</td></tr>
-                  <tr><th>{{ t('links.l3.simulator.experiment') }}</th><td>{{ result.experimentId ?? '—' }}</td></tr>
-                  <tr><th>{{ t('links.l3.simulator.variant') }}</th><td>{{ result.variantId ?? '—' }}</td></tr>
-                  <tr><th>{{ t('links.l3.simulator.fallbackReason') }}</th><td>{{ result.fallbackReason ?? '—' }}</td></tr>
-                  <tr><th>{{ t('links.l3.simulator.weightDecision') }}</th><td>{{ result.weightDecision ?? '—' }}</td></tr>
-                  <tr><th>{{ t('links.l3.simulator.healthDecision') }}</th><td>{{ result.healthDecision }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.target') }}</th><td dir="ltr">{{ result.selectedTargetUrl ?? '—' }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.rule') }}</th><td>{{ result.appliedRuleName ?? '—' }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.experiment') }}</th><td>{{ result.experimentId ?? '—' }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.variant') }}</th><td>{{ result.variantId ?? '—' }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.fallbackReason') }}</th><td>{{ result.fallbackReason ?? '—' }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.weightDecision') }}</th><td>{{ result.weightDecision ?? '—' }}</td></tr>
+                  <tr><th scope="col">{{ t('links.l3.simulator.healthDecision') }}</th><td>{{ result.healthDecision }}</td></tr>
                 </tbody>
               </VTable>
             </VCol>
             <VCol cols="12" md="6">
               <div class="text-subtitle-2 mb-2">{{ t('links.l3.simulator.destinationDecisions') }}</div>
               <VTable density="compact">
-                <thead><tr><th>{{ t('links.l3.destinations.name') }}</th><th>{{ t('links.l3.common.status') }}</th><th>{{ t('links.l3.rules.priority') }}</th><th>{{ t('links.l3.destinations.weight') }}</th><th>{{ t('links.l3.simulator.health') }}</th></tr></thead>
+                <thead><tr><th scope="col">{{ t('links.l3.destinations.name') }}</th><th scope="col">{{ t('links.l3.common.status') }}</th><th scope="col">{{ t('links.l3.rules.priority') }}</th><th scope="col">{{ t('links.l3.destinations.weight') }}</th><th scope="col">{{ t('links.l3.simulator.health') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="decision in result.destinationDecisions" :key="decision.destinationId">
                     <td>{{ decision.name }}</td>

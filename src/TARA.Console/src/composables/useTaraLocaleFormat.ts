@@ -1,14 +1,20 @@
-/** Locale-aware date/time formatting for console tables and alerts. */
+/** Locale-aware date/time formatting for console tables, alerts and pickers. */
+import { formatTaraDate, formatTaraDateTime, formatTaraTime } from '@/utils/taraDate'
+
 export function useTaraLocaleFormat() {
   const { locale } = useI18n()
 
-  function resolveLocale() {
-    return locale.value === 'fa' ? 'fa-IR' : locale.value === 'en' ? 'en-US' : locale.value
+  function formatDate(value: unknown, options: { long?: boolean } = {}) {
+    return formatTaraDate(value, locale.value, options)
   }
 
-  function formatDateTime(value: string | Date | number) {
-    return new Date(value).toLocaleString(resolveLocale())
+  function formatDateTime(value: unknown, options: { seconds?: boolean, long?: boolean } = {}) {
+    return formatTaraDateTime(value, locale.value, options)
   }
 
-  return { formatDateTime }
+  function formatTime(value: unknown, options: { seconds?: boolean } = {}) {
+    return formatTaraTime(value, locale.value, options)
+  }
+
+  return { formatDate, formatDateTime, formatTime }
 }

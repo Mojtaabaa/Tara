@@ -96,7 +96,7 @@ whenReady(load)
     <template v-if="canTenantManage && enterprise && policiesEnabled">
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-policies-table">
-          <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.common.scope') }}</th><th>{{ t('links.l4.policies.service') }}</th><th>{{ t('links.l4.policies.maxActive') }}</th><th>{{ t('links.l4.policies.maxDest') }}</th><th>{{ t('links.l4.policies.maxRules') }}</th><th>{{ t('links.l4.policies.maxWebhooks') }}</th><th>{{ t('links.l4.policies.lifetime') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.common.scope') }}</th><th scope="col">{{ t('links.l4.policies.service') }}</th><th scope="col">{{ t('links.l4.policies.maxActive') }}</th><th scope="col">{{ t('links.l4.policies.maxDest') }}</th><th scope="col">{{ t('links.l4.policies.maxRules') }}</th><th scope="col">{{ t('links.l4.policies.maxWebhooks') }}</th><th scope="col">{{ t('links.l4.policies.lifetime') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in policies" :key="row.id" :data-testid="`l4-policy-row-${row.name}`">
               <td>{{ row.name ?? '—' }}</td><td>{{ row.tenantId ?? t('links.l4.common.environment') }}</td>

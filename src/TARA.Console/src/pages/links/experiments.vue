@@ -323,12 +323,12 @@ whenReady(loadData)
       <VTable density="compact" data-testid="experiments-table">
         <thead>
           <tr>
-            <th>{{ t('links.l3.experiments.name') }}</th>
-            <th>{{ t('links.l3.experiments.status') }}</th>
-            <th>{{ t('links.l3.experiments.variants') }}</th>
-            <th>{{ t('links.l3.experiments.schedule') }}</th>
-            <th>{{ t('links.l3.experiments.winner') }}</th>
-            <th />
+            <th scope="col">{{ t('links.l3.experiments.name') }}</th>
+            <th scope="col">{{ t('links.l3.experiments.status') }}</th>
+            <th scope="col">{{ t('links.l3.experiments.variants') }}</th>
+            <th scope="col">{{ t('links.l3.experiments.schedule') }}</th>
+            <th scope="col">{{ t('links.l3.experiments.winner') }}</th>
+            <th scope="col" />
           </tr>
         </thead>
         <tbody>
@@ -388,13 +388,13 @@ whenReady(loadData)
           <VTable density="compact" class="mt-3">
             <thead>
               <tr>
-                <th>{{ t('links.l3.experiments.variant') }}</th>
-                <th>{{ t('links.l3.destinations.weight') }}</th>
-                <th>{{ t('links.l3.experiments.redirects') }}</th>
-                <th>{{ t('links.l3.experiments.errors') }}</th>
-                <th>{{ t('links.l3.experiments.uniqueVisitors') }}</th>
-                <th>{{ t('links.l3.experiments.observedTraffic') }}</th>
-                <th>{{ t('links.l3.experiments.conversions') }}</th>
+                <th scope="col">{{ t('links.l3.experiments.variant') }}</th>
+                <th scope="col">{{ t('links.l3.destinations.weight') }}</th>
+                <th scope="col">{{ t('links.l3.experiments.redirects') }}</th>
+                <th scope="col">{{ t('links.l3.experiments.errors') }}</th>
+                <th scope="col">{{ t('links.l3.experiments.uniqueVisitors') }}</th>
+                <th scope="col">{{ t('links.l3.experiments.observedTraffic') }}</th>
+                <th scope="col">{{ t('links.l3.experiments.conversions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -446,8 +446,8 @@ whenReady(loadData)
           <VCol cols="12" md="6"><VTextField v-model="form.name" :label="t('links.l3.experiments.name')" data-testid="experiment-name" /></VCol>
           <VCol cols="6" md="3"><VTextField v-model="form.metric" :label="t('links.l3.experiments.metric')" /></VCol>
           <VCol cols="12" md="6"><VTextField v-model="form.description" :label="t('links.l3.experiments.description')" /></VCol>
-          <VCol cols="6" md="3"><VTextField v-model="form.startUtc" type="datetime-local" :label="t('links.l3.experiments.startUtc')" /></VCol>
-          <VCol cols="6" md="3"><VTextField v-model="form.endUtc" type="datetime-local" :label="t('links.l3.experiments.endUtc')" /></VCol>
+          <VCol cols="6" md="3"><TaraDatePicker v-model="form.startUtc" type="datetime-local" :label="t('links.l3.experiments.startUtc')" /></VCol>
+          <VCol cols="6" md="3"><TaraDatePicker v-model="form.endUtc" type="datetime-local" :label="t('links.l3.experiments.endUtc')" /></VCol>
           <VCol cols="12">
             <div class="d-flex align-center justify-space-between mb-2">
               <div class="text-subtitle-2">{{ t('links.l3.experiments.variants') }}</div>

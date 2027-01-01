@@ -258,8 +258,8 @@ watchEnvironment(loadAll)
           <VTable density="compact">
             <thead>
               <tr>
-                <th>{{ t('gateway.tenantKey') }}</th>
-                <th>{{ t('gateway.enabled') }}</th>
+                <th scope="col">{{ t('gateway.tenantKey') }}</th>
+                <th scope="col">{{ t('gateway.enabled') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -341,8 +341,8 @@ watchEnvironment(loadAll)
           <VTable density="compact">
             <thead>
               <tr>
-                <th>{{ t('gateway.routeId') }}</th>
-                <th>{{ t('gateway.requireAuth') }}</th>
+                <th scope="col">{{ t('gateway.routeId') }}</th>
+                <th scope="col">{{ t('gateway.requireAuth') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -404,8 +404,8 @@ watchEnvironment(loadAll)
           <VTable density="compact">
             <thead>
               <tr>
-                <th>{{ t('gateway.routeId') }}</th>
-                <th>{{ t('gateway.rpm') }}</th>
+                <th scope="col">{{ t('gateway.routeId') }}</th>
+                <th scope="col">{{ t('gateway.rpm') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -438,9 +438,9 @@ watchEnvironment(loadAll)
           <VTable density="compact">
             <thead>
               <tr>
-                <th>Prefix</th>
-                <th>{{ t('gateway.revoked') }}</th>
-                <th />
+                <th scope="col">Prefix</th>
+                <th scope="col">{{ t('gateway.revoked') }}</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>
@@ -488,8 +488,8 @@ watchEnvironment(loadAll)
           <VTable density="compact">
             <thead>
               <tr>
-                <th>{{ t('gateway.jwtId') }}</th>
-                <th>{{ t('gateway.revoked') }}</th>
+                <th scope="col">{{ t('gateway.jwtId') }}</th>
+                <th scope="col">{{ t('gateway.revoked') }}</th>
               </tr>
             </thead>
             <tbody>

@@ -48,6 +48,8 @@ export default defineConfig({
     MetaLayouts({
       target: './src/layouts',
       defaultLayout: 'default',
+      // Only top-level layouts (default, blank) are route layouts; components are imported by them on demand.
+      excludes: ['components/**'],
     }),
 
     // Docs: https://github.com/antfu/unplugin-vue-components#unplugin-vue-components
@@ -94,6 +96,18 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
+        // Guide screenshots (~14 MB) are on-demand documentation assets, not app-shell precache.
+        globIgnores: ['guide/images/**'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/guide\/images\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'tara-guide-images',
+              expiration: { maxEntries: 16, maxAgeSeconds: 7 * 24 * 60 * 60 },
+            },
+          },
+        ],
       },
     }),
   ],

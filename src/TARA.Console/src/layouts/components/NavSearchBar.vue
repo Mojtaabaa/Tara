@@ -2,8 +2,18 @@
 import Shepherd from 'shepherd.js'
 import { withQuery } from 'ufo'
 import type { RouteLocationRaw } from 'vue-router'
-import type { SearchResults } from '@db/app-bar-search/types'
 import { useConfigStore } from '@core/stores/config'
+
+interface SearchResultItem {
+  icon: string
+  title: string
+  url: RouteLocationRaw
+}
+
+interface SearchResults {
+  title: string
+  children: SearchResultItem[]
+}
 
 interface Suggestion {
   icon: string

@@ -11,14 +11,15 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <VBtn
+  <TaraActionButton
+    v-bind="$attrs"
     variant="tonal"
     color="primary"
+    no-icon
     :size="size"
     :loading="loading"
     :disabled="disabled"
-    v-bind="$attrs"
   >
     <slot />
-  </VBtn>
+  </TaraActionButton>
 </template>

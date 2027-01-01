@@ -1,6 +1,8 @@
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
+import { formatTaraDateTime } from '@/utils/taraDate'
+import { useTaraNotify } from '@/composables/useTaraNotify'
 
 export interface LinkL3LinkRow {
   id: string
@@ -93,9 +95,7 @@ export const linkL3Algorithms = [
 
 export function formatL3Date(value?: string | null) {
   if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString()
+  return formatTaraDateTime(value)
 }
 
 export function toL3Iso(value: string) {
@@ -139,9 +139,8 @@ export function useLinkL3Base() {
   const healthEnabled = computed(() => routingEnabled.value && linkCaps.feature('routingHealth'))
 
   function showNotice(message: string) {
-    notice.value = message
-    setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
-  }
+  useTaraNotify().success(message)
+}
 
   function authHeaders(etag?: string | null) {
     return etag ? { 'If-Match': etag } : {}

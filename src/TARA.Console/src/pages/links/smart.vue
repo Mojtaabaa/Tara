@@ -167,11 +167,11 @@ whenReady(loadData)
               <VTable density="compact" data-testid="smart-destinations-table">
                 <thead>
                   <tr>
-                    <th>{{ t('links.l3.destinations.name') }}</th>
-                    <th>{{ t('links.l3.rules.priority') }}</th>
-                    <th>{{ t('links.l3.destinations.weight') }}</th>
-                    <th>{{ t('links.l3.common.status') }}</th>
-                    <th>{{ t('links.l3.destinations.health') }}</th>
+                    <th scope="col">{{ t('links.l3.destinations.name') }}</th>
+                    <th scope="col">{{ t('links.l3.rules.priority') }}</th>
+                    <th scope="col">{{ t('links.l3.destinations.weight') }}</th>
+                    <th scope="col">{{ t('links.l3.common.status') }}</th>
+                    <th scope="col">{{ t('links.l3.destinations.health') }}</th>
                   </tr>
                 </thead>
                 <tbody>

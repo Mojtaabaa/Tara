@@ -4,6 +4,7 @@ import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
 
 const { t } = useI18n()
+const { formatDate } = useTaraLocaleFormat()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
@@ -118,7 +119,7 @@ async function exportReport(format: 'csv' | 'xlsx') {
   exporting.value = true
   error.value = null
   try {
-    const blob = await $api<Blob>(`/environments/${environmentId.value}/link-analytics/advanced/export`, {
+    const blob = await $api<Blob, 'blob'>(`/environments/${environmentId.value}/link-analytics/advanced/export`, {
       query: {
         format,
         fromUtc: toIso(filters.from),
@@ -172,8 +173,8 @@ whenReady(load)
     </template>
     <VAlert v-if="error" type="error" variant="tonal" class="mb-3">{{ error }}</VAlert>
     <VRow class="mb-3">
-      <VCol cols="12" md="3"><VTextField v-model="filters.from" type="datetime-local" :label="t('links.analyticsPage.from')" density="compact" hide-details /></VCol>
-      <VCol cols="12" md="3"><VTextField v-model="filters.to" type="datetime-local" :label="t('links.analyticsPage.to')" density="compact" hide-details /></VCol>
+      <VCol cols="12" md="3"><TaraDatePicker v-model="filters.from" type="datetime-local" :label="t('links.analyticsPage.from')" density="compact" hide-details /></VCol>
+      <VCol cols="12" md="3"><TaraDatePicker v-model="filters.to" type="datetime-local" :label="t('links.analyticsPage.to')" density="compact" hide-details /></VCol>
       <VCol cols="12" md="2">
         <VSelect v-model="filters.domainId" :items="[{ title: t('links.status.all'), value: '' }, ...domains.map(x => ({ title: x.host, value: x.id }))]" :label="t('links.table.domain')" density="compact" hide-details />
       </VCol>
@@ -195,7 +196,7 @@ whenReady(load)
         <VCol cols="12" md="6">
           <h3 class="text-subtitle-1 mb-2">{{ t('links.dashboard.topLinks') }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.title') }}</th><th>{{ t('links.table.shortUrl') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.title') }}</th><th scope="col">{{ t('links.table.shortUrl') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in summary.topLinks" :key="row.linkId">
                 <td><RouterLink :to="`/links/${row.linkId}`">{{ row.title }}</RouterLink></td>
@@ -209,10 +210,10 @@ whenReady(load)
         <VCol cols="12" md="6">
           <h3 class="text-subtitle-1 mb-2">{{ t('links.dashboard.timeline') }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.date') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th><th class="text-end">{{ t('links.table.errors') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.date') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th><th scope="col" class="text-end">{{ t('links.table.errors') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in summary.timeline" :key="row.bucketStartUtc">
-                <td>{{ new Date(row.bucketStartUtc).toLocaleDateString() }}</td>
+                <td>{{ formatDate(row.bucketStartUtc) }}</td>
                 <td class="text-end">{{ row.clicks }}</td>
                 <td class="text-end">{{ row.errors }}</td>
               </tr>
@@ -221,7 +222,7 @@ whenReady(load)
           </VTable>
           <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('links.dashboard.topDomains') }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.domain') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.domain') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in summary.topDomains" :key="row.name"><td dir="ltr">{{ row.name }}</td><td class="text-end">{{ row.clicks }}</td></tr>
             </tbody>
@@ -245,7 +246,7 @@ whenReady(load)
         <VCol v-for="section in breakdowns" :key="section.key" cols="12" md="4" class="mb-3">
           <h3 class="text-subtitle-2 mb-2">{{ section.label }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.title') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.title') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in section.rows.slice(0, 12)" :key="`${section.key}-${row.name}`">
                 <td dir="ltr">{{ row.name }}</td>

@@ -279,14 +279,14 @@ whenReady(loadData)
         <VTable density="compact" data-testid="health-overview-table">
           <thead>
             <tr>
-              <th>{{ t('links.l3.common.link') }}</th>
-              <th>{{ t('links.l3.destinations.name') }}</th>
-              <th>{{ t('links.l3.common.status') }}</th>
-              <th>{{ t('links.l3.health.policy') }}</th>
-              <th>{{ t('links.l3.health.lastChecked') }}</th>
-              <th>{{ t('links.l3.health.latency') }}</th>
-              <th>{{ t('links.l3.health.lastError') }}</th>
-              <th />
+              <th scope="col">{{ t('links.l3.common.link') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.name') }}</th>
+              <th scope="col">{{ t('links.l3.common.status') }}</th>
+              <th scope="col">{{ t('links.l3.health.policy') }}</th>
+              <th scope="col">{{ t('links.l3.health.lastChecked') }}</th>
+              <th scope="col">{{ t('links.l3.health.latency') }}</th>
+              <th scope="col">{{ t('links.l3.health.lastError') }}</th>
+              <th scope="col" />
             </tr>
           </thead>
           <tbody>
@@ -323,13 +323,13 @@ whenReady(loadData)
         <VTable density="compact" data-testid="health-policies-table">
           <thead>
             <tr>
-              <th>{{ t('links.l3.health.policyName') }}</th>
-              <th>{{ t('links.l3.health.method') }}</th>
-              <th>{{ t('links.l3.health.path') }}</th>
-              <th>{{ t('links.l3.health.interval') }}</th>
-              <th>{{ t('links.l3.health.thresholds') }}</th>
-              <th>{{ t('links.l3.health.privateNetwork') }}</th>
-              <th />
+              <th scope="col">{{ t('links.l3.health.policyName') }}</th>
+              <th scope="col">{{ t('links.l3.health.method') }}</th>
+              <th scope="col">{{ t('links.l3.health.path') }}</th>
+              <th scope="col">{{ t('links.l3.health.interval') }}</th>
+              <th scope="col">{{ t('links.l3.health.thresholds') }}</th>
+              <th scope="col">{{ t('links.l3.health.privateNetwork') }}</th>
+              <th scope="col" />
             </tr>
           </thead>
           <tbody>
@@ -371,7 +371,7 @@ whenReady(loadData)
     <VCard :title="`${t('links.l3.health.historyTitle')} — ${historyTarget?.destinationName ?? ''}`">
       <VCardText>
         <VTable density="compact">
-          <thead><tr><th>{{ t('links.l3.health.checkedAt') }}</th><th>{{ t('links.l3.common.status') }}</th><th>{{ t('links.l3.health.previous') }}</th><th>{{ t('links.l3.health.latency') }}</th><th>{{ t('links.l3.health.source') }}</th><th>{{ t('links.l3.health.lastError') }}</th></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l3.health.checkedAt') }}</th><th scope="col">{{ t('links.l3.common.status') }}</th><th scope="col">{{ t('links.l3.health.previous') }}</th><th scope="col">{{ t('links.l3.health.latency') }}</th><th scope="col">{{ t('links.l3.health.source') }}</th><th scope="col">{{ t('links.l3.health.lastError') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in history" :key="row.id">
               <td class="text-caption">{{ formatL3Date(row.checkedUtc) }}</td>

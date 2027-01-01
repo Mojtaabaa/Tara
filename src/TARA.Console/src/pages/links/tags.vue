@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { staticPrimaryColor } from '@/design-system/tokens/colors'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
@@ -14,7 +15,15 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const busy = ref(false)
 const name = ref('')
-const color = ref('#3b82f6')
+const color = ref(staticPrimaryColor)
+const deleteOpen = ref(false)
+const deleteTarget = ref<TagDto | null>(null)
+
+const headers = computed(() => [
+  { title: t('links.tags.name'), key: 'name' },
+  { title: t('links.tags.color'), key: 'color' },
+  { title: '', key: 'actions', sortable: false, align: 'end' as const },
+])
 
 async function load() {
   if (!environmentId.value)
@@ -34,6 +43,10 @@ async function load() {
 async function create() {
   if (!environmentId.value || busy.value)
     return
+  if (!name.value.trim()) {
+    error.value = t('validation.required')
+    return
+  }
   busy.value = true
   error.value = null
   try {
@@ -48,12 +61,20 @@ async function create() {
   finally { busy.value = false }
 }
 
-async function remove(item: TagDto) {
-  if (!environmentId.value || busy.value || !globalThis.confirm(t('links.common.confirmDelete')))
+function askRemove(item: TagDto) {
+  deleteTarget.value = item
+  deleteOpen.value = true
+}
+
+async function confirmRemove() {
+  if (!environmentId.value || busy.value || !deleteTarget.value)
     return
   busy.value = true
+  error.value = null
   try {
-    await $api(`/environments/${environmentId.value}/link-tags/${item.id}`, { method: 'DELETE' })
+    await $api(`/environments/${environmentId.value}/link-tags/${deleteTarget.value.id}`, { method: 'DELETE' })
+    deleteOpen.value = false
+    deleteTarget.value = null
     await load()
   }
   catch (e) { error.value = parseApiError(e) }
@@ -68,26 +89,55 @@ whenReady(load)
   <TaraEnvironmentBar />
   <TaraPageCard :title="t('links.menu.tags')" :subtitle="t('links.tags.subtitle')" :loading="loading">
     <template #actions>
-      <VBtn variant="tonal" prepend-icon="ri-refresh-line" @click="load">{{ t('links.common.refresh') }}</VBtn>
+      <TaraActionButton action="refresh" :loading="loading" @click="load">{{ t('links.common.refresh') }}</TaraActionButton>
     </template>
-    <VAlert v-if="error" type="error" variant="tonal" class="mb-3">{{ error }}</VAlert>
+    <TaraErrorState v-if="error" :message="error" compact class="mb-3" @retry="load" />
     <VRow v-if="linkCaps.can('links.update')" class="mb-3 align-center">
       <VCol cols="12" md="5"><VTextField v-model="name" :label="t('links.tags.name')" density="compact" hide-details data-testid="tag-name" /></VCol>
       <VCol cols="6" md="3"><VTextField v-model="color" type="color" :label="t('links.tags.color')" density="compact" hide-details /></VCol>
       <VCol cols="12" md="3">
-        <VBtn color="primary" :loading="busy" :disabled="!name.trim()" prepend-icon="ri-add-line" data-testid="tag-add" @click="create">{{ t('links.common.create') }}</VBtn>
+        <TaraActionButton action="create" :loading="busy" :disabled="!name.trim()" data-testid="tag-add" @click="create">{{ t('links.common.create') }}</TaraActionButton>
       </VCol>
     </VRow>
-    <VTable density="compact">
-      <thead><tr><th>{{ t('links.tags.name') }}</th><th>{{ t('links.tags.color') }}</th><th /></tr></thead>
-      <tbody>
-        <tr v-for="item in items" :key="item.id">
-          <td>{{ item.name }}</td>
-          <td><VChip v-if="item.color" size="small" :color="item.color" variant="flat">{{ item.color }}</VChip><span v-else>—</span></td>
-          <td class="text-end"><VBtn v-if="linkCaps.can('links.delete')" size="small" variant="text" color="error" @click="remove(item)">{{ t('links.common.delete') }}</VBtn></td>
-        </tr>
-        <tr v-if="!items.length && !loading"><td colspan="3" class="text-center text-medium-emphasis py-6">{{ t('links.common.empty') }}</td></tr>
-      </tbody>
-    </VTable>
+    <TaraDataTable
+      :headers="headers"
+      :items="items"
+      :loading="loading"
+      :mobile="false"
+      item-value="id"
+      density="compact"
+      :items-per-page="-1"
+      hide-default-footer
+      :empty-title="t('links.common.empty')"
+      empty-icon="ri-hashtag"
+    >
+      <template #item.color="{ item }">
+        <VChip v-if="dataTableItem(item).color" size="small" :color="dataTableItem(item).color" variant="flat">{{ dataTableItem(item).color }}</VChip>
+        <span v-else>—</span>
+      </template>
+      <template #item.actions="{ item }">
+        <TaraActionButton
+          v-if="linkCaps.can('links.delete')"
+          action="delete"
+          variant="text"
+          color="error"
+          size="small"
+          no-icon
+          @click="askRemove(dataTableItem(item))"
+        >
+          {{ t('links.common.delete') }}
+        </TaraActionButton>
+      </template>
+    </TaraDataTable>
   </TaraPageCard>
+
+  <TaraConfirmDialog
+    v-model="deleteOpen"
+    :title="t('links.common.delete')"
+    :message="t('links.common.confirmDelete')"
+    :entity-name="deleteTarget?.name"
+    action="delete"
+    :loading="busy"
+    @confirm="confirmRemove"
+  />
 </template>

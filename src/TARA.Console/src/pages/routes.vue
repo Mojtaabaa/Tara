@@ -209,19 +209,21 @@ watchEnvironment(loadRoutes)
   <VCard :loading="loading">
     <VCardTitle class="d-flex align-center justify-space-between flex-wrap gap-3">
       <span>{{ t('routes.title') }}</span>
-      <div class="d-flex gap-2">
-        <TaraBtnSecondary
+      <div class="d-flex flex-wrap gap-2">
+        <TaraActionButton
           v-if="auth.isAdmin"
+          action="create"
           @click="openCreate"
         >
           {{ t('routes.add') }}
-        </TaraBtnSecondary>
-        <TaraBtnTonal
+        </TaraActionButton>
+        <TaraActionButton
+          action="refresh"
           :loading="loading"
           @click="loadRoutes"
         >
           {{ t('clusters.refresh') }}
-        </TaraBtnTonal>
+        </TaraActionButton>
       </div>
     </VCardTitle>
     <VCardText>
@@ -234,18 +236,18 @@ watchEnvironment(loadRoutes)
       >
         {{ t('routes.sandboxFallback') }}
       </VAlert>
-      <VAlert
+      <TaraErrorState
         v-if="error"
-        type="error"
-        variant="tonal"
+        :message="error"
+        compact
         class="mb-4"
-      >
-        {{ error }}
-      </VAlert>
+        @retry="loadRoutes"
+      />
       <VDataTable
         v-if="routes.length"
         :headers="headers"
         :items="routes"
+        :loading="loading"
         :mobile="tableMobile"
         item-value="id"
         density="comfortable"
@@ -254,23 +256,30 @@ watchEnvironment(loadRoutes)
           {{ hostsDisplay(item.matchHosts) }}
         </template>
         <template #item.actions="{ item: row }">
-          <template v-if="auth.isAdmin">
-            <VBtn
-              size="small"
+          <div
+            v-if="auth.isAdmin"
+            class="d-flex flex-wrap justify-end gap-1"
+          >
+            <TaraActionButton
+              action="edit"
               variant="text"
+              size="small"
+              no-icon
               @click.stop="openEdit(dataTableItem(row))"
             >
               {{ t('clusters.edit') }}
-            </VBtn>
-            <VBtn
-              size="small"
+            </TaraActionButton>
+            <TaraActionButton
+              action="delete"
               variant="text"
               color="error"
+              size="small"
+              no-icon
               @click.stop="confirmDelete(dataTableItem(row).id)"
             >
               {{ t('clusters.delete') }}
-            </VBtn>
-          </template>
+            </TaraActionButton>
+          </div>
         </template>
       </VDataTable>
       <TaraEmptyState
@@ -283,15 +292,19 @@ watchEnvironment(loadRoutes)
           v-if="auth.isAdmin"
           #action
         >
-          <TaraBtnTonal @click="openCreate">
+          <TaraActionButton
+            action="create"
+            @click="openCreate"
+          >
             {{ t('routes.add') }}
-          </TaraBtnTonal>
-          <VBtn
+          </TaraActionButton>
+          <TaraActionButton
             variant="text"
+            no-icon
             :to="{ name: 'clusters' }"
           >
             {{ t('routes.goClusters') }}
-          </VBtn>
+          </TaraActionButton>
         </template>
       </TaraEmptyState>
     </VCardText>

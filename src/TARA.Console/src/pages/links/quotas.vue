@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLinkL4Base } from '@/composables/useLinkL4'
 
-const { linkCaps, loading, t, environmentId, whenReady, watchEnvironment, error, canTenantManage, enterprise, feature, envBase, init } = useLinkL4Base()
+const { linkCaps, loading, t, environmentId, whenReady, watchEnvironment, error, canTenantManage, enterprise, feature, envBase, init, handleError } = useLinkL4Base()
 const usage = ref<any>(null)
 const dashboard = ref<any>(null)
 const policies = ref<any[]>([])
@@ -43,7 +43,7 @@ whenReady(load)
       <TaraPageCard v-if="dashboard" class="mt-4" :title="t('links.l4.dashboard.quotaUtilization')">
         <div class="tara-table-responsive">
           <VTable density="compact" data-testid="l4-quotas-table">
-            <thead><tr><th>{{ t('links.l4.common.scope') }}</th><th>{{ t('links.l4.dashboard.links') }}</th><th>{{ t('links.l4.policies.maxActive') }}</th><th>{{ t('links.l4.dashboard.consumers') }}</th><th>{{ t('links.l4.dashboard.webhooks') }}</th><th>{{ t('links.l4.dashboard.apiRequests') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.l4.common.scope') }}</th><th scope="col">{{ t('links.l4.dashboard.links') }}</th><th scope="col">{{ t('links.l4.policies.maxActive') }}</th><th scope="col">{{ t('links.l4.dashboard.consumers') }}</th><th scope="col">{{ t('links.l4.dashboard.webhooks') }}</th><th scope="col">{{ t('links.l4.dashboard.apiRequests') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in dashboard.quotaUtilization" :key="row.scopeName">
                 <td>{{ row.scopeName }}</td><td>{{ row.activeLinks }}</td><td>{{ row.maxActiveLinks ?? '∞' }}</td>
@@ -56,7 +56,7 @@ whenReady(load)
       <TaraPageCard class="mt-4" :title="t('links.l4.quotas.policiesTitle')">
         <div class="tara-table-responsive">
           <VTable density="compact" data-testid="l4-quotas-policies-table">
-            <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.common.scope') }}</th><th>{{ t('links.l4.policies.maxActive') }}</th><th>{{ t('links.l4.policies.maxLinksPerMinute') }}</th><th>{{ t('links.l4.policies.apiPerMinute') }}</th><th>{{ t('links.l4.policies.qrPerMonth') }}</th><th>{{ t('links.l4.policies.exportsPerMonth') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.common.scope') }}</th><th scope="col">{{ t('links.l4.policies.maxActive') }}</th><th scope="col">{{ t('links.l4.policies.maxLinksPerMinute') }}</th><th scope="col">{{ t('links.l4.policies.apiPerMinute') }}</th><th scope="col">{{ t('links.l4.policies.qrPerMonth') }}</th><th scope="col">{{ t('links.l4.policies.exportsPerMonth') }}</th></tr></thead>
             <tbody><tr v-for="row in policies" :key="row.id"><td>{{ row.name ?? '—' }}</td><td>{{ row.tenantId ?? t('links.l4.common.environment') }}</td><td>{{ row.maxActiveLinks ?? '∞' }}</td><td>{{ row.maxLinksPerMinute ?? '∞' }}</td><td>{{ row.apiRequestsPerMinute ?? '∞' }}</td><td>{{ row.qrGenerationsPerMonth ?? '∞' }}</td><td>{{ row.analyticsExportsPerMonth ?? '∞' }}</td></tr></tbody>
           </VTable>
         </div>

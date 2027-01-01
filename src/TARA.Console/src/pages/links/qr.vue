@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
@@ -52,8 +53,7 @@ const bulkAllowed = computed(() => canUse.value && linkCaps.can('links.bulk.mana
 const linkItems = computed(() => links.value.map(l => ({ title: `${l.title} — ${l.shortUrl}`, value: l.id })))
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 function revokePreview() {
@@ -86,7 +86,7 @@ async function load() {
 
 async function generateBlob(): Promise<{ blob: Blob; format: 'png' | 'svg' }> {
   if (!environmentId.value || !selectedLinkId.value) throw new Error(t('links.l2.common.selectLink'))
-  const blob = await $api<Blob>(`/environments/${environmentId.value}/links/${selectedLinkId.value}/qr`, {
+  const blob = await $api<Blob, 'blob'>(`/environments/${environmentId.value}/links/${selectedLinkId.value}/qr`, {
     method: 'POST',
     body: { ...options, logoBase64: options.logoBase64 || null },
     responseType: 'blob',
@@ -198,7 +198,7 @@ async function downloadBulkZip() {
   busy.value = true
   error.value = null
   try {
-    const blob = await $api<Blob>(`/environments/${environmentId.value}/links/bulk/qr`, {
+    const blob = await $api<Blob, 'blob'>(`/environments/${environmentId.value}/links/bulk/qr`, {
       method: 'POST',
       body: { linkIds: selectedBulk.value, options: { ...options, logoBase64: options.logoBase64 || null } },
       responseType: 'blob',
@@ -316,7 +316,7 @@ whenReady(load)
           </VBtn>
         </div>
         <VTable density="compact">
-          <thead><tr><th /><th>{{ t('links.table.title') }}</th><th>{{ t('links.table.shortUrl') }}</th></tr></thead>
+          <thead><tr><th scope="col" /><th scope="col">{{ t('links.table.title') }}</th><th scope="col">{{ t('links.table.shortUrl') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in links" :key="row.id">
               <td><VCheckbox v-model="selectedBulk" :value="row.id" hide-details data-testid="qr-bulk-check" /></td>

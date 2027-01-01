@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
+import { useTaraUnsavedChangesGuard } from '@/composables/useTaraUnsavedChangesGuard'
 import { parseApiError } from '@/utils/parseApiError'
 
 const props = defineProps<{ linkId?: string }>()
@@ -7,6 +8,7 @@ const emit = defineEmits<{ saved: [id: string] }>()
 
 const router = useRouter()
 const { t } = useI18n()
+const { required, maxLength, validateForm } = useTaraFieldRules()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
 interface DomainDto { id: string; host: string; verificationStatus: string; enabled: boolean; isDefault: boolean }
@@ -42,7 +44,34 @@ const domains = ref<DomainDto[]>([])
 const categories = ref<CategoryDto[]>([])
 const tags = ref<TagDto[]>([])
 const etag = ref<string | null>(null)
+const formRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(null)
+const dirty = ref(false)
+let hydrating = false
 const isEdit = computed(() => !!props.linkId)
+useTaraUnsavedChangesGuard(dirty)
+
+const titleRules = [required, maxLength(256)]
+const destinationRules = [
+  required,
+  maxLength(2048),
+  (value: unknown) => {
+    const raw = String(value ?? '').trim()
+    if (!raw)
+      return true
+    try {
+      const url = new URL(raw)
+      if (url.protocol !== 'http:' && url.protocol !== 'https:')
+        return t('links.form.destinationProtocol')
+      if (url.username || url.password)
+        return t('links.form.destinationNoAuth')
+      return true
+    }
+    catch {
+      return t('links.form.destinationInvalid')
+    }
+  },
+]
+const domainRules = [required]
 
 const form = reactive({
   title: '',
@@ -63,6 +92,11 @@ const form = reactive({
   utmCampaign: '',
   utmOverride: false,
 })
+
+watch(form, () => {
+  if (!hydrating)
+    dirty.value = true
+}, { deep: true })
 
 const redirectOptions = [301, 302, 303, 307, 308]
 const queryModes = ['None', 'AllowList', 'All']
@@ -109,6 +143,7 @@ async function load() {
     return
   loading.value = true
   error.value = null
+  hydrating = true
   try {
     const [d, c, tg] = await Promise.all([
       $api<DomainDto[]>(`/environments/${environmentId.value}/link-domains`),
@@ -151,14 +186,21 @@ async function load() {
   }
   finally {
     loading.value = false
+    hydrating = false
+    await nextTick()
+    dirty.value = false
   }
 }
 
 async function save() {
-  if (!environmentId.value)
+  if (!environmentId.value || saving.value)
     return
   error.value = null
   success.value = null
+  if (!(await validateForm(formRef.value))) {
+    error.value = t('links.form.requiredError')
+    return
+  }
   if (!form.title.trim() || !form.domainId || !form.destinationUrl.trim()) {
     error.value = t('links.form.requiredError')
     return
@@ -200,6 +242,7 @@ async function save() {
       })
       etag.value = updated.etag ?? null
       success.value = t('links.form.saved')
+      dirty.value = false
       emit('saved', updated.id)
       await router.push(`/links/${updated.id}`)
     }
@@ -223,6 +266,7 @@ async function save() {
         },
       })
       success.value = t('links.form.created')
+      dirty.value = false
       emit('saved', created.id)
       await router.push(`/links/${created.id}`)
     }
@@ -243,19 +287,29 @@ watch(() => props.linkId, () => { load() })
 <template>
   <VCard class="mb-4" :loading="loading">
     <VCardText>
-      <VAlert v-if="error" type="error" variant="tonal" class="mb-4" density="compact">{{ error }}</VAlert>
-      <VAlert v-if="success" type="success" variant="tonal" class="mb-4" density="compact">{{ success }}</VAlert>
-      <VForm @submit.prevent="save">
+      <VAlert v-if="error" type="error" variant="tonal" class="mb-4" density="compact" role="alert" aria-live="assertive">{{ error }}</VAlert>
+      <VAlert v-if="success" type="success" variant="tonal" class="mb-4" density="compact" role="status" aria-live="polite">{{ success }}</VAlert>
+      <VForm ref="formRef" @submit.prevent="save">
         <VRow>
           <VCol cols="12" md="6">
-            <VTextField v-model="form.title" :label="t('links.form.title')" maxlength="256" counter data-testid="link-title" />
+            <VTextField
+              v-model="form.title"
+              :label="t('links.form.title')"
+              :rules="titleRules"
+              maxlength="256"
+              counter
+              hide-details="auto"
+              data-testid="link-title"
+            />
           </VCol>
           <VCol cols="12" md="6">
             <VSelect
               v-model="form.domainId"
               :items="domains.map(d => ({ title: `${d.host}${d.verificationStatus === 'Verified' ? '' : ` (${d.verificationStatus})`}`, value: d.id }))"
               :label="t('links.form.domain')"
+              :rules="domainRules"
               :disabled="isEdit"
+              hide-details="auto"
               data-testid="link-domain"
             />
           </VCol>
@@ -263,6 +317,7 @@ watch(() => props.linkId, () => { load() })
             <VTextField
               v-model="form.destinationUrl"
               :label="t('links.form.destination')"
+              :rules="destinationRules"
               dir="ltr"
               :hint="t('links.form.destinationHint')"
               persistent-hint
@@ -309,10 +364,10 @@ watch(() => props.linkId, () => { load() })
             />
           </VCol>
           <VCol cols="12" md="3">
-            <VTextField v-model="form.validFromLocal" type="datetime-local" :label="t('links.form.validFrom')" />
+            <TaraDatePicker v-model="form.validFromLocal" type="datetime-local" :label="t('links.form.validFrom')" />
           </VCol>
           <VCol cols="12" md="3">
-            <VTextField v-model="form.validUntilLocal" type="datetime-local" :label="t('links.form.validUntil')" data-testid="link-valid-until" />
+            <TaraDatePicker v-model="form.validUntilLocal" type="datetime-local" :label="t('links.form.validUntil')" data-testid="link-valid-until" />
           </VCol>
         </VRow>
 
@@ -358,14 +413,25 @@ watch(() => props.linkId, () => { load() })
           </VExpansionPanel>
         </VExpansionPanels>
 
-        <div class="d-flex flex-wrap gap-2 mt-4">
-          <VBtn type="submit" color="primary" :loading="saving" prepend-icon="ri-save-3-line" data-testid="link-save">
+        <TaraFormActions class="mt-4">
+          <TaraActionButton
+            action="save"
+            type="submit"
+            :loading="saving"
+            :disabled="saving"
+            data-testid="link-save"
+          >
             {{ t('links.common.save') }}
-          </VBtn>
-          <VBtn variant="tonal" @click="router.push('/links/list')">
+          </TaraActionButton>
+          <TaraActionButton
+            action="cancel"
+            variant="tonal"
+            no-icon
+            @click="router.push('/links/list')"
+          >
             {{ t('links.common.cancel') }}
-          </VBtn>
-        </div>
+          </TaraActionButton>
+        </TaraFormActions>
       </VForm>
     </VCardText>
   </VCard>

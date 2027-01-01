@@ -6,12 +6,47 @@ using TARA.Persistence.Entities;
 
 namespace TARA.Persistence.Stores;
 
-public sealed class ClusterStore(TaraDbContext db) : IClusterStore
+public sealed class ClusterStore(TaraDbContext db, IAppCache? cache = null) : IClusterStore
 {
     public Task<bool> EnvironmentExistsAsync(Guid environmentId, CancellationToken cancellationToken) =>
         db.Environments.AnyAsync(e => e.Id == environmentId, cancellationToken);
 
     public async Task<IReadOnlyList<ClusterDto>> ListClustersAsync(Guid environmentId, CancellationToken cancellationToken)
+    {
+        if (cache is not { Enabled: true })
+            return await LoadClustersAsync(environmentId, cancellationToken);
+
+        var cached = await cache.GetOrCreateAsync(
+            $"clusters:env:{environmentId:N}:list",
+            token => LoadClustersAsync(environmentId, token),
+            new CacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2),
+                Tags = [CacheTags.EnvironmentClusters(environmentId)],
+            },
+            cancellationToken);
+
+        return cached ?? [];
+    }
+
+    public async Task<ClusterDto?> GetClusterAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken)
+    {
+        if (cache is not { Enabled: true })
+            return await LoadClusterAsync(environmentId, clusterId, cancellationToken);
+
+        return await cache.GetOrCreateAsync(
+            $"clusters:env:{environmentId:N}:item:{clusterId}",
+            token => LoadClusterAsync(environmentId, clusterId, token),
+            new CacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2),
+                Tags = [CacheTags.EnvironmentClusters(environmentId)],
+                CacheNullValues = false,
+            },
+            cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<ClusterDto>> LoadClustersAsync(Guid environmentId, CancellationToken cancellationToken)
     {
         var clusters = await db.Clusters
             .AsNoTracking()
@@ -23,7 +58,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
         return clusters.Select(Map).ToList();
     }
 
-    public async Task<ClusterDto?> GetClusterAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken)
+    private async Task<ClusterDto?> LoadClusterAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken)
     {
         var cluster = await db.Clusters
             .AsNoTracking()
@@ -63,6 +98,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
 
         db.Clusters.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
+        InvalidateClusters(environmentId);
         return Map(entity);
     }
 
@@ -116,6 +152,7 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        InvalidateClusters(environmentId);
         return Map(entity);
     }
 
@@ -131,10 +168,21 @@ public sealed class ClusterStore(TaraDbContext db) : IClusterStore
 
         db.Clusters.Remove(entity);
         await db.SaveChangesAsync(cancellationToken);
+        InvalidateClusters(environmentId);
     }
 
     public Task<bool> HasRouteReferenceAsync(Guid environmentId, string clusterId, CancellationToken cancellationToken) =>
         db.Routes.AnyAsync(r => r.EnvironmentId == environmentId && r.ClusterId == clusterId, cancellationToken);
+
+    private void InvalidateClusters(Guid environmentId)
+    {
+        if (cache is not { Enabled: true })
+            return;
+
+        cache.RemoveByTag(CacheTags.EnvironmentClusters(environmentId));
+        // Health destination inventory depends on cluster/destination configuration.
+        cache.RemoveByTag(CacheTags.EnvironmentHealth(environmentId));
+    }
 
     private static ClusterDto Map(ClusterRecord cluster) =>
         new(

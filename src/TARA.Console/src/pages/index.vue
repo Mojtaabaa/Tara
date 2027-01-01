@@ -15,7 +15,7 @@ import {
 const { t } = useI18n()
 const auth = useAuthStore()
 const inbox = useTaraInboxStore()
-const { snapshot, loading, error, refresh } = useTaraDashboard()
+const { snapshot, loading, refreshing, error, refresh } = useTaraDashboard()
 const siteSettings = useConsoleSiteSettings()
 const { environmentId } = useTaraEnvironmentScope()
 const slaThresholds = computed(() =>
@@ -84,13 +84,12 @@ const quickLinks = computed(() => {
 <template>
   <TaraEnvironmentBar />
   <div>
-    <VAlert
+    <TaraErrorState
       v-if="error"
-      type="error"
+      :message="error"
       class="mb-4"
-    >
-      {{ error }}
-    </VAlert>
+      @retry="refresh"
+    />
 
     <VAlert
       v-if="welcomeNote"
@@ -368,7 +367,7 @@ const quickLinks = computed(() => {
 
     <div class="d-flex gap-2">
       <VBtn
-        :loading="loading"
+        :loading="loading || refreshing"
         @click="refresh"
       >
         {{ t('dashboard.refresh') }}

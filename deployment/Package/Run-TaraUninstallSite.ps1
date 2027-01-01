@@ -21,9 +21,12 @@ param(
     [switch] $RemoveConsole,
     [switch] $RemoveSandbox,
     [switch] $SkipSandboxBackup,
+    [switch] $SkipProxy,
+    [switch] $SkipManagementApi,
     [string] $BackupRoot,
     [string] $IisSiteName,
-    [switch] $Force
+    [switch] $Force,
+    [switch] $Preview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,20 +70,30 @@ $settings = Import-PowerShellDataFile -Path $settingsPath
 if (-not $InstallRoot) { $InstallRoot = $settings.DefaultInstallRoot }
 
 . (Join-Path $installerDir 'TaraWindowsService.Common.ps1')
-Assert-TaraAdministrator
+if (-not $Preview) {
+    Assert-TaraAdministrator
+}
 
 $destructive = $RemoveBinaries -or $RemoveConsole -or $RemoveSandbox
-if ($destructive -and -not $Force) {
+if ($destructive -and -not $Force -and -not $Preview) {
     throw '[TARA-UNINST-002] File removal requires -Force. Services-only uninstall needs no -Force.'
 }
 
 Write-Host '=== TARA uninstall ==='
 Write-Host "  InstallRoot: $InstallRoot"
-Write-Host "  Services:    remove TARA.Management.API, TARA.Proxy"
+$removedServices = @()
+if (-not $SkipManagementApi) { $removedServices += $settings.ManagementServiceName }
+if (-not $SkipProxy) { $removedServices += $settings.ProxyServiceName }
+Write-Host "  Services:    $(if ($removedServices.Count -gt 0) { 'remove ' + ($removedServices -join ', ') } else { 'none' })"
 if ($RemoveIis) { Write-Host '  IIS:         remove console site' }
 if ($RemoveBinaries) { Write-Host '  Binaries:    remove published host folders' }
 if ($RemoveConsole) { Write-Host '  Console:     remove TARA.Console' }
 if ($RemoveSandbox) { Write-Host '  Sandbox:     remove (backup unless -SkipSandboxBackup)' }
+if ($Preview) {
+    Write-Host '  Mode:        PREVIEW (no changes will be made)'
+    Write-Host 'Preview complete. No changes were made.'
+    return
+}
 
 Ensure-TaraInstallRootAccessible -InstallRoot $InstallRoot
 
@@ -91,18 +104,40 @@ if ($RemoveIis) {
     & (Join-Path $scriptRoot 'Uninstall-TaraIisConsole.ps1') @iisArgs
 }
 
-$mgmtArgs = @{ InstallRoot = $InstallRoot }
-if ($RemoveBinaries) { $mgmtArgs['RemoveBinaries'] = $true }
-& (Join-Path $installerDir 'Uninstall-TaraManagementApiService.ps1') @mgmtArgs
-
-$proxyArgs = @{ InstallRoot = $InstallRoot }
-if ($RemoveBinaries) { $proxyArgs['RemoveBinaries'] = $true }
-if ($RemoveSandbox) {
-    $proxyArgs['RemoveSandbox'] = $true
-    if ($SkipSandboxBackup) { $proxyArgs['SkipSandboxBackup'] = $true }
-    elseif ($BackupRoot) { $proxyArgs['BackupRoot'] = $BackupRoot }
+if (-not $SkipManagementApi) {
+    $mgmtArgs = @{ InstallRoot = $InstallRoot }
+    if ($RemoveBinaries) { $mgmtArgs['RemoveBinaries'] = $true }
+    & (Join-Path $installerDir 'Uninstall-TaraManagementApiService.ps1') @mgmtArgs
 }
-& (Join-Path $installerDir 'Uninstall-TaraProxyService.ps1') @proxyArgs
+else {
+    Write-Host "Skipping $($settings.ManagementServiceName) (-SkipManagementApi)."
+}
+
+if (-not $SkipProxy) {
+    $proxyArgs = @{ InstallRoot = $InstallRoot }
+    if ($RemoveBinaries) { $proxyArgs['RemoveBinaries'] = $true }
+    if ($RemoveSandbox) {
+        $proxyArgs['RemoveSandbox'] = $true
+        if ($SkipSandboxBackup) { $proxyArgs['SkipSandboxBackup'] = $true }
+        elseif ($BackupRoot) { $proxyArgs['BackupRoot'] = $BackupRoot }
+    }
+    & (Join-Path $installerDir 'Uninstall-TaraProxyService.ps1') @proxyArgs
+}
+else {
+    Write-Host "Skipping $($settings.ProxyServiceName) (-SkipProxy)."
+    if ($RemoveSandbox) {
+        $sandboxRoot = Join-Path $InstallRoot $settings.SandboxFolderName
+        if (-not $SkipSandboxBackup -and (Test-Path -LiteralPath $sandboxRoot)) {
+            $backupParent = if ($BackupRoot) { $BackupRoot } else { Join-Path $InstallRoot 'backup' }
+            $backupPath = Backup-TaraSandbox -SandboxRoot $sandboxRoot -BackupRoot $backupParent
+            if ($backupPath) { Write-Host "Sandbox backed up to '$backupPath'." }
+        }
+        if (Test-Path -LiteralPath $sandboxRoot) {
+            Remove-Item -LiteralPath $sandboxRoot -Recurse -Force
+            Write-Host "Removed sandbox at '$sandboxRoot'."
+        }
+    }
+}
 
 if ($RemoveConsole -and $Force) {
     $consolePath = Join-Path $InstallRoot 'TARA.Console'

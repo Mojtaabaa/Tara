@@ -1,0 +1,126 @@
+{
+  "ReverseProxy": {
+    "Routes": {
+      "r-1e920934b726491c99": {
+        "ClusterId": "pub-f937067cb4054a41",
+        "Match": {
+          "Path": "/r-1e920934b726491c99/{**catch-all}"
+        },
+        "Order": 100
+      },
+      "r-5aaf921c56c44d598c": {
+        "ClusterId": "pub-b83655e6cdb144df",
+        "Match": {
+          "Path": "/r-5aaf921c56c44d598c/{**catch-all}"
+        },
+        "Order": 100
+      }
+    },
+    "Clusters": {
+      "pub-b83655e6cdb144df": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "d1": {
+            "Address": "http://127.0.0.1:5999/",
+            "Metadata": {
+              "Weight": "1"
+            }
+          }
+        }
+      },
+      "pub-f937067cb4054a41": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "d1": {
+            "Address": "http://127.0.0.1:5999/",
+            "Metadata": {
+              "Weight": "1"
+            }
+          }
+        }
+      },
+      "smoke-cluster-5f30be2de4": {
+        "LoadBalancingPolicy": "AdaptiveWeighted",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "d1": {
+            "Address": "http://127.0.0.1:5999/",
+            "Metadata": {
+              "Weight": "1"
+            }
+          }
+        }
+      },
+      "smoke-cluster-919b931a6e": {
+        "LoadBalancingPolicy": "AdaptiveWeighted",
+        "HealthCheck": {
+          "AvailableDestinationsPolicy": "TaraHealthyOnly",
+          "Active": {
+            "Enabled": true,
+            "Interval": "00:00:10",
+            "Timeout": "00:00:05",
+            "Policy": "ConsecutiveFailures",
+            "Path": "/health/ready"
+          },
+          "Passive": {
+            "Enabled": true,
+            "Policy": "TransportFailureRate",
+            "ReactivationPeriod": "00:01:00"
+          }
+        },
+        "Destinations": {
+          "d1": {
+            "Address": "http://127.0.0.1:5999/",
+            "Metadata": {
+              "Weight": "1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

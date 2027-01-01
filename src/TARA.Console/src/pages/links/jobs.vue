@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
+import { useAdaptivePolling } from '@/composables/useAdaptivePolling'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
 
@@ -21,6 +23,7 @@ interface JobDto {
 }
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
@@ -32,15 +35,14 @@ const loading = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
-let timer: ReturnType<typeof setInterval> | null = null
+let requestInFlight: Promise<boolean> | null = null
 
 const allowed = computed(() => linkCaps.can('links.bulk.manage') && linkCaps.feature('bulk'))
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 const hasActive = computed(() => jobs.value.some(j => j.status === 'Pending' || j.status === 'Running'))
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 function statusColor(status: string) {
@@ -55,21 +57,47 @@ function progressPercent(job: JobDto) {
   return Math.min(100, Math.round(job.processed * 100 / job.total))
 }
 
-async function load(silent = false) {
-  if (!environmentId.value) return
-  if (!silent) loading.value = true
-  error.value = null
-  try {
-    await linkCaps.ensureLoaded()
-    if (!linkCaps.enabled || !allowed.value) return
-    const data = await $api<{ items: JobDto[]; total: number }>(`/environments/${environmentId.value}/links/bulk/jobs`, {
-      query: { page: page.value, pageSize: pageSize.value },
+async function load(silent = false): Promise<boolean> {
+  if (!environmentId.value)
+    return true
+  if (silent && requestInFlight)
+    return requestInFlight
+  if (!silent)
+    loading.value = true
+  if (!silent)
+    error.value = null
+  const run = (async () => {
+    try {
+      await linkCaps.ensureLoaded()
+      if (!linkCaps.enabled || !allowed.value)
+        return true
+      const data = await $api<{ items: JobDto[]; total: number }>(`/environments/${environmentId.value}/links/bulk/jobs`, {
+        query: { page: page.value, pageSize: pageSize.value },
+      })
+      jobs.value = data.items ?? []
+      total.value = data.total ?? 0
+      if (silent)
+        error.value = null
+      return true
+    }
+    catch (e) {
+      if (!silent)
+        error.value = parseApiError(e)
+      return false
+    }
+    finally {
+      if (!silent)
+        loading.value = false
+    }
+  })()
+  if (silent) {
+    requestInFlight = run
+    run.finally(() => {
+      if (requestInFlight === run)
+        requestInFlight = null
     })
-    jobs.value = data.items ?? []
-    total.value = data.total ?? 0
   }
-  catch (e) { if (!silent) error.value = parseApiError(e) }
-  finally { if (!silent) loading.value = false }
+  return run
 }
 
 function saveBlob(blob: Blob, name: string) {
@@ -88,7 +116,7 @@ async function download(job: JobDto) {
   busy.value = true
   error.value = null
   try {
-    const blob = await $api<Blob>(`/environments/${environmentId.value}/links/bulk/jobs/${job.id}/download`, { responseType: 'blob' })
+    const blob = await $api<Blob, 'blob'>(`/environments/${environmentId.value}/links/bulk/jobs/${job.id}/download`, { responseType: 'blob' })
     saveBlob(blob, job.resultFileName || `link-job-${job.id}`)
   }
   catch (e) { error.value = parseApiError(e) }
@@ -100,7 +128,7 @@ async function downloadErrors(job: JobDto) {
   busy.value = true
   error.value = null
   try {
-    const raw = await $api<string>(`/environments/${environmentId.value}/links/bulk/jobs/${job.id}/errors`, { responseType: 'text' })
+    const raw = await $api<string, 'text'>(`/environments/${environmentId.value}/links/bulk/jobs/${job.id}/errors`, { responseType: 'text' })
     saveBlob(new Blob([raw], { type: 'application/json' }), `link-job-${job.id}-errors.json`)
   }
   catch (e) { error.value = parseApiError(e) }
@@ -122,13 +150,20 @@ async function cancel(job: JobDto) {
 
 watch(page, () => { void load() })
 watch(environmentId, () => { page.value = 1; void load() })
-onMounted(() => {
-  timer = setInterval(() => {
-    if (document.visibilityState === 'visible' && hasActive.value) void load(true)
-  }, 3000)
-})
-onBeforeUnmount(() => { if (timer) clearInterval(timer) })
-whenReady(load)
+useAdaptivePolling(
+  async () => {
+    if (!hasActive.value)
+      return true
+    return load(true)
+  },
+  {
+    // Poll quickly only while a job is active; idle page refreshes less often.
+    intervalMs: () => hasActive.value ? 3000 : 15000,
+    maxBackoffMs: 30_000,
+    enabled: () => allowed.value,
+  },
+)
+whenReady(() => { void load() })
 </script>
 
 <template>
@@ -145,11 +180,11 @@ whenReady(load)
       <VTable density="compact">
         <thead>
           <tr>
-            <th>{{ t('links.l2.jobs.jobType') }}</th>
-            <th>{{ t('links.l2.jobs.status') }}</th>
-            <th>{{ t('links.l2.jobs.progress') }}</th>
-            <th>{{ t('links.l2.jobs.created') }}</th>
-            <th>{{ t('links.l2.jobs.actions') }}</th>
+            <th scope="col">{{ t('links.l2.jobs.jobType') }}</th>
+            <th scope="col">{{ t('links.l2.jobs.status') }}</th>
+            <th scope="col">{{ t('links.l2.jobs.progress') }}</th>
+            <th scope="col">{{ t('links.l2.jobs.created') }}</th>
+            <th scope="col">{{ t('links.l2.jobs.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -161,7 +196,7 @@ whenReady(load)
               <span class="text-caption">{{ job.processed }}/{{ job.total }} · ✓ {{ job.succeeded }} · ✗ {{ job.failed }}</span>
               <div v-if="job.errorMessage" class="text-caption text-error">{{ job.errorMessage }}</div>
             </td>
-            <td>{{ new Date(job.createdUtc).toLocaleString() }}</td>
+            <td>{{ formatDateTime(job.createdUtc) }}</td>
             <td>
               <div class="d-flex flex-wrap ga-1">
                 <VBtn v-if="job.resultFileName" size="small" variant="tonal" :loading="busy" @click="download(job)">{{ t('links.l2.jobs.download') }}</VBtn>

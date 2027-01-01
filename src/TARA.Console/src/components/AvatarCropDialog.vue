@@ -88,7 +88,7 @@ onBeforeUnmount(destroy)
 .crop-host {
   max-height: 400px;
   overflow: hidden;
-  background: #111;
+  background: var(--tara-color-image-crop-backdrop);
 }
 .crop-host img {
   display: block;

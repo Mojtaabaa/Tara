@@ -227,8 +227,13 @@ body,
 }
 
 // 👉 Btn focus outline style removed
+.v-btn:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
 .v-btn:focus-visible::after {
-  opacity: 0 !important;
+  opacity: 0.12 !important;
 }
 
 // .v-select chip spacing for slot

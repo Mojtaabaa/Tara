@@ -1,13 +1,14 @@
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
+import { formatTaraDateTime } from '@/utils/taraDate'
+import { useTaraNotify } from '@/composables/useTaraNotify'
 
 export interface L4LinkRow { id: string; title: string; shortUrl: string; status: string; applicationId?: string | null; owner?: string | null; campaignId?: string | null; tenantId?: string; tenantExternalKey?: string | null }
 
 export function formatL4Date(value?: string | null) {
   if (!value) return '—'
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
+  return formatTaraDateTime(value)
 }
 
 export function toL4Iso(value: string) {
@@ -55,9 +56,8 @@ export function useLinkL4Base() {
   const linkBase = computed(() => `/environments/${environmentId.value}/links/${selectedLinkId.value}`)
 
   function showNotice(message: string) {
-    notice.value = message
-    setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
-  }
+  useTaraNotify().success(message)
+}
 
   function handleError(e: unknown) { error.value = parseApiError(e) }
 

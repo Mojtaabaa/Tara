@@ -1,0 +1,48 @@
+/** Canonical Remix Icon mapping for common operations. */
+export const actionIcons = {
+  create: 'ri-add-line',
+  save: 'ri-save-3-line',
+  submit: 'ri-send-plane-line',
+  confirm: 'ri-check-line',
+  edit: 'ri-pencil-line',
+  view: 'ri-eye-line',
+  delete: 'ri-delete-bin-6-line',
+  purge: 'ri-delete-bin-7-line',
+  cancel: 'ri-close-line',
+  close: 'ri-close-line',
+  back: 'ri-arrow-right-line',
+  reject: 'ri-close-circle-line',
+  warning: 'ri-alert-line',
+  restore: 'ri-restart-line',
+  archive: 'ri-archive-line',
+  enable: 'ri-toggle-line',
+  disable: 'ri-toggle-line',
+  search: 'ri-search-line',
+  reset: 'ri-filter-off-line',
+  filter: 'ri-filter-3-line',
+  download: 'ri-download-2-line',
+  export: 'ri-download-2-line',
+  upload: 'ri-upload-2-line',
+  import: 'ri-upload-2-line',
+  refresh: 'ri-refresh-line',
+  print: 'ri-printer-line',
+  copy: 'ri-file-copy-line',
+  retry: 'ri-restart-line',
+  duplicate: 'ri-file-copy-2-line',
+  preview: 'ri-eye-line',
+  more: 'ri-more-2-line',
+  add: 'ri-add-line',
+  remove: 'ri-subtract-line',
+} as const
+
+export type ActionIconKey = keyof typeof actionIcons
+
+export const statusIcons = {
+  active: 'ri-checkbox-circle-line',
+  success: 'ri-checkbox-circle-line',
+  warning: 'ri-time-line',
+  pending: 'ri-time-line',
+  info: 'ri-information-line',
+  error: 'ri-error-warning-line',
+  neutral: 'ri-forbid-2-line',
+} as const

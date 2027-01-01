@@ -17,10 +17,18 @@ const items = computed(() => [
   <VCard class="mb-4">
     <VCardTitle
       class="d-flex align-center justify-space-between cursor-pointer"
+      role="button"
+      tabindex="0"
+      :aria-expanded="open"
       @click="open = !open"
+      @keydown.enter.prevent="open = !open"
+      @keydown.space.prevent="open = !open"
     >
       <span>{{ t('viewerChecklist.title') }}</span>
-      <VIcon :icon="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" />
+      <VIcon
+        :icon="open ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"
+        aria-hidden="true"
+      />
     </VCardTitle>
     <VExpandTransition>
       <VCardText v-show="open">

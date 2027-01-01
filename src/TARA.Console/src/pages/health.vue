@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAsyncData } from '@/composables/useAsyncData'
+
 definePage({
   meta: {
     layout: 'default',
@@ -8,45 +10,52 @@ definePage({
 
 const { t } = useI18n()
 const { formatDateTime } = useTaraLocaleFormat()
-const loading = ref(false)
-const live = ref<'healthy' | 'unhealthy' | 'unknown'>('unknown')
-const ready = ref<'healthy' | 'unhealthy' | 'unknown'>('unknown')
-const liveDetail = ref<string | null>(null)
-const readyDetail = ref<string | null>(null)
-const checkedAt = ref<Date | null>(null)
 
-async function probe(path: string) {
-  const res = await fetch(path, { cache: 'no-store' })
+async function probe(path: string, signal: AbortSignal) {
+  const res = await fetch(path, { cache: 'no-store', signal })
   const text = await res.text()
   return { ok: res.ok, text }
 }
 
-async function refresh() {
-  loading.value = true
-  try {
-    const [l, r] = await Promise.all([
-      probe('/health/live'),
-      probe('/health/ready'),
-    ])
-    live.value = l.ok ? 'healthy' : 'unhealthy'
-    ready.value = r.ok ? 'healthy' : 'unhealthy'
-    liveDetail.value = l.text
-    readyDetail.value = r.text
-    checkedAt.value = new Date()
-  }
-  catch {
-    live.value = 'unhealthy'
-    ready.value = 'unhealthy'
-    liveDetail.value = null
-    readyDetail.value = null
-    checkedAt.value = new Date()
-  }
-  finally {
-    loading.value = false
-  }
+const liveState = useAsyncData('health:live', ({ signal }) => probe('/health/live', signal), {
+  keepPreviousData: true,
+  retry: 1,
+})
+const readyState = useAsyncData('health:ready', ({ signal }) => probe('/health/ready', signal), {
+  keepPreviousData: true,
+  retry: 1,
+})
+
+const live = computed<'healthy' | 'unhealthy' | 'unknown'>(() => {
+  if (liveState.error.value)
+    return 'unhealthy'
+  if (!liveState.data.value)
+    return 'unknown'
+  return liveState.data.value.ok ? 'healthy' : 'unhealthy'
+})
+const ready = computed<'healthy' | 'unhealthy' | 'unknown'>(() => {
+  if (readyState.error.value)
+    return 'unhealthy'
+  if (!readyState.data.value)
+    return 'unknown'
+  return readyState.data.value.ok ? 'healthy' : 'unhealthy'
+})
+const loading = computed(() => liveState.loading.value || readyState.loading.value)
+const refreshing = computed(() => liveState.refreshing.value || readyState.refreshing.value)
+const liveDetail = computed(() => liveState.data.value?.text ?? null)
+const readyDetail = computed(() => readyState.data.value?.text ?? null)
+const checkedAt = computed(() => {
+  const times = [liveState.lastUpdated.value, readyState.lastUpdated.value].filter((x): x is number => typeof x === 'number')
+  return times.length ? new Date(Math.max(...times)) : null
+})
+
+function refresh() {
+  return Promise.all([liveState.refresh(), readyState.refresh()])
 }
 
-onMounted(refresh)
+onMounted(() => {
+  // useAsyncData executes immediately for both probes concurrently; this keeps explicit refresh available.
+})
 </script>
 
 <template>
@@ -57,18 +66,34 @@ onMounted(refresh)
   <TaraPageCard
     :title="t('health.title')"
     :subtitle="t('health.subtitle')"
-    :loading="loading"
+    :loading="loading || refreshing"
   >
     <template #actions>
-      <VBtn
-        variant="tonal"
-        :loading="loading"
-        prepend-icon="ri-refresh-line"
+      <TaraActionButton
+        action="refresh"
+        :loading="loading || refreshing"
         @click="refresh"
       >
         {{ t('health.refresh') }}
-      </VBtn>
+      </TaraActionButton>
     </template>
+    <VAlert
+      v-if="liveState.error.value || readyState.error.value"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+      role="alert"
+    >
+      {{ t('common.retry') }}
+      <VBtn
+        size="small"
+        variant="text"
+        @click="refresh"
+      >
+        {{ t('common.retry') }}
+      </VBtn>
+    </VAlert>
     <VRow>
       <VCol cols="12" sm="6">
         <VCard
@@ -79,7 +104,16 @@ onMounted(refresh)
             <div class="text-subtitle-1 font-weight-medium">
               /health/live
             </div>
-            <div>{{ t(`health.status.${live}`) }}</div>
+            <div class="d-flex align-center gap-2">
+              <span>{{ t(`health.status.${live}`) }}</span>
+              <VProgressCircular
+                v-if="liveState.refreshing.value"
+                indeterminate
+                size="14"
+                width="2"
+                :aria-label="t('common.loading')"
+              />
+            </div>
           </VCardText>
         </VCard>
       </VCol>
@@ -92,7 +126,16 @@ onMounted(refresh)
             <div class="text-subtitle-1 font-weight-medium">
               /health/ready
             </div>
-            <div>{{ t(`health.status.${ready}`) }}</div>
+            <div class="d-flex align-center gap-2">
+              <span>{{ t(`health.status.${ready}`) }}</span>
+              <VProgressCircular
+                v-if="readyState.refreshing.value"
+                indeterminate
+                size="14"
+                width="2"
+                :aria-label="t('common.loading')"
+              />
+            </div>
           </VCardText>
         </VCard>
       </VCol>

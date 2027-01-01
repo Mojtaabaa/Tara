@@ -67,7 +67,7 @@ whenReady(load)
           <VCol cols="6" md="2"><VTextField v-model="form.externalConversionId" :label="t('links.l4.conversions.externalId')" dir="ltr" data-testid="l4-conversion-external" /></VCol>
           <VCol cols="6" md="2"><VTextField v-model="form.value" :label="t('links.l4.conversions.value')" dir="ltr" /></VCol>
           <VCol cols="6" md="3"><VSelect v-model="form.attributionModel" :items="['last_click', 'first_click']" :label="t('links.l4.conversions.attribution')" data-testid="l4-conversion-model" /></VCol>
-          <VCol cols="6" md="3"><VTextField v-model="form.occurredUtc" type="datetime-local" :label="t('links.l4.conversions.occurred')" /></VCol>
+          <VCol cols="6" md="3"><TaraDatePicker v-model="form.occurredUtc" type="datetime-local" :label="t('links.l4.conversions.occurred')" /></VCol>
           <VCol cols="6" md="3"><VTextField v-model="form.idempotencyKey" :label="t('links.l4.conversions.idempotency')" dir="ltr" /></VCol>
           <VCol cols="6" md="3" class="d-flex align-center"><VBtn color="primary" :loading="busy" data-testid="l4-conversion-record" @click="record">{{ t('links.l4.conversions.record') }}</VBtn></VCol>
         </VRow>
@@ -81,7 +81,7 @@ whenReady(load)
         </VRow>
         <div class="tara-table-responsive">
           <VTable density="compact" data-testid="l4-conversions-table">
-            <thead><tr><th>{{ t('links.l4.common.time') }}</th><th>{{ t('links.l4.conversions.goalType') }}</th><th>{{ t('links.l4.conversions.externalId') }}</th><th>{{ t('links.l4.common.link') }}</th><th>{{ t('links.l4.campaigns.campaign') }}</th><th>{{ t('links.l4.experiments.variant') }}</th><th>{{ t('links.l4.conversions.attribution') }}</th><th>{{ t('links.l4.conversions.late') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.l4.common.time') }}</th><th scope="col">{{ t('links.l4.conversions.goalType') }}</th><th scope="col">{{ t('links.l4.conversions.externalId') }}</th><th scope="col">{{ t('links.l4.common.link') }}</th><th scope="col">{{ t('links.l4.campaigns.campaign') }}</th><th scope="col">{{ t('links.l4.experiments.variant') }}</th><th scope="col">{{ t('links.l4.conversions.attribution') }}</th><th scope="col">{{ t('links.l4.conversions.late') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in conversions" :key="row.id">
                 <td class="text-caption">{{ formatL4Date(row.occurredUtc) }}</td><td>{{ row.goalType }}</td><td dir="ltr" class="text-caption">{{ row.externalConversionId ?? '—' }}</td>

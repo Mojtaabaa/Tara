@@ -7,13 +7,37 @@ using TARA.Persistence.Nodes;
 
 namespace TARA.Persistence.Health;
 
-public sealed class EnvironmentRuntimeHealthService(TaraDbContext db, IClusterStore clusterStore)
+public sealed class EnvironmentRuntimeHealthService(
+    TaraDbContext db,
+    IClusterStore clusterStore,
+    IAppCache? cache = null)
 {
     private static readonly TimeSpan OnlineWindow = TimeSpan.FromSeconds(90);
 
     public async Task<EnvironmentHealthSummaryDto> GetSummaryAsync(
         Guid environmentId,
         CancellationToken cancellationToken = default)
+    {
+        if (cache is not { Enabled: true })
+            return await LoadSummaryAsync(environmentId, cancellationToken);
+
+        var cached = await cache.GetOrCreateAsync<EnvironmentHealthSummaryDto>(
+            $"health:env:{environmentId:N}:summary",
+            token => LoadSummaryAsync(environmentId, token),
+            new CacheEntryOptions
+            {
+                // Health is high-velocity: short TTL bounds staleness even if an invalidation signal is missed.
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(3),
+                Tags = [CacheTags.EnvironmentHealth(environmentId)],
+            },
+            cancellationToken);
+
+        return cached ?? await LoadSummaryAsync(environmentId, cancellationToken);
+    }
+
+    private async Task<EnvironmentHealthSummaryDto> LoadSummaryAsync(
+        Guid environmentId,
+        CancellationToken cancellationToken)
     {
         if (!await db.Environments.AnyAsync(e => e.Id == environmentId, cancellationToken))
         {

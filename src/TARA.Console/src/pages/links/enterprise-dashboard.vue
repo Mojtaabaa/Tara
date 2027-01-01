@@ -76,7 +76,7 @@ whenReady(load)
           <TaraPageCard :title="t('links.l4.dashboard.quotaUtilization')">
             <div class="tara-table-responsive">
               <VTable density="compact" data-testid="l4-dashboard-quotas">
-                <thead><tr><th>{{ t('links.l4.common.scope') }}</th><th>{{ t('links.l4.dashboard.links') }}</th><th>{{ t('links.l4.policies.maxActive') }}</th><th>{{ t('links.l4.dashboard.consumers') }}</th><th>{{ t('links.l4.dashboard.webhooks') }}</th><th>{{ t('links.l4.dashboard.apiRequests') }}</th></tr></thead>
+                <thead><tr><th scope="col">{{ t('links.l4.common.scope') }}</th><th scope="col">{{ t('links.l4.dashboard.links') }}</th><th scope="col">{{ t('links.l4.policies.maxActive') }}</th><th scope="col">{{ t('links.l4.dashboard.consumers') }}</th><th scope="col">{{ t('links.l4.dashboard.webhooks') }}</th><th scope="col">{{ t('links.l4.dashboard.apiRequests') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="row in dashboard.quotaUtilization" :key="row.scopeName">
                     <td>{{ row.scopeName }}</td><td>{{ row.activeLinks }}</td><td>{{ row.maxActiveLinks ?? '∞' }}</td>

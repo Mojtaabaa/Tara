@@ -75,7 +75,7 @@ whenReady(load)
     <template v-if="canCampaigns && enterprise && campaignsEnabled">
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-campaigns-table">
-          <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.campaigns.status') }}</th><th>{{ t('links.l4.campaigns.owner') }}</th><th>{{ t('links.l4.campaigns.schedule') }}</th><th>{{ t('links.l4.campaigns.utm') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.campaigns.status') }}</th><th scope="col">{{ t('links.l4.campaigns.owner') }}</th><th scope="col">{{ t('links.l4.campaigns.schedule') }}</th><th scope="col">{{ t('links.l4.campaigns.utm') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in campaigns" :key="row.id" :data-testid="`l4-campaign-row-${row.name}`">
               <td>{{ row.name }}<div class="text-caption text-medium-emphasis">{{ row.description }}</div></td>
@@ -106,8 +106,8 @@ whenReady(load)
         <VCol cols="12" md="6"><VTextField v-model="form.name" :label="t('links.l4.common.name')" data-testid="l4-campaign-name" /></VCol>
         <VCol cols="12" md="6"><VTextField v-model="form.owner" :label="t('links.l4.campaigns.owner')" /></VCol>
         <VCol cols="12"><VTextField v-model="form.description" :label="t('links.l4.campaigns.description')" /></VCol>
-        <VCol cols="6" md="3"><VTextField v-model="form.startUtc" type="datetime-local" :label="t('links.l4.campaigns.start')" /></VCol>
-        <VCol cols="6" md="3"><VTextField v-model="form.endUtc" type="datetime-local" :label="t('links.l4.campaigns.end')" /></VCol>
+        <VCol cols="6" md="3"><TaraDatePicker v-model="form.startUtc" type="datetime-local" :label="t('links.l4.campaigns.start')" /></VCol>
+        <VCol cols="6" md="3"><TaraDatePicker v-model="form.endUtc" type="datetime-local" :label="t('links.l4.campaigns.end')" /></VCol>
         <VCol cols="6" md="3"><VTextField v-model="form.tags" :label="t('links.l4.campaigns.tags')" /></VCol>
         <VCol cols="6" md="3"><VTextField v-model="form.goals" :label="t('links.l4.campaigns.goals')" /></VCol>
         <VCol cols="12"><div class="text-subtitle-2">{{ t('links.l4.campaigns.defaultUtm') }}</div></VCol>

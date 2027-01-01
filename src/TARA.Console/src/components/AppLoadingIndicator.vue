@@ -3,6 +3,7 @@ const bufferValue = ref(20)
 const progressValue = ref(10)
 const isFallbackState = ref(false)
 const interval = ref<ReturnType<typeof setInterval>>()
+const resetTimer = ref<ReturnType<typeof setTimeout>>()
 const showProgress = ref(false)
 
 watch([progressValue, isFallbackState], () => {
@@ -30,14 +31,22 @@ const fallbackHandle = () => {
 const resolveHandle = () => {
   isFallbackState.value = false
   progressValue.value = 100
-
-  setTimeout(() => {
+  clearInterval(interval.value)
+  if (resetTimer.value)
+    clearTimeout(resetTimer.value)
+  resetTimer.value = setTimeout(() => {
     clearInterval(interval.value)
     progressValue.value = 0
     bufferValue.value = 20
     showProgress.value = false
   }, 300)
 }
+
+onBeforeUnmount(() => {
+  clearInterval(interval.value)
+  if (resetTimer.value)
+    clearTimeout(resetTimer.value)
+})
 
 defineExpose({
   fallbackHandle,
@@ -49,8 +58,7 @@ defineExpose({
   <!-- loading state via #fallback slot -->
   <div
     v-if="showProgress"
-    class="position-fixed"
-    style="z-index: 9999; inset-block-start: 0; inset-inline: 0 0;"
+    class="position-fixed tara-route-loader"
   >
     <VProgressLinear
       v-model="progressValue"

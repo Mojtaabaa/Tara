@@ -11,10 +11,12 @@ provideTaraPublish()
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const router = useRouter()
 const {
   resourceId,
   absoluteHttpUrl,
   destinationWeight,
+  maxLength,
   validateForm,
   TARA_LIMITS,
 } = useTaraFieldRules()
@@ -40,6 +42,24 @@ interface ClusterDto {
   health: Record<string, unknown>
   destinations: DestinationDto[]
 }
+
+interface RouteRow {
+  id: string
+  clusterId: string
+  matchPath: string
+  matchHosts: string[]
+  order: number
+  pathRemovePrefix?: string | null
+}
+
+interface SingleRouteNotice {
+  type: 'success' | 'warning'
+  kind: 'created' | 'existing'
+  routeId: string
+}
+
+const SINGLE_ROUTE_PATH = '/{**catch-all}'
+const SINGLE_ROUTE_ORDER = 10000
 
 const policyOptions = [
   'RoundRobin',
@@ -86,11 +106,25 @@ const dialogError = ref<string | null>(null)
 const deleting = ref(false)
 const deleteError = ref<string | null>(null)
 
+const singleRouteDialogOpen = ref(false)
+const singleRouteFormRef = ref<VForm | null>(null)
+const singleRouteClusterId = ref('')
+const singleRouteId = ref('')
+const singleRouteHosts = ref('')
+const singleRouteError = ref<string | null>(null)
+const singleRouteSaving = ref(false)
+const singleRouteChecking = ref(false)
+const singleRouteCheckingCluster = ref<string | null>(null)
+const singleRouteConflictRoutes = ref<RouteRow[]>([])
+const singleRouteNotice = ref<SingleRouteNotice | null>(null)
+const singleRoutePromptOpen = ref(false)
+const singleRoutePromptClusterId = ref('')
+
 const headers = computed(() => ([
   { title: 'ID', key: 'id' },
   { title: t('clusters.policy'), key: 'policy' },
   { title: t('clusters.destinations'), key: 'destinations' },
-  { title: '', key: 'actions', sortable: false, width: 120 },
+  { title: '', key: 'actions', sortable: false, width: 270 },
 ]))
 
 function resetForm() {
@@ -105,6 +139,146 @@ function openCreate() {
   dialogError.value = null
   resetForm()
   dialogOpen.value = true
+}
+
+function isCatchAllPath(path: string) {
+  return String(path ?? '').trim().toLowerCase() === SINGLE_ROUTE_PATH
+}
+
+function parseSingleRouteHosts(value: string): string[] | null {
+  const parts = value
+    .split(/[,;\n]/u)
+    .map(s => s.trim())
+    .filter(Boolean)
+  return parts.length > 0 ? parts : null
+}
+
+function nextSingleRouteId(clusterId: string, existingRouteIds: string[]) {
+  const base = `route-${clusterId}`.replace(/[^A-Za-z0-9._-]/g, '-')
+  const taken = new Set(existingRouteIds.map(id => id.toLowerCase()))
+  const build = (index: number) => {
+    const suffix = index === 1 ? '' : `-${index}`
+    return `${base.slice(0, Math.max(1, 64 - suffix.length))}${suffix}`
+  }
+  let index = 1
+  let candidate = build(index)
+  while (taken.has(candidate.toLowerCase()))
+    candidate = build(++index)
+  return candidate
+}
+
+const singleRouteConflictSummary = computed(() =>
+  singleRouteConflictRoutes.value.map(route => route.id).join(', '),
+)
+
+const singleRouteNoticeText = computed(() => {
+  if (!singleRouteNotice.value)
+    return ''
+  if (singleRouteNotice.value.kind === 'existing') {
+    return t('routes.singleRouteExistingSameCluster', {
+      routeId: singleRouteNotice.value.routeId,
+    })
+  }
+  return t('routes.singleRouteCreated', {
+    routeId: singleRouteNotice.value.routeId,
+  })
+})
+
+async function prepareSingleRoute(clusterId: string) {
+  if (!auth.isAdmin || !clusterId)
+    return
+  if (!environmentId.value) {
+    error.value = t('clusters.noEnvironment')
+    return
+  }
+
+  singleRouteChecking.value = true
+  singleRouteCheckingCluster.value = clusterId
+  error.value = null
+  singleRouteNotice.value = null
+  try {
+    const routes = await $api<RouteRow[]>(
+      `/environments/${environmentId.value}/routes`,
+    )
+    const allRoutes = routes ?? []
+    const existing = allRoutes.find(route =>
+      route.clusterId === clusterId && isCatchAllPath(route.matchPath),
+    )
+    if (existing) {
+      singleRouteNotice.value = {
+        type: 'warning',
+        kind: 'existing',
+        routeId: existing.id,
+      }
+      return
+    }
+
+    singleRouteClusterId.value = clusterId
+    singleRouteId.value = nextSingleRouteId(clusterId, allRoutes.map(route => route.id))
+    singleRouteHosts.value = ''
+    singleRouteConflictRoutes.value = allRoutes.filter(route =>
+      route.clusterId !== clusterId && isCatchAllPath(route.matchPath),
+    )
+    singleRouteError.value = null
+    singleRouteDialogOpen.value = true
+  }
+  catch (e) {
+    error.value = parseApiError(e)
+  }
+  finally {
+    singleRouteChecking.value = false
+    singleRouteCheckingCluster.value = null
+  }
+}
+
+async function createSingleRouteFromPrompt() {
+  const clusterId = singleRoutePromptClusterId.value
+  singleRoutePromptOpen.value = false
+  if (clusterId)
+    await prepareSingleRoute(clusterId)
+}
+
+async function saveSingleRoute() {
+  if (!auth.isAdmin || !environmentId.value || singleRouteSaving.value)
+    return
+  if (!(await validateForm(singleRouteFormRef.value))) {
+    singleRouteError.value = t('validation.formInvalid')
+    return
+  }
+
+  singleRouteError.value = null
+  singleRouteSaving.value = true
+  const routeId = singleRouteId.value.trim()
+  try {
+    await $api(`/environments/${environmentId.value}/routes`, {
+      method: 'POST',
+      body: {
+        id: routeId,
+        clusterId: singleRouteClusterId.value,
+        matchPath: SINGLE_ROUTE_PATH,
+        matchHosts: parseSingleRouteHosts(singleRouteHosts.value),
+        order: SINGLE_ROUTE_ORDER,
+        pathRemovePrefix: null,
+      },
+    })
+    singleRouteDialogOpen.value = false
+    singleRouteNotice.value = {
+      type: 'success',
+      kind: 'created',
+      routeId,
+    }
+  }
+  catch (e) {
+    singleRouteError.value = parseApiError(e)
+  }
+  finally {
+    singleRouteSaving.value = false
+  }
+}
+
+function destinationSummary(item: unknown) {
+  const cluster = item as ClusterDto
+  return (cluster.destinations ?? []).map(d => d.id).join(', ')
 }
 
 function openEdit(cluster: ClusterDto) {
@@ -199,6 +373,7 @@ async function saveCluster() {
   dialogError.value = null
   saving.value = true
   error.value = null
+  let createdClusterId: string | null = null
   try {
     if (dialogMode.value === 'create') {
       await $api(`/environments/${environmentId.value}/clusters`, {
@@ -216,6 +391,7 @@ async function saveCluster() {
           sessionAffinityEnabled: formSessionAffinity.value,
         },
       })
+      createdClusterId = formId.value.trim()
     }
     else {
       await $api(`/environments/${environmentId.value}/clusters/${encodeURIComponent(formId.value)}`, {
@@ -235,6 +411,10 @@ async function saveCluster() {
     }
     dialogOpen.value = false
     await loadClusters()
+    if (createdClusterId) {
+      singleRoutePromptClusterId.value = createdClusterId
+      singleRoutePromptOpen.value = true
+    }
   }
   catch (e) {
     dialogError.value = parseApiError(e)
@@ -279,6 +459,11 @@ watch(dialogOpen, open => {
   if (open)
     nextTick(() => clusterFormRef.value?.resetValidation())
 })
+
+watch(singleRouteDialogOpen, open => {
+  if (open)
+    nextTick(() => singleRouteFormRef.value?.resetValidation())
+})
 </script>
 
 <template>
@@ -287,6 +472,27 @@ watch(dialogOpen, open => {
     :guide-anchor="auth.isAdmin ? '#scenario-step-clusters' : '#scenario-viewer-menu'"
     :text-key="auth.isAdmin ? 'consoleHelp.clusters' : 'consoleHelp.clustersViewer'"
   />
+  <VAlert
+    v-if="singleRouteNotice"
+    :type="singleRouteNotice.type"
+    variant="tonal"
+    density="compact"
+    class="mb-4"
+    closable
+    @click:close="singleRouteNotice = null"
+  >
+    <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+      <span>{{ singleRouteNoticeText }}</span>
+      <TaraActionButton
+        variant="tonal"
+        size="small"
+        no-icon
+        @click="router.push('/routes')"
+      >
+        {{ t('routes.goToRoutes') }}
+      </TaraActionButton>
+    </div>
+  </VAlert>
   <VAlert
     v-if="auth.isAdmin"
     type="info"
@@ -299,66 +505,83 @@ watch(dialogOpen, open => {
   <VCard>
     <VCardTitle class="d-flex align-center justify-space-between flex-wrap gap-3">
       <span>{{ t('clusters.title') }}</span>
-      <div class="d-flex gap-2">
-        <TaraBtnSecondary
+      <div class="d-flex flex-wrap gap-2">
+        <TaraActionButton
           v-if="auth.isAdmin"
+          action="create"
           @click="openCreate"
         >
           {{ t('clusters.add') }}
-        </TaraBtnSecondary>
-        <TaraBtnTonal
+        </TaraActionButton>
+        <TaraActionButton
+          action="refresh"
           :loading="loading"
           @click="loadClusters"
         >
           {{ t('clusters.refresh') }}
-        </TaraBtnTonal>
+        </TaraActionButton>
       </div>
     </VCardTitle>
     <VCardText>
-      <VAlert
+      <TaraErrorState
         v-if="error"
-        type="error"
-        variant="tonal"
+        :message="error"
+        compact
         class="mb-4"
-      >
-        {{ error }}
-      </VAlert>
-      <VDataTable
+        @retry="loadClusters"
+      />
+      <TaraDataTable
         :headers="headers"
         :items="clusters"
         :loading="loading"
         :mobile="tableMobile"
         item-value="id"
         class="text-no-wrap"
+        :empty-title="t('clusters.noData')"
+        empty-icon="ri-server-line"
       >
         <template #item.destinations="{ item }">
           <span class="text-body-2">
-            {{ item.destinations.map(d => d.id).join(', ') }}
+            {{ destinationSummary(item) }}
           </span>
         </template>
         <template #item.actions="{ item: row }">
-          <template v-if="auth.isAdmin">
-            <VBtn
-              size="small"
+          <div class="d-flex flex-wrap justify-end gap-1">
+            <TaraActionButton
+              v-if="auth.isAdmin"
               variant="text"
+              size="small"
+              no-icon
+              :loading="singleRouteChecking && singleRouteCheckingCluster === dataTableItem(row).id"
+              :disabled="singleRouteChecking"
+              @click.stop="prepareSingleRoute(dataTableItem(row).id)"
+            >
+              {{ t('clusters.createSingleRoute') }}
+            </TaraActionButton>
+            <TaraActionButton
+              v-if="auth.isAdmin"
+              action="edit"
+              variant="text"
+              size="small"
+              no-icon
               @click.stop="openEdit(dataTableItem(row))"
             >
               {{ t('clusters.edit') }}
-            </VBtn>
-            <VBtn
-              size="small"
+            </TaraActionButton>
+            <TaraActionButton
+              v-if="auth.isAdmin"
+              action="delete"
               variant="text"
               color="error"
+              size="small"
+              no-icon
               @click.stop="confirmDelete(dataTableItem(row).id)"
             >
               {{ t('clusters.delete') }}
-            </VBtn>
-          </template>
+            </TaraActionButton>
+          </div>
         </template>
-        <template #no-data>
-          {{ t('clusters.noData') }}
-        </template>
-      </VDataTable>
+      </TaraDataTable>
     </VCardText>
   </VCard>
 
@@ -510,7 +733,7 @@ watch(dialogOpen, open => {
             <VCard
               v-else
               variant="outlined"
-              class="pa-2"
+              class="pa-3"
             >
               <VRow
                 dense
@@ -518,7 +741,7 @@ watch(dialogOpen, open => {
               >
                 <VCol
                   cols="12"
-                  sm="3"
+                  sm="4"
                 >
                   <VTextField
                     v-model="dest.id"
@@ -537,7 +760,7 @@ watch(dialogOpen, open => {
                 </VCol>
                 <VCol
                   cols="12"
-                  sm="5"
+                  sm="8"
                 >
                   <VTextField
                     v-model="dest.address"
@@ -555,9 +778,15 @@ watch(dialogOpen, open => {
                     </template>
                   </VTextField>
                 </VCol>
+              </VRow>
+              <VRow
+                dense
+                align="center"
+                class="mt-1"
+              >
                 <VCol
-                  cols="4"
-                  sm="1"
+                  cols="12"
+                  sm="3"
                 >
                   <VTextField
                     v-model.number="dest.weight"
@@ -567,6 +796,7 @@ watch(dialogOpen, open => {
                     hide-details="auto"
                     :min="TARA_LIMITS.weightMin"
                     :max="TARA_LIMITS.weightMax"
+                    suffix="%"
                   >
                     <template #label>
                       <TaraFieldLabel
@@ -577,36 +807,38 @@ watch(dialogOpen, open => {
                   </VTextField>
                 </VCol>
                 <VCol
-                  cols="8"
-                  sm="3"
-                  class="d-flex align-center justify-end flex-wrap gap-1 pt-sm-2"
+                  cols="12"
+                  sm="9"
+                  class="d-flex align-center justify-sm-end flex-wrap gap-3"
                 >
                   <div
-                    class="d-inline-flex align-center gap-1"
+                    class="d-inline-flex align-center gap-2"
                     :title="t('clusters.enabled')"
                   >
-                    <span class="text-caption">On</span>
+                    <span class="text-caption text-no-wrap">{{ t('clusters.enabled') }}</span>
                     <VSwitch
                       v-model="dest.enabled"
                       density="compact"
                       hide-details
                       color="primary"
+                      :aria-label="t('clusters.enabled')"
                     />
                   </div>
                   <div
-                    class="d-inline-flex align-center gap-1"
+                    class="d-inline-flex align-center gap-2"
                     :title="t('clusters.draining')"
                   >
-                    <span class="text-caption">Drain</span>
+                    <span class="text-caption text-no-wrap">{{ t('clusters.draining') }}</span>
                     <VSwitch
                       v-model="dest.draining"
                       density="compact"
                       hide-details
                       color="warning"
+                      :aria-label="t('clusters.draining')"
                     />
                   </div>
                   <VBtn
-                    size="x-small"
+                    size="small"
                     variant="text"
                     color="error"
                     :disabled="formDestinations.length <= 1"
@@ -632,6 +864,127 @@ watch(dialogOpen, open => {
           @click="saveCluster"
         >
           {{ t('clusters.save') }}
+        </TaraBtnSave>
+      </TaraDialogActions>
+    </VCard>
+  </TaraDialog>
+
+  <TaraDialog
+    v-model="singleRoutePromptOpen"
+    :max-width="460"
+    :adaptive-fullscreen="false"
+  >
+    <VCard>
+      <VCardTitle>{{ t('clusters.singleRoutePromptTitle') }}</VCardTitle>
+      <VCardText>
+        {{ t('clusters.singleRoutePromptBody', { clusterId: singleRoutePromptClusterId }) }}
+      </VCardText>
+      <TaraDialogActions>
+        <TaraBtnCancel @click="singleRoutePromptOpen = false">
+          {{ t('clusters.singleRoutePromptNo') }}
+        </TaraBtnCancel>
+        <TaraBtnSave @click="createSingleRouteFromPrompt">
+          {{ t('clusters.createSingleRoute') }}
+        </TaraBtnSave>
+      </TaraDialogActions>
+    </VCard>
+  </TaraDialog>
+
+  <TaraDialog
+    v-model="singleRouteDialogOpen"
+    :max-width="560"
+    :persistent="singleRouteSaving"
+  >
+    <VCard>
+      <VCardTitle>
+        {{ t('routes.singleRouteTitle', { clusterId: singleRouteClusterId }) }}
+      </VCardTitle>
+      <VCardText class="pb-2">
+        <VAlert
+          v-if="singleRouteError"
+          type="error"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+        >
+          {{ singleRouteError }}
+        </VAlert>
+        <p class="text-body-2 text-medium-emphasis mb-3">
+          {{ t('routes.singleRouteHint', { path: SINGLE_ROUTE_PATH }) }}
+        </p>
+        <VAlert
+          v-if="singleRouteConflictRoutes.length"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+        >
+          {{ t('routes.singleRouteConflictWarning', { routes: singleRouteConflictSummary }) }}
+        </VAlert>
+        <VForm
+          ref="singleRouteFormRef"
+          @submit.prevent="saveSingleRoute"
+        >
+          <VTextField
+            v-model="singleRouteId"
+            :rules="resourceId"
+            :maxlength="TARA_LIMITS.resourceId"
+            class="mb-3"
+          >
+            <template #label>
+              <TaraFieldLabel
+                :label="t('routes.routeId')"
+                hint-key="routes.fieldHints.routeId"
+              />
+            </template>
+          </VTextField>
+          <VTextField
+            v-model="singleRouteHosts"
+            :hint="t('routes.singleRouteHostHint')"
+            persistent-hint
+            :rules="[maxLength(TARA_LIMITS.matchPath)]"
+            :maxlength="TARA_LIMITS.matchPath"
+            class="mb-3"
+          >
+            <template #label>
+              <TaraFieldLabel
+                :label="t('routes.matchHosts')"
+                hint-key="routes.fieldHints.matchHosts"
+              />
+            </template>
+          </VTextField>
+          <div class="single-route-summary rounded border pa-3 text-body-2">
+            <div>
+              <span class="text-medium-emphasis">{{ t('routes.cluster') }}:</span>
+              <code>{{ singleRouteClusterId }}</code>
+            </div>
+            <div>
+              <span class="text-medium-emphasis">{{ t('routes.matchPath') }}:</span>
+              <code>{{ SINGLE_ROUTE_PATH }}</code>
+            </div>
+            <div>
+              <span class="text-medium-emphasis">{{ t('routes.order') }}:</span>
+              <code>{{ SINGLE_ROUTE_ORDER }}</code>
+            </div>
+            <div>
+              <span class="text-medium-emphasis">{{ t('routes.pathRemovePrefix') }}:</span>
+              {{ t('routes.singleRouteNoPrefix') }}
+            </div>
+          </div>
+        </VForm>
+      </VCardText>
+      <TaraDialogActions>
+        <TaraBtnCancel
+          :disabled="singleRouteSaving"
+          @click="singleRouteDialogOpen = false"
+        >
+          {{ t('clusters.cancel') }}
+        </TaraBtnCancel>
+        <TaraBtnSave
+          :loading="singleRouteSaving"
+          @click="saveSingleRoute"
+        >
+          {{ t('routes.singleRouteCreate') }}
         </TaraBtnSave>
       </TaraDialogActions>
     </VCard>
@@ -701,5 +1054,10 @@ watch(dialogOpen, open => {
 }
 .cluster-dest-addr {
   min-width: 0;
+}
+.single-route-summary {
+  display: grid;
+  gap: 4px;
+  border-color: rgba(var(--v-border-color), var(--v-border-opacity));
 }
 </style>

@@ -7,8 +7,9 @@ definePage({
 })
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const route = useRoute()
-const publicId = computed(() => String(route.params.publicId))
+const publicId = computed(() => String((route.params as { publicId?: string }).publicId ?? ''))
 const error = ref<{
   message: string
   exceptionType: string | null
@@ -48,7 +49,7 @@ onMounted(async () => {
           <VList density="compact" class="mt-4">
             <VListItem v-if="error.httpMethod" :title="`${error.httpMethod} ${error.requestPath}`" />
             <VListItem v-if="error.statusCode" :title="`HTTP ${error.statusCode}`" />
-            <VListItem :title="new Date(error.atUtc).toLocaleString('fa-IR')" />
+            <VListItem :title="formatDateTime(error.atUtc)" />
             <VListItem v-if="error.exceptionType" :subtitle="error.exceptionType" />
           </VList>
           <pre v-if="error.stackTrace" class="error-pre mt-4">{{ error.stackTrace }}</pre>

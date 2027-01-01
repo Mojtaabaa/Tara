@@ -1,10 +1,132 @@
+@use "./tokens.scss";
+
 .v-application,
 .v-application *:not(.v-icon):not([class*="ri-"]) {
-  font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif !important;
+  font-family: var(--tara-font-family) !important;
 }
 
 .v-application {
   -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  color-scheme: light;
+  scrollbar-color: rgb(var(--v-theme-primary)) transparent;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+body.v-theme--dark {
+  color-scheme: dark;
+}
+
+/* Keep the header single-line on narrow viewports without causing page-level horizontal scroll. */
+.layout-navbar .navbar-content-container {
+  min-inline-size: 0;
+}
+
+.layout-navbar .navbar-content-container > div {
+  min-inline-size: 0;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 599.98px) {
+  .layout-page-body {
+    padding-inline: 12px !important;
+  }
+
+  .layout-footer {
+    padding-inline: 8px;
+  }
+
+  .layout-footer .footer-content-container {
+    text-align: center;
+  }
+}
+
+/* Keep native controls/scrollbars and form autofill aligned with the active theme. */
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color-scheme: dark;
+}
+
+::selection {
+  background: rgba(var(--v-theme-primary), 0.28);
+  color: rgb(var(--v-theme-on-surface));
+}
+
+/* Keyboard focus visibility for all interactive controls. */
+:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.v-field--focused .v-field__outline,
+.v-field.v-field--focused .v-field__outline {
+  opacity: 1;
+}
+
+.v-field--error .v-field__outline {
+  opacity: 1;
+}
+
+/* Skip-to-content link (visible only on keyboard focus). */
+.tara-skip-link {
+  position: fixed;
+  z-index: 3000;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  transform: translateY(-160%);
+  transition: transform 0.15s ease;
+}
+
+.tara-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid rgb(var(--v-theme-on-surface));
+  outline-offset: 2px;
+}
+
+/* Consistent, theme-aware scrollbar (WebKit/Chromium). */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: rgba(var(--v-theme-on-surface), 0.28);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--v-theme-on-surface), 0.45);
+}
+
+/* Respect users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media (max-width: 960px) {
@@ -22,6 +144,17 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
+  border-radius: 0.5rem;
+}
+
+.tara-table-responsive .v-table {
+  background: transparent;
+}
+
+.tara-table-responsive .v-table thead th {
+  white-space: nowrap;
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font-weight: 600;
 }
 
 @media (max-width: 599.98px) {
@@ -41,5 +174,90 @@
 
   .tara-gateway-tables .v-table {
     min-width: 32rem;
+  }
+}
+
+/* Ensure cards, dialogs and tooltips stay readable on both themes. */
+.v-card {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.v-tooltip > .v-overlay__content {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+/* Improve long LTR URLs/identifiers inside RTL layouts. */
+.tara-ltr,
+[dir="ltr"] {
+  unicode-bidi: isolate;
+}
+
+.tara-text-clamp {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Screen-reader-only utility. */
+.tara-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.tara-route-loader {
+  z-index: var(--tara-z-skip-link);
+  inset-block-start: 0;
+  inset-inline: 0 0;
+}
+
+.tara-chart-frame {
+  min-block-size: 280px;
+}
+
+/* Standardized LTR content (URLs, identifiers, code, tokens). */
+.tara-ltr-text {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+
+/* Global notification host. */
+.tara-notify-host {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  z-index: var(--tara-z-notification);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tara-space-sm);
+  width: min(28rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.tara-notify-host > * {
+  pointer-events: auto;
+}
+
+/* Consistent interaction timing for custom controls. */
+.tara-notify-host,
+.tara-action-button {
+  transition-duration: var(--tara-motion-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tara-notify-host,
+  .tara-action-button {
+    transition-duration: 0.01ms !important;
   }
 }

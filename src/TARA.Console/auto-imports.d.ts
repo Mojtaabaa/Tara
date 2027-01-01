@@ -9,15 +9,21 @@ declare global {
   const $api: typeof import('./src/utils/api')['$api']
   const COOKIE_MAX_AGE_1_YEAR: typeof import('./src/utils/constants')['COOKIE_MAX_AGE_1_YEAR']
   const EffectScope: typeof import('vue')['EffectScope']
+  const GREGORIAN_MONTHS_EN: typeof import('./src/utils/taraDate')['GREGORIAN_MONTHS_EN']
+  const JALALI_MONTHS_FA: typeof import('./src/utils/taraDate')['JALALI_MONTHS_FA']
   const RESOURCE_ID_PATTERN: typeof import('./src/composables/useTaraFieldRules')['RESOURCE_ID_PATTERN']
   const TARA_LIMITS: typeof import('./src/composables/useTaraFieldRules')['TARA_LIMITS']
+  const WEEKDAYS_EN: typeof import('./src/utils/taraDate')['WEEKDAYS_EN']
+  const WEEKDAYS_FA: typeof import('./src/utils/taraDate')['WEEKDAYS_FA']
   const acceptHMRUpdate: typeof import('pinia')['acceptHMRUpdate']
+  const activeTaraLocale: typeof import('./src/utils/taraDate')['activeTaraLocale']
   const alphaDashValidator: typeof import('./src/@core/utils/validators')['alphaDashValidator']
   const alphaValidator: typeof import('./src/@core/utils/validators')['alphaValidator']
   const asyncComputed: typeof import('@vueuse/core')['asyncComputed']
   const autoResetRef: typeof import('@vueuse/core')['autoResetRef']
   const avatarText: typeof import('./src/@core/utils/formatters')['avatarText']
   const betweenValidator: typeof import('./src/@core/utils/validators')['betweenValidator']
+  const clearAsyncDataCache: typeof import('./src/composables/useAsyncData')['clearAsyncDataCache']
   const computed: typeof import('vue')['computed']
   const computedAsync: typeof import('@vueuse/core')['computedAsync']
   const computedEager: typeof import('@vueuse/core')['computedEager']
@@ -57,9 +63,22 @@ declare global {
   const formatDateToMonthShort: typeof import('./src/@core/utils/formatters')['formatDateToMonthShort']
   const formatL3Date: typeof import('./src/composables/useLinkL3')['formatL3Date']
   const formatL4Date: typeof import('./src/composables/useLinkL4')['formatL4Date']
+  const formatTaraDate: typeof import('./src/utils/taraDate')['formatTaraDate']
+  const formatTaraDateTime: typeof import('./src/utils/taraDate')['formatTaraDateTime']
+  const formatTaraLocalValue: typeof import('./src/utils/taraDate')['formatTaraLocalValue']
+  const formatTaraNumber: typeof import('./src/utils/taraDate')['formatTaraNumber']
+  const formatTaraTime: typeof import('./src/utils/taraDate')['formatTaraTime']
   const getActivePinia: typeof import('pinia')['getActivePinia']
   const getCurrentInstance: typeof import('vue')['getCurrentInstance']
   const getCurrentScope: typeof import('vue')['getCurrentScope']
+  const getTaraCalendarCells: typeof import('./src/utils/taraDate')['getTaraCalendarCells']
+  const getTaraCalendarForLocale: typeof import('./src/utils/taraDate')['getTaraCalendarForLocale']
+  const getTaraMonthLength: typeof import('./src/utils/taraDate')['getTaraMonthLength']
+  const getTaraMonthTitle: typeof import('./src/utils/taraDate')['getTaraMonthTitle']
+  const getTaraPartsForCalendar: typeof import('./src/utils/taraDate')['getTaraPartsForCalendar']
+  const getTaraTodayParts: typeof import('./src/utils/taraDate')['getTaraTodayParts']
+  const getTaraWeekdayLabels: typeof import('./src/utils/taraDate')['getTaraWeekdayLabels']
+  const gregorianToJalali: typeof import('./src/utils/taraDate')['gregorianToJalali']
   const h: typeof import('vue')['h']
   const hexToRgb: typeof import('./src/@core/utils/colorConverter')['hexToRgb']
   const iconForRouteName: typeof import('./src/composables/taraRouteIcons')['iconForRouteName']
@@ -72,11 +91,16 @@ declare global {
   const isEmptyArray: typeof import('./src/@core/utils/helpers')['isEmptyArray']
   const isNullOrUndefined: typeof import('./src/@core/utils/helpers')['isNullOrUndefined']
   const isObject: typeof import('./src/@core/utils/helpers')['isObject']
+  const isPersianLocale: typeof import('./src/utils/taraDate')['isPersianLocale']
   const isProxy: typeof import('vue')['isProxy']
   const isReactive: typeof import('vue')['isReactive']
   const isReadonly: typeof import('vue')['isReadonly']
   const isRef: typeof import('vue')['isRef']
+  const isSameTaraDay: typeof import('./src/utils/taraDate')['isSameTaraDay']
   const isToday: typeof import('./src/@core/utils/helpers')['isToday']
+  const isValidJalaliDate: typeof import('./src/utils/taraDate')['isValidJalaliDate']
+  const jalaliMonthLength: typeof import('./src/utils/taraDate')['jalaliMonthLength']
+  const jalaliToGregorian: typeof import('./src/utils/taraDate')['jalaliToGregorian']
   const kFormatter: typeof import('./src/@core/utils/formatters')['kFormatter']
   const lengthValidator: typeof import('./src/@core/utils/validators')['lengthValidator']
   const linkL3Algorithms: typeof import('./src/composables/useLinkL3')['linkL3Algorithms']
@@ -91,6 +115,7 @@ declare global {
   const mapWritableState: typeof import('pinia')['mapWritableState']
   const markRaw: typeof import('vue')['markRaw']
   const nextTick: typeof import('vue')['nextTick']
+  const normalizeDigits: typeof import('./src/utils/taraDate')['normalizeDigits']
   const onActivated: typeof import('vue')['onActivated']
   const onBeforeMount: typeof import('vue')['onBeforeMount']
   const onBeforeRouteLeave: typeof import('vue-router/auto')['onBeforeRouteLeave']
@@ -113,6 +138,8 @@ declare global {
   const onWatcherCleanup: typeof import('vue')['onWatcherCleanup']
   const paginationMeta: typeof import('./src/utils/paginationMeta')['paginationMeta']
   const parseApiError: typeof import('./src/utils/parseApiError')['parseApiError']
+  const parseTaraDate: typeof import('./src/utils/taraDate')['parseTaraDate']
+  const parseTaraTypedInput: typeof import('./src/utils/taraDate')['parseTaraTypedInput']
   const passwordValidator: typeof import('./src/@core/utils/validators')['passwordValidator']
   const pausableWatch: typeof import('@vueuse/core')['pausableWatch']
   const prefixWithPlus: typeof import('./src/@core/utils/formatters')['prefixWithPlus']
@@ -134,18 +161,22 @@ declare global {
   const refWithControl: typeof import('@vueuse/core')['refWithControl']
   const regexValidator: typeof import('./src/@core/utils/validators')['regexValidator']
   const registerPlugins: typeof import('./src/@core/utils/plugins')['registerPlugins']
+  const requestUnsavedConfirmation: typeof import('./src/composables/useTaraUnsavedChangesGuard')['requestUnsavedConfirmation']
   const requiredValidator: typeof import('./src/@core/utils/validators')['requiredValidator']
   const resolveComponent: typeof import('vue')['resolveComponent']
   const resolveDashboardSla: typeof import('./src/composables/useConsoleSiteSettings')['resolveDashboardSla']
   const resolveRef: typeof import('@vueuse/core')['resolveRef']
   const resolveUnref: typeof import('@vueuse/core')['resolveUnref']
+  const resolveUnsavedConfirmation: typeof import('./src/composables/useTaraUnsavedChangesGuard')['resolveUnsavedConfirmation']
   const resolveVuetifyTheme: typeof import('./src/@core/utils/vuetify')['resolveVuetifyTheme']
   const rgbaToHex: typeof import('./src/@core/utils/colorConverter')['rgbaToHex']
   const setActivePinia: typeof import('pinia')['setActivePinia']
   const setMapStoreSuffix: typeof import('pinia')['setMapStoreSuffix']
+  const setTaraDateLocale: typeof import('./src/utils/taraDate')['setTaraDateLocale']
   const shallowReactive: typeof import('vue')['shallowReactive']
   const shallowReadonly: typeof import('vue')['shallowReadonly']
   const shallowRef: typeof import('vue')['shallowRef']
+  const shiftTaraMonth: typeof import('./src/utils/taraDate')['shiftTaraMonth']
   const splitL3List: typeof import('./src/composables/useLinkL3')['splitL3List']
   const splitL4: typeof import('./src/composables/useLinkL4')['splitL4']
   const storeToRefs: typeof import('pinia')['storeToRefs']
@@ -160,10 +191,12 @@ declare global {
   const toL3LocalInput: typeof import('./src/composables/useLinkL3')['toL3LocalInput']
   const toL4Iso: typeof import('./src/composables/useLinkL4')['toL4Iso']
   const toL4Local: typeof import('./src/composables/useLinkL4')['toL4Local']
+  const toLocaleDigits: typeof import('./src/utils/taraDate')['toLocaleDigits']
   const toRaw: typeof import('vue')['toRaw']
   const toReactive: typeof import('@vueuse/core')['toReactive']
   const toRef: typeof import('vue')['toRef']
   const toRefs: typeof import('vue')['toRefs']
+  const toTaraLocalInput: typeof import('./src/utils/taraDate')['toTaraLocalInput']
   const toValue: typeof import('vue')['toValue']
   const triggerRef: typeof import('vue')['triggerRef']
   const tryOnBeforeMount: typeof import('@vueuse/core')['tryOnBeforeMount']
@@ -178,6 +211,7 @@ declare global {
   const useAbility: typeof import('./src/plugins/casl/composables/useAbility')['useAbility']
   const useAbs: typeof import('@vueuse/math')['useAbs']
   const useActiveElement: typeof import('@vueuse/core')['useActiveElement']
+  const useAdaptivePolling: typeof import('./src/composables/useAdaptivePolling')['useAdaptivePolling']
   const useAnimate: typeof import('@vueuse/core')['useAnimate']
   const useApi: typeof import('./src/composables/useApi')['useApi']
   const useArrayDifference: typeof import('@vueuse/core')['useArrayDifference']
@@ -192,6 +226,7 @@ declare global {
   const useArrayReduce: typeof import('@vueuse/core')['useArrayReduce']
   const useArraySome: typeof import('@vueuse/core')['useArraySome']
   const useArrayUnique: typeof import('@vueuse/core')['useArrayUnique']
+  const useAsyncData: typeof import('./src/composables/useAsyncData')['useAsyncData']
   const useAsyncQueue: typeof import('@vueuse/core')['useAsyncQueue']
   const useAsyncState: typeof import('@vueuse/core')['useAsyncState']
   const useAttrs: typeof import('vue')['useAttrs']
@@ -335,9 +370,12 @@ declare global {
   const useTaraFieldRules: typeof import('./src/composables/useTaraFieldRules')['useTaraFieldRules']
   const useTaraLocaleFormat: typeof import('./src/composables/useTaraLocaleFormat')['useTaraLocaleFormat']
   const useTaraNavItems: typeof import('./src/composables/useTaraNavItems')['useTaraNavItems']
+  const useTaraNotify: typeof import('./src/composables/useTaraNotify')['useTaraNotify']
   const useTaraPublish: typeof import('./src/composables/useTaraPublish')['useTaraPublish']
   const useTaraPublishContext: typeof import('./src/composables/taraPublishContext')['useTaraPublishContext']
   const useTaraResponsiveTable: typeof import('./src/composables/useTaraResponsiveTable')['useTaraResponsiveTable']
+  const useTaraUnsavedChangesGuard: typeof import('./src/composables/useTaraUnsavedChangesGuard')['useTaraUnsavedChangesGuard']
+  const useTaraUnsavedState: typeof import('./src/composables/useTaraUnsavedChangesGuard')['useTaraUnsavedState']
   const useTemplateRef: typeof import('vue')['useTemplateRef']
   const useTemplateRefsList: typeof import('@vueuse/core')['useTemplateRefsList']
   const useTextDirection: typeof import('@vueuse/core')['useTextDirection']
@@ -387,6 +425,7 @@ declare global {
   const watchTriggerable: typeof import('@vueuse/core')['watchTriggerable']
   const watchWithFilter: typeof import('@vueuse/core')['watchWithFilter']
   const whenever: typeof import('@vueuse/core')['whenever']
+  const withApiRetry: typeof import('./src/utils/api')['withApiRetry']
 }
 // for type re-export
 declare global {
@@ -403,15 +442,21 @@ declare module 'vue' {
     readonly $api: UnwrapRef<typeof import('./src/utils/api')['$api']>
     readonly COOKIE_MAX_AGE_1_YEAR: UnwrapRef<typeof import('./src/utils/constants')['COOKIE_MAX_AGE_1_YEAR']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
+    readonly GREGORIAN_MONTHS_EN: UnwrapRef<typeof import('./src/utils/taraDate')['GREGORIAN_MONTHS_EN']>
+    readonly JALALI_MONTHS_FA: UnwrapRef<typeof import('./src/utils/taraDate')['JALALI_MONTHS_FA']>
     readonly RESOURCE_ID_PATTERN: UnwrapRef<typeof import('./src/composables/useTaraFieldRules')['RESOURCE_ID_PATTERN']>
     readonly TARA_LIMITS: UnwrapRef<typeof import('./src/composables/useTaraFieldRules')['TARA_LIMITS']>
+    readonly WEEKDAYS_EN: UnwrapRef<typeof import('./src/utils/taraDate')['WEEKDAYS_EN']>
+    readonly WEEKDAYS_FA: UnwrapRef<typeof import('./src/utils/taraDate')['WEEKDAYS_FA']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
+    readonly activeTaraLocale: UnwrapRef<typeof import('./src/utils/taraDate')['activeTaraLocale']>
     readonly alphaDashValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['alphaDashValidator']>
     readonly alphaValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['alphaValidator']>
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly avatarText: UnwrapRef<typeof import('./src/@core/utils/formatters')['avatarText']>
     readonly betweenValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['betweenValidator']>
+    readonly clearAsyncDataCache: UnwrapRef<typeof import('./src/composables/useAsyncData')['clearAsyncDataCache']>
     readonly computed: UnwrapRef<typeof import('vue')['computed']>
     readonly computedAsync: UnwrapRef<typeof import('@vueuse/core')['computedAsync']>
     readonly computedEager: UnwrapRef<typeof import('@vueuse/core')['computedEager']>
@@ -450,9 +495,22 @@ declare module 'vue' {
     readonly formatDateToMonthShort: UnwrapRef<typeof import('./src/@core/utils/formatters')['formatDateToMonthShort']>
     readonly formatL3Date: UnwrapRef<typeof import('./src/composables/useLinkL3')['formatL3Date']>
     readonly formatL4Date: UnwrapRef<typeof import('./src/composables/useLinkL4')['formatL4Date']>
+    readonly formatTaraDate: UnwrapRef<typeof import('./src/utils/taraDate')['formatTaraDate']>
+    readonly formatTaraDateTime: UnwrapRef<typeof import('./src/utils/taraDate')['formatTaraDateTime']>
+    readonly formatTaraLocalValue: UnwrapRef<typeof import('./src/utils/taraDate')['formatTaraLocalValue']>
+    readonly formatTaraNumber: UnwrapRef<typeof import('./src/utils/taraDate')['formatTaraNumber']>
+    readonly formatTaraTime: UnwrapRef<typeof import('./src/utils/taraDate')['formatTaraTime']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
+    readonly getTaraCalendarCells: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraCalendarCells']>
+    readonly getTaraCalendarForLocale: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraCalendarForLocale']>
+    readonly getTaraMonthLength: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraMonthLength']>
+    readonly getTaraMonthTitle: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraMonthTitle']>
+    readonly getTaraPartsForCalendar: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraPartsForCalendar']>
+    readonly getTaraTodayParts: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraTodayParts']>
+    readonly getTaraWeekdayLabels: UnwrapRef<typeof import('./src/utils/taraDate')['getTaraWeekdayLabels']>
+    readonly gregorianToJalali: UnwrapRef<typeof import('./src/utils/taraDate')['gregorianToJalali']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly hexToRgb: UnwrapRef<typeof import('./src/@core/utils/colorConverter')['hexToRgb']>
     readonly iconForRouteName: UnwrapRef<typeof import('./src/composables/taraRouteIcons')['iconForRouteName']>
@@ -465,11 +523,16 @@ declare module 'vue' {
     readonly isEmptyArray: UnwrapRef<typeof import('./src/@core/utils/helpers')['isEmptyArray']>
     readonly isNullOrUndefined: UnwrapRef<typeof import('./src/@core/utils/helpers')['isNullOrUndefined']>
     readonly isObject: UnwrapRef<typeof import('./src/@core/utils/helpers')['isObject']>
+    readonly isPersianLocale: UnwrapRef<typeof import('./src/utils/taraDate')['isPersianLocale']>
     readonly isProxy: UnwrapRef<typeof import('vue')['isProxy']>
     readonly isReactive: UnwrapRef<typeof import('vue')['isReactive']>
     readonly isReadonly: UnwrapRef<typeof import('vue')['isReadonly']>
     readonly isRef: UnwrapRef<typeof import('vue')['isRef']>
+    readonly isSameTaraDay: UnwrapRef<typeof import('./src/utils/taraDate')['isSameTaraDay']>
     readonly isToday: UnwrapRef<typeof import('./src/@core/utils/helpers')['isToday']>
+    readonly isValidJalaliDate: UnwrapRef<typeof import('./src/utils/taraDate')['isValidJalaliDate']>
+    readonly jalaliMonthLength: UnwrapRef<typeof import('./src/utils/taraDate')['jalaliMonthLength']>
+    readonly jalaliToGregorian: UnwrapRef<typeof import('./src/utils/taraDate')['jalaliToGregorian']>
     readonly kFormatter: UnwrapRef<typeof import('./src/@core/utils/formatters')['kFormatter']>
     readonly lengthValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['lengthValidator']>
     readonly linkL3Algorithms: UnwrapRef<typeof import('./src/composables/useLinkL3')['linkL3Algorithms']>
@@ -484,6 +547,7 @@ declare module 'vue' {
     readonly mapWritableState: UnwrapRef<typeof import('pinia')['mapWritableState']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
+    readonly normalizeDigits: UnwrapRef<typeof import('./src/utils/taraDate')['normalizeDigits']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onBeforeMount: UnwrapRef<typeof import('vue')['onBeforeMount']>
     readonly onBeforeRouteLeave: UnwrapRef<typeof import('vue-router/auto')['onBeforeRouteLeave']>
@@ -506,6 +570,8 @@ declare module 'vue' {
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
     readonly paginationMeta: UnwrapRef<typeof import('./src/utils/paginationMeta')['paginationMeta']>
     readonly parseApiError: UnwrapRef<typeof import('./src/utils/parseApiError')['parseApiError']>
+    readonly parseTaraDate: UnwrapRef<typeof import('./src/utils/taraDate')['parseTaraDate']>
+    readonly parseTaraTypedInput: UnwrapRef<typeof import('./src/utils/taraDate')['parseTaraTypedInput']>
     readonly passwordValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['passwordValidator']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
     readonly prefixWithPlus: UnwrapRef<typeof import('./src/@core/utils/formatters')['prefixWithPlus']>
@@ -527,18 +593,22 @@ declare module 'vue' {
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly regexValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['regexValidator']>
     readonly registerPlugins: UnwrapRef<typeof import('./src/@core/utils/plugins')['registerPlugins']>
+    readonly requestUnsavedConfirmation: UnwrapRef<typeof import('./src/composables/useTaraUnsavedChangesGuard')['requestUnsavedConfirmation']>
     readonly requiredValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['requiredValidator']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
     readonly resolveDashboardSla: UnwrapRef<typeof import('./src/composables/useConsoleSiteSettings')['resolveDashboardSla']>
     readonly resolveRef: UnwrapRef<typeof import('@vueuse/core')['resolveRef']>
     readonly resolveUnref: UnwrapRef<typeof import('@vueuse/core')['resolveUnref']>
+    readonly resolveUnsavedConfirmation: UnwrapRef<typeof import('./src/composables/useTaraUnsavedChangesGuard')['resolveUnsavedConfirmation']>
     readonly resolveVuetifyTheme: UnwrapRef<typeof import('./src/@core/utils/vuetify')['resolveVuetifyTheme']>
     readonly rgbaToHex: UnwrapRef<typeof import('./src/@core/utils/colorConverter')['rgbaToHex']>
     readonly setActivePinia: UnwrapRef<typeof import('pinia')['setActivePinia']>
     readonly setMapStoreSuffix: UnwrapRef<typeof import('pinia')['setMapStoreSuffix']>
+    readonly setTaraDateLocale: UnwrapRef<typeof import('./src/utils/taraDate')['setTaraDateLocale']>
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
+    readonly shiftTaraMonth: UnwrapRef<typeof import('./src/utils/taraDate')['shiftTaraMonth']>
     readonly splitL3List: UnwrapRef<typeof import('./src/composables/useLinkL3')['splitL3List']>
     readonly splitL4: UnwrapRef<typeof import('./src/composables/useLinkL4')['splitL4']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
@@ -553,10 +623,12 @@ declare module 'vue' {
     readonly toL3LocalInput: UnwrapRef<typeof import('./src/composables/useLinkL3')['toL3LocalInput']>
     readonly toL4Iso: UnwrapRef<typeof import('./src/composables/useLinkL4')['toL4Iso']>
     readonly toL4Local: UnwrapRef<typeof import('./src/composables/useLinkL4')['toL4Local']>
+    readonly toLocaleDigits: UnwrapRef<typeof import('./src/utils/taraDate')['toLocaleDigits']>
     readonly toRaw: UnwrapRef<typeof import('vue')['toRaw']>
     readonly toReactive: UnwrapRef<typeof import('@vueuse/core')['toReactive']>
     readonly toRef: UnwrapRef<typeof import('vue')['toRef']>
     readonly toRefs: UnwrapRef<typeof import('vue')['toRefs']>
+    readonly toTaraLocalInput: UnwrapRef<typeof import('./src/utils/taraDate')['toTaraLocalInput']>
     readonly toValue: UnwrapRef<typeof import('vue')['toValue']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
     readonly tryOnBeforeMount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeMount']>
@@ -570,6 +642,7 @@ declare module 'vue' {
     readonly urlValidator: UnwrapRef<typeof import('./src/@core/utils/validators')['urlValidator']>
     readonly useAbs: UnwrapRef<typeof import('@vueuse/math')['useAbs']>
     readonly useActiveElement: UnwrapRef<typeof import('@vueuse/core')['useActiveElement']>
+    readonly useAdaptivePolling: UnwrapRef<typeof import('./src/composables/useAdaptivePolling')['useAdaptivePolling']>
     readonly useAnimate: UnwrapRef<typeof import('@vueuse/core')['useAnimate']>
     readonly useApi: UnwrapRef<typeof import('./src/composables/useApi')['useApi']>
     readonly useArrayDifference: UnwrapRef<typeof import('@vueuse/core')['useArrayDifference']>
@@ -584,6 +657,7 @@ declare module 'vue' {
     readonly useArrayReduce: UnwrapRef<typeof import('@vueuse/core')['useArrayReduce']>
     readonly useArraySome: UnwrapRef<typeof import('@vueuse/core')['useArraySome']>
     readonly useArrayUnique: UnwrapRef<typeof import('@vueuse/core')['useArrayUnique']>
+    readonly useAsyncData: UnwrapRef<typeof import('./src/composables/useAsyncData')['useAsyncData']>
     readonly useAsyncQueue: UnwrapRef<typeof import('@vueuse/core')['useAsyncQueue']>
     readonly useAsyncState: UnwrapRef<typeof import('@vueuse/core')['useAsyncState']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
@@ -727,9 +801,12 @@ declare module 'vue' {
     readonly useTaraFieldRules: UnwrapRef<typeof import('./src/composables/useTaraFieldRules')['useTaraFieldRules']>
     readonly useTaraLocaleFormat: UnwrapRef<typeof import('./src/composables/useTaraLocaleFormat')['useTaraLocaleFormat']>
     readonly useTaraNavItems: UnwrapRef<typeof import('./src/composables/useTaraNavItems')['useTaraNavItems']>
+    readonly useTaraNotify: UnwrapRef<typeof import('./src/composables/useTaraNotify')['useTaraNotify']>
     readonly useTaraPublish: UnwrapRef<typeof import('./src/composables/useTaraPublish')['useTaraPublish']>
     readonly useTaraPublishContext: UnwrapRef<typeof import('./src/composables/taraPublishContext')['useTaraPublishContext']>
     readonly useTaraResponsiveTable: UnwrapRef<typeof import('./src/composables/useTaraResponsiveTable')['useTaraResponsiveTable']>
+    readonly useTaraUnsavedChangesGuard: UnwrapRef<typeof import('./src/composables/useTaraUnsavedChangesGuard')['useTaraUnsavedChangesGuard']>
+    readonly useTaraUnsavedState: UnwrapRef<typeof import('./src/composables/useTaraUnsavedChangesGuard')['useTaraUnsavedState']>
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>
     readonly useTemplateRefsList: UnwrapRef<typeof import('@vueuse/core')['useTemplateRefsList']>
     readonly useTextDirection: UnwrapRef<typeof import('@vueuse/core')['useTextDirection']>
@@ -779,5 +856,6 @@ declare module 'vue' {
     readonly watchTriggerable: UnwrapRef<typeof import('@vueuse/core')['watchTriggerable']>
     readonly watchWithFilter: UnwrapRef<typeof import('@vueuse/core')['watchWithFilter']>
     readonly whenever: UnwrapRef<typeof import('@vueuse/core')['whenever']>
+    readonly withApiRetry: UnwrapRef<typeof import('./src/utils/api')['withApiRetry']>
   }
 }

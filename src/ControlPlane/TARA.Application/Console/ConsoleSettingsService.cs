@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using TARA.Application.Abstractions;
 using TARA.Common.Sandbox;
 
 namespace TARA.Application.Console;
@@ -7,15 +10,51 @@ public sealed class ConsoleSettingsService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private readonly string _settingsPath;
+    private readonly IAppCache? _cache;
+    private readonly string _cacheKey;
 
-    public ConsoleSettingsService(string managementAppFolder = "TARA.Management.API")
+    public ConsoleSettingsService(string managementAppFolder = "TARA.Management.API", IAppCache? cache = null)
     {
         var filesRoot = SandboxPathResolver.GetSandboxSharedFilesDirectory(managementAppFolder);
         Directory.CreateDirectory(filesRoot);
         _settingsPath = Path.Combine(filesRoot, "console-settings.json");
+        _cache = cache;
+        var pathHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_settingsPath)))[..16].ToLowerInvariant();
+        _cacheKey = $"console:settings:{pathHash}";
     }
 
     public async Task<ConsoleSiteSettings> GetAsync(CancellationToken cancellationToken)
+    {
+        if (_cache is not { Enabled: true })
+            return await LoadAsync(cancellationToken);
+
+        var cached = await _cache.GetOrCreateAsync(
+            _cacheKey,
+            _ => LoadAsync(cancellationToken),
+            new CacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60),
+                Tags = [CacheTags.ConsoleSettings],
+            },
+            cancellationToken);
+
+        return cached ?? new ConsoleSiteSettings();
+    }
+
+    public async Task<ConsoleSiteSettings> SaveAsync(ConsoleSiteSettings settings, CancellationToken cancellationToken)
+    {
+        await using (var stream = File.Create(_settingsPath))
+        {
+            await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+        }
+
+        if (_cache is { Enabled: true })
+            _cache.RemoveByTag(CacheTags.ConsoleSettings);
+
+        return settings;
+    }
+
+    private async Task<ConsoleSiteSettings> LoadAsync(CancellationToken cancellationToken)
     {
         if (!File.Exists(_settingsPath))
         {
@@ -25,13 +64,6 @@ public sealed class ConsoleSettingsService
         await using var stream = File.OpenRead(_settingsPath);
         return await JsonSerializer.DeserializeAsync<ConsoleSiteSettings>(stream, JsonOptions, cancellationToken)
             ?? new ConsoleSiteSettings();
-    }
-
-    public async Task<ConsoleSiteSettings> SaveAsync(ConsoleSiteSettings settings, CancellationToken cancellationToken)
-    {
-        await using var stream = File.Create(_settingsPath);
-        await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
-        return settings;
     }
 }
 

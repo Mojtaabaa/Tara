@@ -103,7 +103,7 @@ whenReady(load)
     <template v-if="canIntegrations && enterprise && consumersEnabled">
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-consumers-table">
-          <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.consumers.prefix') }}</th><th>{{ t('links.l4.consumers.scopes') }}</th><th>{{ t('links.l4.consumers.status') }}</th><th>{{ t('links.l4.consumers.expires') }}</th><th>{{ t('links.l4.consumers.lastUsed') }}</th><th>{{ t('links.l4.consumers.totalRequests') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.consumers.prefix') }}</th><th scope="col">{{ t('links.l4.consumers.scopes') }}</th><th scope="col">{{ t('links.l4.consumers.status') }}</th><th scope="col">{{ t('links.l4.consumers.expires') }}</th><th scope="col">{{ t('links.l4.consumers.lastUsed') }}</th><th scope="col">{{ t('links.l4.consumers.totalRequests') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in consumers" :key="row.id" :data-testid="`l4-consumer-row-${row.name}`">
               <td>{{ row.name }}</td><td dir="ltr" class="text-caption">{{ row.keyPrefix }}…</td>
@@ -133,7 +133,7 @@ whenReady(load)
       <VCardText>
         <VRow>
           <VCol cols="12" md="6"><VTextField v-model="form.name" :label="t('links.l4.common.name')" data-testid="l4-consumer-name" /></VCol>
-          <VCol cols="12" md="6"><VTextField v-model="form.expiresUtc" type="datetime-local" :label="t('links.l4.consumers.expires')" /></VCol>
+          <VCol cols="12" md="6"><TaraDatePicker v-model="form.expiresUtc" type="datetime-local" :label="t('links.l4.consumers.expires')" /></VCol>
           <VCol cols="12"><VTextField v-model="form.scopes" :label="t('links.l4.consumers.scopes')" :hint="t('links.l4.consumers.scopesHint')" persistent-hint dir="ltr" data-testid="l4-consumer-scopes" /></VCol>
           <VCol cols="12" md="6"><VTextField v-model="form.allowedIpCidrs" :label="t('links.l4.consumers.allowedIps')" dir="ltr" :hint="t('links.l4.common.commaHint')" persistent-hint /></VCol>
           <VCol cols="12" md="3"><VSelect v-model="form.applicationId" :items="applications.map(a => ({ title: a.name, value: a.id }))" :label="t('links.l4.common.application')" clearable /></VCol>
@@ -162,7 +162,7 @@ whenReady(load)
         <div class="d-flex justify-space-between mb-2"><span>{{ t('links.l4.consumers.totalRequests') }}</span><strong>{{ usage.totalRequests }}</strong></div>
         <div class="d-flex justify-space-between mb-2"><span>{{ t('links.l4.consumers.last24h') }}</span><strong>{{ usage.requestsLast24h }}</strong></div>
         <div class="d-flex justify-space-between mb-2"><span>{{ t('links.l4.consumers.quotaPerMinute') }}</span><strong>{{ usage.quotaPerMinute || '∞' }}</strong></div>
-        <VTable density="compact"><thead><tr><th>{{ t('links.l4.consumers.hour') }}</th><th>{{ t('links.l4.consumers.requests') }}</th></tr></thead>
+        <VTable density="compact"><thead><tr><th scope="col">{{ t('links.l4.consumers.hour') }}</th><th scope="col">{{ t('links.l4.consumers.requests') }}</th></tr></thead>
           <tbody><tr v-for="bucket in usage.recentBuckets" :key="bucket.hourUtc"><td>{{ formatL4Date(bucket.hourUtc) }}</td><td>{{ bucket.requests }}</td></tr></tbody></VTable>
       </VCardText>
       <VCardActions><VSpacer /><VBtn variant="text" @click="usageDialog = false">{{ t('links.l4.common.close') }}</VBtn></VCardActions>

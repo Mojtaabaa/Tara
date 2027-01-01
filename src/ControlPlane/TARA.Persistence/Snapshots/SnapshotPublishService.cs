@@ -19,7 +19,8 @@ public sealed class SnapshotPublishService(
     GatewaySnapshotCompiler gatewayCompiler,
     LinkSnapshotCompiler linkCompiler,
     IOutboxWriter outbox,
-    ReleaseAdminService releases)
+    ReleaseAdminService releases,
+    ICacheInvalidationPublisher? cacheInvalidation = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -57,6 +58,7 @@ public sealed class SnapshotPublishService(
             sha256,
             linkDocument,
             cancellationToken);
+        await InvalidateHealthAsync(environmentId, cancellationToken);
 
         await LkgSnapshotWriter.WriteAsync(nextVersion, reverseProxyElement, sha256, cancellationToken);
         await LinkSnapshotCompiler.WriteAsync(
@@ -88,6 +90,7 @@ public sealed class SnapshotPublishService(
         var linkDocument = ExtractLinkDocument(version.PayloadJson, environmentId);
 
         await PersistActivatedVersionAsync(environmentId, version.VersionNumber, version.Sha256, cancellationToken);
+        await InvalidateHealthAsync(environmentId, cancellationToken);
 
         await LkgSnapshotWriter.WriteAsync(
             version.VersionNumber,
@@ -194,6 +197,18 @@ public sealed class SnapshotPublishService(
 
         await PersistCoreAsync();
     }
+
+    private Task InvalidateHealthAsync(Guid environmentId, CancellationToken cancellationToken) =>
+        cacheInvalidation is null
+            ? Task.CompletedTask
+            : cacheInvalidation.PublishAsync(
+                new CacheInvalidationMessage
+                {
+                    Aggregate = "Configuration",
+                    EntityId = environmentId.ToString("N"),
+                    Tags = [CacheTags.EnvironmentHealth(environmentId)],
+                },
+                cancellationToken);
 
     private static JsonElement ExtractReverseProxyElement(string payloadJson)
     {

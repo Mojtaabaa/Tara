@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
+using TARA.Persistence.Caching;
 
 namespace TARA.Persistence.Links;
 
@@ -30,11 +32,14 @@ public sealed class LinkCacheMetrics
 /// </summary>
 public sealed class LinkCacheService : IAsyncDisposable
 {
+    private const int MaxMemoryEntries = 5000;
+
     private readonly IConfiguration _configuration;
     private readonly ILogger<LinkCacheService> _logger;
     private readonly LinkCacheMetrics _metrics;
     private readonly ConcurrentDictionary<string, MemoryEntry> _memory = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Guid, long> _versions = new();
+    private readonly KeyedAsyncLock _singleFlight = new();
     private readonly SemaphoreSlim _connectGate = new(1, 1);
     private IConnectionMultiplexer? _multiplexer;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -49,6 +54,8 @@ public sealed class LinkCacheService : IAsyncDisposable
     public LinkCacheMetrics Metrics => _metrics;
     public bool Enabled => _configuration.GetValue("Tara:Link:Cache:Enabled", false);
     private string Provider => (_configuration["Tara:Link:Cache:Provider"] ?? "Memory").Trim();
+    private bool UseRedis => string.Equals(Provider, "Redis", StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(RedisConnectionString());
 
     public async Task<T> GetOrCreateAsync<T>(
         Guid environmentId,
@@ -65,68 +72,58 @@ public sealed class LinkCacheService : IAsyncDisposable
         var key = BuildKey(environmentId, scopeKey, cacheKey, version);
         var effectiveTtl = ttl ?? TimeSpan.FromSeconds(Math.Clamp(_configuration.GetValue("Tara:Link:Cache:TtlSeconds", 30), 1, 3600));
 
-        if (string.Equals(Provider, "Redis", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(RedisConnectionString()))
+        if (await TryReadAsync<T>(key, cancellationToken) is { Found: true } existing)
         {
-            try
-            {
-                var db = await GetDatabaseAsync(cancellationToken);
-                var stored = await db.StringGetAsync(key);
-                if (stored.HasValue)
-                {
-                    var value = JsonSerializer.Deserialize<T>(stored.ToString(), JsonOptions);
-                    if (value is not null)
-                    {
-                        _metrics.Hit();
-                        return value;
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _metrics.Error();
-                _logger.LogWarning(ex, "Redis cache read failed; falling back to source.");
-            }
+            _metrics.Hit();
+            return existing.Value!;
         }
-        else if (_memory.TryGetValue(key, out var entry) && entry.ExpiresUtc > DateTime.UtcNow)
+
+        // Single-flight per cache key so concurrent misses do not stampede SQL/Redis.
+        using var lease = await _singleFlight.AcquireAsync(key, cancellationToken);
+
+        if (await TryReadAsync<T>(key, cancellationToken) is { Found: true } filled)
         {
-            try
-            {
-                var value = (T)entry.Value;
-                _metrics.Hit();
-                return value;
-            }
-            catch (InvalidCastException)
-            {
-                _memory.TryRemove(key, out _);
-            }
+            _metrics.Hit();
+            return filled.Value!;
         }
 
         _metrics.Miss();
         var result = await factory(cancellationToken);
-        if (string.Equals(Provider, "Redis", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(RedisConnectionString()))
+        await TryWriteAsync(key, result, effectiveTtl, cancellationToken);
+        return result;
+    }
+
+    /// <summary>Single-key invalidation for the current environment version.</summary>
+    public async Task<bool> InvalidateKeyAsync(
+        Guid environmentId,
+        string scopeKey,
+        string cacheKey,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enabled)
+            return false;
+
+        var version = await GetVersionAsync(environmentId, cancellationToken);
+        var key = BuildKey(environmentId, scopeKey, cacheKey, version);
+        var removed = _memory.TryRemove(key, out _);
+        if (UseRedis)
         {
             try
             {
                 var db = await GetDatabaseAsync(cancellationToken);
-                await db.StringSetAsync(key, JsonSerializer.Serialize(result, JsonOptions), effectiveTtl);
+                var redisRemoved = await db.KeyDeleteAsync(key);
+                removed = removed || redisRemoved;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _metrics.Error();
-                _logger.LogWarning(ex, "Redis cache write failed.");
+                _logger.LogWarning(ex, "Redis cache key invalidation failed.");
             }
-        }
-        else
-        {
-            if (_memory.Count > 5000)
-            {
-                foreach (var pair in _memory.Where(p => p.Value.ExpiresUtc <= DateTime.UtcNow).Take(1000))
-                    _memory.TryRemove(pair.Key, out _);
-            }
-            _memory[key] = new MemoryEntry(result!, DateTime.UtcNow.Add(effectiveTtl));
         }
 
-        return result;
+        if (removed)
+            _metrics.Invalidated();
+        return removed;
     }
 
     public async Task InvalidateEnvironmentAsync(Guid environmentId, CancellationToken cancellationToken = default)
@@ -134,7 +131,7 @@ public sealed class LinkCacheService : IAsyncDisposable
         var next = Interlocked.Increment(ref _versionCounter);
         _versions[environmentId] = next;
         _metrics.Invalidated();
-        if (string.Equals(Provider, "Redis", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(RedisConnectionString()))
+        if (UseRedis)
         {
             try
             {
@@ -150,9 +147,87 @@ public sealed class LinkCacheService : IAsyncDisposable
         }
     }
 
+    private async Task<(bool Found, T? Value)> TryReadAsync<T>(string key, CancellationToken cancellationToken)
+    {
+        if (UseRedis)
+        {
+            try
+            {
+                var db = await GetDatabaseAsync(cancellationToken);
+                var stored = await db.StringGetAsync(key);
+                if (stored.HasValue)
+                {
+                    var value = JsonSerializer.Deserialize<T>(stored.ToString(), JsonOptions);
+                    if (value is not null)
+                        return (true, value);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _metrics.Error();
+                _logger.LogWarning(ex, "Redis cache read failed; falling back to source.");
+            }
+
+            return (false, default);
+        }
+
+        if (_memory.TryGetValue(key, out var entry) && entry.ExpiresUtc > DateTime.UtcNow)
+        {
+            try
+            {
+                return (true, (T)entry.Value);
+            }
+            catch (InvalidCastException)
+            {
+                _memory.TryRemove(key, out _);
+                _metrics.Error();
+            }
+        }
+        else if (entry is not null)
+        {
+            _memory.TryRemove(key, out _);
+        }
+
+        return (false, default);
+    }
+
+    private async Task TryWriteAsync<T>(string key, T result, TimeSpan effectiveTtl, CancellationToken cancellationToken)
+    {
+        if (UseRedis)
+        {
+            try
+            {
+                var db = await GetDatabaseAsync(cancellationToken);
+                await db.StringSetAsync(key, JsonSerializer.Serialize(result, JsonOptions), effectiveTtl);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _metrics.Error();
+                _logger.LogWarning(ex, "Redis cache write failed.");
+            }
+
+            return;
+        }
+
+        if (_memory.Count > MaxMemoryEntries)
+        {
+            var now = DateTime.UtcNow;
+            foreach (var pair in _memory.Where(p => p.Value.ExpiresUtc <= now).Take(1000))
+                _memory.TryRemove(pair.Key, out _);
+
+            if (_memory.Count > MaxMemoryEntries)
+            {
+                foreach (var pair in _memory.OrderBy(p => p.Value.ExpiresUtc).Take(_memory.Count - MaxMemoryEntries).ToArray())
+                    _memory.TryRemove(pair.Key, out _);
+            }
+        }
+
+        _memory[key] = new MemoryEntry(result!, DateTime.UtcNow.Add(effectiveTtl));
+    }
+
     private async Task<long> GetVersionAsync(Guid environmentId, CancellationToken cancellationToken)
     {
-        if (string.Equals(Provider, "Redis", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(RedisConnectionString()))
+        if (UseRedis)
         {
             try
             {
@@ -173,8 +248,8 @@ public sealed class LinkCacheService : IAsyncDisposable
 
     private static string BuildKey(Guid environmentId, string scopeKey, string cacheKey, long version)
     {
-        var scopeHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(scopeKey))).ToLowerInvariant()[..24];
-        var keyHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey))).ToLowerInvariant();
+        var scopeHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(scopeKey))).ToLowerInvariant()[..24];
+        var keyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey))).ToLowerInvariant();
         return $"tara:lnk:cache:{environmentId:N}:v{version}:{scopeHash}:{keyHash}";
     }
 

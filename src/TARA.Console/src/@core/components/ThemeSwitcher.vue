@@ -6,6 +6,7 @@ const props = defineProps<{
   themes: ThemeSwitcherTheme[]
 }>()
 
+const { t } = useI18n()
 const configStore = useConfigStore()
 
 const selectedItem = ref([configStore.theme])
@@ -18,40 +19,46 @@ watch(
   },
   { deep: true },
 )
+
+function themeLabel(name: string) {
+  return t(`theme.${name}`)
+}
 </script>
 
 <template>
-  <IconBtn>
+  <IconBtn :aria-label="t('theme.switch')" :title="t('theme.switch')">
     <VIcon :icon="props.themes.find(t => t.name === configStore.theme)?.icon" />
 
     <VTooltip
       activator="parent"
-      open-delay="1000"
+      open-delay="600"
       scroll-strategy="close"
     >
-      <span class="text-capitalize">{{ configStore.theme }}</span>
+      <span>{{ t('theme.switch') }}: {{ themeLabel(configStore.theme) }}</span>
     </VTooltip>
     <VMenu
       activator="parent"
       offset="15px"
-      width="160"
+      width="190"
     >
       <VList
         v-model:selected="selectedItem"
         mandatory
+        :aria-label="t('theme.switch')"
       >
         <VListItem
           v-for="{ name, icon } in props.themes"
           :key="name"
           :value="name"
           :prepend-icon="icon"
+          :append-icon="configStore.theme === name ? 'ri-check-line' : undefined"
           color="primary"
-          class="text-capitalize px-4"
+          class="px-4"
+          role="menuitemradio"
+          :aria-checked="configStore.theme === name"
           @click="() => { configStore.theme = name }"
         >
-          <VListItemTitle class="text-capitalize">
-            {{ name }}
-          </VListItemTitle>
+          <VListItemTitle>{{ themeLabel(name) }}</VListItemTitle>
         </VListItem>
       </VList>
     </VMenu>

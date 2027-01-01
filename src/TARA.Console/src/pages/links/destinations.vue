@@ -309,14 +309,14 @@ whenReady(loadData)
         <VTable density="compact" data-testid="destinations-table">
           <thead>
             <tr>
-              <th>{{ t('links.l3.destinations.name') }}</th>
-              <th>{{ t('links.l3.destinations.targetUrl') }}</th>
-              <th>{{ t('links.l3.destinations.priority') }}</th>
-              <th>{{ t('links.l3.destinations.weight') }}</th>
-              <th>{{ t('links.l3.destinations.flags') }}</th>
-              <th>{{ t('links.l3.destinations.schedule') }}</th>
-              <th>{{ t('links.l3.destinations.health') }}</th>
-              <th />
+              <th scope="col">{{ t('links.l3.destinations.name') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.targetUrl') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.priority') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.weight') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.flags') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.schedule') }}</th>
+              <th scope="col">{{ t('links.l3.destinations.health') }}</th>
+              <th scope="col" />
             </tr>
           </thead>
           <tbody>
@@ -367,8 +367,8 @@ whenReady(loadData)
           <VCol cols="12" md="6">
             <VSelect v-model="form.healthCheckPolicyId" :items="healthPolicyItems" :label="t('links.l3.destinations.healthPolicy')" clearable />
           </VCol>
-          <VCol cols="12" md="6"><VTextField v-model="form.startAt" type="datetime-local" :label="t('links.l3.destinations.startAt')" /></VCol>
-          <VCol cols="12" md="6"><VTextField v-model="form.expiresAt" type="datetime-local" :label="t('links.l3.destinations.expiresAt')" /></VCol>
+          <VCol cols="12" md="6"><TaraDatePicker v-model="form.startAt" type="datetime-local" :label="t('links.l3.destinations.startAt')" /></VCol>
+          <VCol cols="12" md="6"><TaraDatePicker v-model="form.expiresAt" type="datetime-local" :label="t('links.l3.destinations.expiresAt')" /></VCol>
           <VCol cols="12" md="6"><VTextField v-model="form.tags" :label="t('links.l3.destinations.tags')" /></VCol>
           <VCol cols="12" md="6"><VTextField v-model="form.description" :label="t('links.l3.destinations.description')" /></VCol>
           <VCol cols="12"><VTextField v-model="form.metadata" :label="t('links.l3.destinations.metadata')" :hint="t('links.l3.destinations.metadataHint')" persistent-hint dir="ltr" /></VCol>

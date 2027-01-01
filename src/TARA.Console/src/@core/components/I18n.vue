@@ -10,35 +10,35 @@ const props = withDefaults(defineProps<Props>(), {
   location: 'bottom end',
 })
 
-const { locale } = useI18n({ useScope: 'global' })
+const { locale, t } = useI18n({ useScope: 'global' })
 </script>
 
 <template>
-  <IconBtn>
+  <IconBtn :aria-label="t('language.select')" :title="t('language.select')">
     <VIcon icon="ri-translate-2" />
 
-    <!-- Menu -->
     <VMenu
       activator="parent"
       :location="props.location"
       offset="15px"
-      width="160"
+      width="170"
     >
-      <!-- List -->
       <VList
         :selected="[locale]"
         color="primary"
         mandatory
+        :aria-label="t('language.select')"
       >
-        <!-- List item -->
         <VListItem
           v-for="lang in props.languages"
           :key="lang.i18nLang"
           class="px-4"
           :value="lang.i18nLang"
+          role="menuitemradio"
+          :aria-checked="locale === lang.i18nLang"
+          :append-icon="locale === lang.i18nLang ? 'ri-check-line' : undefined"
           @click="locale = lang.i18nLang"
         >
-          <!-- Language label -->
           <VListItemTitle>
             {{ lang.label }}
           </VListItemTitle>

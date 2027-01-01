@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import type { Notification } from '@layouts/types'
 import {
   USER_GUIDE_SCENARIO_CUSTOMER_URL,
   USER_GUIDE_URL,
@@ -9,7 +8,14 @@ import {
 const STORAGE_KEY = 'tara-console-inbox-v1'
 const WELCOME_SEEN_PREFIX = 'tara-welcome-v1:'
 
-export type TaraInboxNotification = Notification & {
+export interface TaraInboxNotification {
+  id: number
+  title: string
+  subtitle: string
+  time: string
+  color?: string
+  isSeen: boolean
+  icon: string
   href?: string
   routeName?: string
   kind?: 'welcome'

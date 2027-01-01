@@ -32,7 +32,7 @@ Change all secrets before a real production go-live; set `SeedDefaults` to `fals
 
 ## Analytics history (console charts)
 
-Management API samples live proxy metrics when `Tara:Analytics:ProxyBaseUri` points at the proxy admin/metrics base (sandbox default `http://127.0.0.1:5081`). Rollups are stored in SQL (`ops.AnalyticsRollups`); apply migration **P9** after upgrade.
+Management API samples live proxy metrics when `Tara:Analytics:ProxyBaseUri` points at the proxy admin/metrics base (sandbox default `http://127.0.0.1:5080`). Rollups are stored in SQL (`ops.AnalyticsRollups`); apply migration **P9** after upgrade.
 
 | Key | Default | Purpose |
 |-----|---------|---------|

@@ -98,7 +98,7 @@ whenReady(load)
       <TaraPageCard :title="t('links.l4.applications.listTitle')" class="mb-4">
         <div class="tara-table-responsive">
           <VTable density="compact" data-testid="l4-apps-table">
-            <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.applications.externalKey') }}</th><th>{{ t('links.l4.applications.owner') }}</th><th>{{ t('links.l4.applications.defaultDomain') }}</th><th /></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.applications.externalKey') }}</th><th scope="col">{{ t('links.l4.applications.owner') }}</th><th scope="col">{{ t('links.l4.applications.defaultDomain') }}</th><th scope="col" /></tr></thead>
             <tbody>
               <tr v-for="app in applications" :key="app.id" :data-testid="`l4-app-row-${app.name}`">
                 <td>{{ app.name }}</td><td dir="ltr">{{ app.externalKey ?? '—' }}</td><td>{{ app.owner }}</td><td>{{ domains.find(d => d.id === app.defaultDomainId)?.host ?? '—' }}</td>
@@ -118,7 +118,7 @@ whenReady(load)
         </VRow>
         <div class="tara-table-responsive">
           <VTable density="compact" data-testid="l4-app-links-table">
-            <thead><tr><th>{{ t('links.l4.applications.link') }}</th><th>{{ t('links.l4.common.application') }}</th><th>{{ t('links.l4.applications.owner') }}</th><th>{{ t('links.l4.applications.status') }}</th><th /></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.l4.applications.link') }}</th><th scope="col">{{ t('links.l4.common.application') }}</th><th scope="col">{{ t('links.l4.applications.owner') }}</th><th scope="col">{{ t('links.l4.applications.status') }}</th><th scope="col" /></tr></thead>
             <tbody>
               <tr v-for="link in filteredLinks" :key="link.id">
                 <td>{{ link.title }}</td><td>{{ applicationName(link.applicationId) }}</td><td>{{ link.owner ?? '—' }}</td><td>{{ link.status }}</td>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using TARA.Application.Abstractions;
 using TARA.Application.Configuration;
 using TARA.Contracts.Configuration;
 using TARA.Contracts.Health;
@@ -13,7 +14,8 @@ namespace TARA.Persistence.Nodes;
 
 public sealed class ProxyNodeSyncService(
     TaraDbContext db,
-    ConfigurationPortabilityService configurationExport)
+    ConfigurationPortabilityService configurationExport,
+    ICacheInvalidationPublisher? cacheInvalidation = null)
 {
     private static readonly TimeSpan OnlineWindow = TimeSpan.FromSeconds(90);
 
@@ -64,6 +66,7 @@ public sealed class ProxyNodeSyncService(
 
         db.ProxyNodes.Add(node);
         await db.SaveChangesAsync(cancellationToken);
+        await InvalidateHealthAsync(environmentId, cancellationToken);
         return MapDto(node);
     }
 
@@ -102,6 +105,7 @@ public sealed class ProxyNodeSyncService(
 
         node.ClientCertificateThumbprint = normalized;
         await db.SaveChangesAsync(cancellationToken);
+        await InvalidateHealthAsync(environmentId, cancellationToken);
         return MapDto(node);
     }
 
@@ -171,6 +175,7 @@ public sealed class ProxyNodeSyncService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await InvalidateHealthAsync(node.EnvironmentId, cancellationToken);
     }
 
     public async Task<NodeSnapshotPullResult> PullSnapshotAsync(
@@ -284,7 +289,20 @@ public sealed class ProxyNodeSyncService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await InvalidateHealthAsync(node.EnvironmentId, cancellationToken);
     }
+
+    private Task InvalidateHealthAsync(Guid environmentId, CancellationToken cancellationToken) =>
+        cacheInvalidation is null
+            ? Task.CompletedTask
+            : cacheInvalidation.PublishAsync(
+                new CacheInvalidationMessage
+                {
+                    Aggregate = "Node",
+                    EntityId = environmentId.ToString("N"),
+                    Tags = [CacheTags.EnvironmentHealth(environmentId)],
+                },
+                cancellationToken);
 
     public async Task<(string Name, Guid EnvironmentId)?> GetNodeIdentityAsync(
         Guid nodeId,

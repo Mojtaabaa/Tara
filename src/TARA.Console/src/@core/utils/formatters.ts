@@ -1,4 +1,5 @@
 import { isToday } from './helpers'
+import { activeTaraLocale, formatTaraDate, formatTaraTime } from '@/utils/taraDate'
 
 export const avatarText = (value: string) => {
   if (!value)
@@ -16,33 +17,25 @@ export const kFormatter = (num: number) => {
 }
 
 /**
- * Format and return date in Humanize format
- * Intl docs: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/format
- * Intl Constructor: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat
- * @param {string} value date to format
- * @param {Intl.DateTimeFormatOptions} formatting Intl object to format with
+ * Format and return date in the active language calendar (Jalali for fa, Gregorian for en).
  */
-export const formatDate = (value: string, formatting: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) => {
+export const formatDate = (value: string, _formatting: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) => {
   if (!value)
     return value
 
-  return new Intl.DateTimeFormat('en-US', formatting).format(new Date(value))
+  return formatTaraDate(value, activeTaraLocale.value)
 }
 
 /**
- * Return short human friendly month representation of date
- * Can also convert date to only time if date is of today (Better UX)
- * @param {string} value date to format
- * @param {boolean} toTimeForCurrentDay Shall convert to time if day is today/current
+ * Return short human friendly month representation of date in the active language calendar.
+ * For fa this is a Jalali date; for en a Gregorian date; today's date can show time only.
  */
 export const formatDateToMonthShort = (value: string, toTimeForCurrentDay = true) => {
   const date = new Date(value)
-  let formatting: Record<string, string> = { month: 'short', day: 'numeric' }
-
   if (toTimeForCurrentDay && isToday(date))
-    formatting = { hour: 'numeric', minute: 'numeric' }
+    return formatTaraTime(date, activeTaraLocale.value, { seconds: false })
 
-  return new Intl.DateTimeFormat('en-US', formatting).format(new Date(value))
+  return formatTaraDate(date, activeTaraLocale.value)
 }
 
 export const prefixWithPlus = (value: number) => value > 0 ? `+${value}` : value

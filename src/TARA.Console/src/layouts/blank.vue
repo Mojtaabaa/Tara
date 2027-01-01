@@ -23,8 +23,10 @@ watch([isFallbackStateActive, refLoadingIndicator], () => {
   <AppLoadingIndicator ref="refLoadingIndicator" />
 
   <div
+    id="main-content"
     class="layout-wrapper layout-blank"
     data-allow-mismatch
+    tabindex="-1"
   >
     <RouterView #="{Component}">
       <Suspense

@@ -22,6 +22,7 @@ const { t } = useI18n()
     :density="props.density"
     :show-first-last-page="props.showFirstLastPage"
     class="tara-pagination"
+    :aria-label="t('pagination.label')"
   >
     <template
       v-if="showFirstLastPage"
@@ -36,6 +37,7 @@ const { t } = useI18n()
             v-bind="mergeProps(slot, tipProps)"
             :icon="slot.icon"
             :disabled="slot.disabled"
+            :aria-label="t('pagination.first')"
             variant="tonal"
             @click="slot.onClick"
           />
@@ -52,6 +54,7 @@ const { t } = useI18n()
             v-bind="mergeProps(slot, tipProps)"
             :icon="slot.icon"
             :disabled="slot.disabled"
+            :aria-label="t('pagination.prev')"
             variant="tonal"
             @click="slot.onClick"
           />
@@ -68,6 +71,8 @@ const { t } = useI18n()
           <VBtn
             v-bind="mergeProps(item.props, tipProps)"
             :color="item.isActive ? 'primary' : undefined"
+            :aria-label="t('pagination.page', { page: item.page })"
+            :aria-current="item.isActive ? 'page' : undefined"
             variant="tonal"
           >
             {{ item.page }}
@@ -78,6 +83,7 @@ const { t } = useI18n()
         v-else
         v-bind="item.props"
         variant="tonal"
+        disabled
       >
         {{ item.page }}
       </VBtn>
@@ -92,6 +98,7 @@ const { t } = useI18n()
             v-bind="mergeProps(slot, tipProps)"
             :icon="slot.icon"
             :disabled="slot.disabled"
+            :aria-label="t('pagination.next')"
             variant="tonal"
             @click="slot.onClick"
           />
@@ -111,6 +118,7 @@ const { t } = useI18n()
             v-bind="mergeProps(slot, tipProps)"
             :icon="slot.icon"
             :disabled="slot.disabled"
+            :aria-label="t('pagination.last')"
             variant="tonal"
             @click="slot.onClick"
           />

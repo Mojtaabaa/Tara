@@ -121,7 +121,7 @@ whenReady(load)
       </VRow>
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-webhooks-table">
-          <thead><tr><th>{{ t('links.l4.common.name') }}</th><th>{{ t('links.l4.webhooks.url') }}</th><th>{{ t('links.l4.webhooks.events') }}</th><th>{{ t('links.l4.webhooks.status') }}</th><th>{{ t('links.l4.webhooks.secretRotated') }}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.name') }}</th><th scope="col">{{ t('links.l4.webhooks.url') }}</th><th scope="col">{{ t('links.l4.webhooks.events') }}</th><th scope="col">{{ t('links.l4.webhooks.status') }}</th><th scope="col">{{ t('links.l4.webhooks.secretRotated') }}</th><th scope="col" /></tr></thead>
           <tbody>
             <tr v-for="row in webhooks" :key="row.id" :data-testid="`l4-webhook-row-${row.name}`">
               <td>{{ row.name }}<div class="text-caption text-medium-emphasis">{{ row.description }}</div></td>

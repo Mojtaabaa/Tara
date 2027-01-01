@@ -173,43 +173,40 @@ onMounted(() => {
     guide-anchor="#scenario-step-publish"
     text-key="consoleHelp.settings"
   />
-  <VCard class="mb-4">
-    <VCardTitle>{{ t('settings.title') }}</VCardTitle>
-    <VCardText>
+  <TaraPageCard
+    :title="t('settings.title')"
+    :loading="loading"
+  >
       <VAlert
         v-if="!auth.isAdmin"
         type="info"
         class="mb-4"
+        role="status"
       >
         {{ t('settings.adminOnly') }}
       </VAlert>
-      <VAlert
+      <TaraErrorState
         v-if="error"
-        type="error"
+        :message="error"
+        compact
+        :show-retry="false"
         class="mb-4"
-        closable
-        @click:close="error = null"
-      >
-        {{ error }}
-      </VAlert>
+      />
       <VAlert
         v-if="message"
         type="success"
         class="mb-4"
         closable
+        role="status"
+        aria-live="polite"
         @click:close="message = null"
       >
         {{ message }}
       </VAlert>
-      <div
+      <TaraLoadingState
         v-if="loading"
-        class="text-center py-8"
-      >
-        <VProgressCircular
-          indeterminate
-          color="primary"
-        />
-      </div>
+        variant="skeleton"
+      />
       <template v-else-if="form">
         <VForm ref="settingsFormRef">
           <VAlert
@@ -521,35 +518,37 @@ onMounted(() => {
             />
           </template>
         </VTextField>
-        <VBtn
+        <TaraActionButton
           v-if="auth.isAdmin"
+          action="submit"
           size="small"
-          variant="tonal"
           class="mb-4"
           @click="testWebhook"
         >
           {{ t('settings.slaAlertTest') }}
-        </VBtn>
+        </TaraActionButton>
         <VAlert
           v-if="webhookTestMessage"
           type="info"
           density="compact"
           class="mb-4"
+          role="status"
+          aria-live="polite"
         >
           {{ webhookTestMessage }}
         </VAlert>
 
-          <VBtn
+        <div class="d-flex justify-end mt-4">
+          <TaraActionButton
             v-if="auth.isAdmin"
-            color="primary"
-            class="mt-4"
+            action="save"
             :loading="saving"
             @click="save"
           >
             {{ t('settings.save') }}
-          </VBtn>
+          </TaraActionButton>
+        </div>
         </VForm>
       </template>
-    </VCardText>
-  </VCard>
+  </TaraPageCard>
 </template>

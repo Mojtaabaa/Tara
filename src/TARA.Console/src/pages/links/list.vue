@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import type { TaraActionMenuItem } from '@/design-system/actions'
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
 
 const { t } = useI18n()
+const { formatDate, formatDateTime } = useTaraLocaleFormat()
 const router = useRouter()
 const linkCaps = useLinkCapabilitiesStore()
+const notify = useTaraNotify()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
 interface LinkRow {
@@ -33,7 +37,7 @@ const page = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
 const error = ref<string | null>(null)
-const notice = ref<string | null>(null)
+const searchInput = ref('')
 const q = ref('')
 const status = ref('all')
 const onlyDeleted = ref(false)
@@ -41,12 +45,48 @@ const domainId = ref('')
 const domains = ref<DomainDto[]>([])
 const selected = ref<string[]>([])
 const busy = ref(false)
-const copyMessage = ref<string | null>(null)
 const pending = ref<{ action: ConfirmAction; row: LinkRow } | null>(null)
 const confirmAck = ref(false)
+let loadSequence = 0
+let loadController: AbortController | null = null
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 const effectiveStatus = computed(() => onlyDeleted.value ? 'deleted' : status.value)
+const rangeFrom = computed(() => total.value === 0 ? 0 : (page.value - 1) * pageSize.value + 1)
+const rangeTo = computed(() => Math.min(page.value * pageSize.value, total.value))
+const hasActiveFilters = computed(() => !!searchInput.value || status.value !== 'all' || onlyDeleted.value || !!domainId.value)
+const tableHeaders = computed(() => {
+  const headers: Array<Record<string, unknown>> = []
+  if (linkCaps.can('links.bulk.manage'))
+    headers.push({ title: '', key: 'select', sortable: false, width: 48 })
+  headers.push(
+    { title: t('links.table.title'), key: 'title' },
+    { title: t('links.table.shortUrl'), key: 'shortUrl' },
+    { title: t('links.table.destination'), key: 'destination' },
+    { title: t('links.table.domain'), key: 'domain' },
+    { title: t('links.table.status'), key: 'status' },
+    { title: t('links.table.clicks'), key: 'clicks', align: 'end' },
+    { title: t('links.table.created'), key: 'created' },
+    { title: t('links.table.expires'), key: 'expires' },
+    { title: t('links.table.creator'), key: 'creator' },
+    { title: t('links.table.actions'), key: 'actions', sortable: false },
+  )
+  return headers
+})
+
+const applySearch = useDebounceFn(() => {
+  q.value = searchInput.value.trim()
+}, 250)
+watch(searchInput, applySearch)
+
+function clearFilters() {
+  searchInput.value = ''
+  q.value = ''
+  status.value = 'all'
+  onlyDeleted.value = false
+  domainId.value = ''
+  page.value = 1
+}
 const statusOptions = computed(() => [
   { title: t('links.status.all'), value: 'all' },
   { title: t('links.status.active'), value: 'active' },
@@ -64,22 +104,28 @@ const confirmCanSubmit = computed(() => {
 })
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => {
-    if (notice.value === message)
-      notice.value = null
-  }, 3500)
+  notify.success(message)
 }
 
 async function load() {
   if (!environmentId.value)
     return
+  const sequence = ++loadSequence
+  loadController?.abort()
+  const controller = new AbortController()
+  loadController = controller
   loading.value = true
   error.value = null
   try {
     await linkCaps.ensureLoaded()
+    if (controller.signal.aborted || sequence !== loadSequence)
+      return
     if (!linkCaps.enabled) {
-      rows.value = []
+      if (sequence === loadSequence) {
+        rows.value = []
+        total.value = 0
+        selected.value = []
+      }
       return
     }
     const [list, domainList] = await Promise.all([
@@ -91,28 +137,39 @@ async function load() {
           page: page.value,
           pageSize: pageSize.value,
         },
+        signal: controller.signal,
       }),
-      $api<DomainDto[]>(`/environments/${environmentId.value}/link-domains`),
+      $api<DomainDto[]>(`/environments/${environmentId.value}/link-domains`, {
+        signal: controller.signal,
+      }),
     ])
+    if (sequence !== loadSequence || controller.signal.aborted)
+      return
     rows.value = list.items ?? []
     total.value = list.total ?? 0
     domains.value = domainList ?? []
+    const visibleIds = new Set(rows.value.map(row => row.id))
+    selected.value = selected.value.filter(id => visibleIds.has(id))
     if (rows.value.length === 0 && page.value > 1)
       page.value = 1
   }
   catch (e) {
-    error.value = parseApiError(e)
+    if (sequence === loadSequence && !controller.signal.aborted)
+      error.value = parseApiError(e)
   }
   finally {
-    loading.value = false
+    if (sequence === loadSequence) {
+      loading.value = false
+      if (loadController === controller)
+        loadController = null
+    }
   }
 }
 
 async function copy(value: string) {
   try {
     await navigator.clipboard.writeText(value)
-    copyMessage.value = t('links.common.copied')
-    setTimeout(() => { copyMessage.value = null }, 2000)
+    showNotice(t('links.common.copied'))
   }
   catch {
     error.value = t('links.common.copyFailed')
@@ -211,13 +268,83 @@ async function bulk(action: 'enable' | 'disable') {
   finally { busy.value = false }
 }
 
-function statusColor(value: string) {
-  return value === 'Active' ? 'success' : value === 'Disabled' ? 'error' : value === 'Expired' ? 'warning' : 'default'
+const confirmTitle = computed(() => {
+  if (pending.value?.action === 'purge')
+    return t('links.confirm.purgeTitle')
+  if (pending.value?.action === 'restore')
+    return t('links.confirm.restoreTitle')
+  return t('links.confirm.deleteTitle')
+})
+
+const confirmAction = computed(() => {
+  if (pending.value?.action === 'purge')
+    return 'purge' as const
+  if (pending.value?.action === 'restore')
+    return 'restore' as const
+  return 'delete' as const
+})
+
+const confirmLabel = computed(() => {
+  if (pending.value?.action === 'purge')
+    return t('links.common.purge')
+  if (pending.value?.action === 'restore')
+    return t('links.common.restore')
+  return t('links.common.delete')
+})
+
+function rowActions(row: LinkRow): TaraActionMenuItem[] {
+  const items: TaraActionMenuItem[] = []
+  if (linkCaps.can('links.view'))
+    items.push({ title: t('links.common.details'), icon: 'ri-eye-line', to: `/links/${row.id}` })
+  if (linkCaps.can('links.update') && row.status !== 'Deleted') {
+    items.push({ title: t('links.common.edit'), icon: 'ri-pencil-line', to: { path: '/links/edit', query: { id: row.id } } })
+    items.push({
+      title: row.status === 'Disabled' ? t('links.common.enable') : t('links.common.disable'),
+      icon: 'ri-toggle-line',
+      onClick: () => toggle(row),
+    })
+  }
+  if (linkCaps.can('links.create') && row.status !== 'Deleted') {
+    items.push({
+      title: t('links.common.duplicate'),
+      icon: 'ri-file-copy-2-line',
+      onClick: () => duplicate(row),
+    })
+  }
+  if (row.status === 'Deleted' && linkCaps.can('links.restore')) {
+    items.push({
+      title: t('links.common.restore'),
+      icon: 'ri-restart-line',
+      onClick: () => askConfirm('restore', row),
+    })
+  }
+  if (row.status === 'Deleted' && linkCaps.can('links.purge')) {
+    items.push({
+      title: t('links.common.purge'),
+      icon: 'ri-delete-bin-7-line',
+      danger: true,
+      divider: true,
+      onClick: () => askConfirm('purge', row),
+    })
+  }
+  if (row.status !== 'Deleted' && linkCaps.can('links.delete')) {
+    items.push({
+      title: t('links.common.delete'),
+      icon: 'ri-delete-bin-6-line',
+      danger: true,
+      onClick: () => askConfirm('delete', row),
+    })
+  }
+  return items
 }
 
 watch([q, status, onlyDeleted, domainId], () => { page.value = 1; load() })
 watch(page, load)
 watch(environmentId, load)
+onBeforeUnmount(() => {
+  loadController?.abort()
+  loadController = null
+})
 whenReady(load)
 </script>
 
@@ -225,19 +352,23 @@ whenReady(load)
   <TaraEnvironmentBar />
   <TaraPageCard :title="t('links.menu.list')" :subtitle="t('links.list.subtitle')" :loading="loading">
     <template #actions>
-      <VBtn variant="tonal" prepend-icon="ri-refresh-line" :loading="loading" @click="load">{{ t('links.common.refresh') }}</VBtn>
-      <VBtn v-if="linkCaps.can('links.bulk.manage')" variant="tonal" :disabled="!selected.length || busy" @click="bulk('enable')">{{ t('links.list.bulkEnable') }}</VBtn>
-      <VBtn v-if="linkCaps.can('links.bulk.manage')" variant="tonal" :disabled="!selected.length || busy" @click="bulk('disable')">{{ t('links.list.bulkDisable') }}</VBtn>
-      <VBtn v-if="linkCaps.can('links.create')" color="primary" prepend-icon="ri-add-line" @click="router.push('/links/create')">
+      <TaraActionButton action="refresh" :loading="loading" @click="load">{{ t('links.common.refresh') }}</TaraActionButton>
+      <TaraActionButton v-if="linkCaps.can('links.bulk.manage')" variant="tonal" no-icon :disabled="!selected.length || busy" @click="bulk('enable')">{{ t('links.list.bulkEnable') }}</TaraActionButton>
+      <TaraActionButton v-if="linkCaps.can('links.bulk.manage')" variant="tonal" no-icon :disabled="!selected.length || busy" @click="bulk('disable')">{{ t('links.list.bulkDisable') }}</TaraActionButton>
+      <TaraActionButton v-if="linkCaps.can('links.create')" action="create" @click="router.push('/links/create')">
         {{ t('links.menu.create') }}
-      </VBtn>
+      </TaraActionButton>
     </template>
-    <VAlert v-if="error" type="error" variant="tonal" class="mb-3" closable @click:close="error = null">{{ error }}</VAlert>
-    <VAlert v-if="notice" type="success" variant="tonal" class="mb-3" density="compact">{{ notice }}</VAlert>
-    <VAlert v-if="copyMessage" type="success" variant="tonal" class="mb-3" density="compact">{{ copyMessage }}</VAlert>
+    <TaraErrorState v-if="error" :message="error" compact class="mb-3" @retry="load" />
     <VRow class="mb-2 align-center">
       <VCol cols="12" md="4">
-        <VTextField v-model="q" :label="t('links.common.search')" prepend-inner-icon="ri-search-line" density="compact" hide-details clearable data-testid="link-search" />
+        <TaraSearchBox
+          v-model="searchInput"
+          :label="t('links.common.search')"
+          :placeholder="t('links.list.searchPlaceholder')"
+          :debounce-ms="0"
+          data-testid="link-search"
+        />
       </VCol>
       <VCol cols="6" md="3">
         <VSelect v-model="status" :items="statusOptions" :label="t('links.table.status')" density="compact" hide-details :disabled="onlyDeleted" />
@@ -255,99 +386,145 @@ whenReady(load)
         <VSwitch v-model="onlyDeleted" :label="t('links.list.onlyDeleted')" density="compact" hide-details color="error" />
       </VCol>
     </VRow>
+    <div class="d-flex flex-wrap align-center justify-space-between gap-2 mb-2">
+      <span class="text-caption text-medium-emphasis" aria-live="polite">
+        {{ t('links.list.resultCount', { from: rangeFrom, to: rangeTo, total }) }}
+        <template v-if="selected.length">
+          · {{ t('links.list.selectedCount', { count: selected.length }) }}
+        </template>
+      </span>
+      <TaraActionButton
+        v-if="hasActiveFilters"
+        action="reset"
+        size="small"
+        variant="text"
+        no-icon
+        @click="clearFilters"
+      >
+        {{ t('links.list.clearFilters') }}
+      </TaraActionButton>
+    </div>
 
-    <VTable density="compact" class="text-no-wrap">
-      <thead>
-        <tr>
-          <th v-if="linkCaps.can('links.bulk.manage')" />
-          <th>{{ t('links.table.title') }}</th>
-          <th>{{ t('links.table.shortUrl') }}</th>
-          <th>{{ t('links.table.destination') }}</th>
-          <th>{{ t('links.table.domain') }}</th>
-          <th>{{ t('links.table.status') }}</th>
-          <th class="text-end">{{ t('links.table.clicks') }}</th>
-          <th>{{ t('links.table.created') }}</th>
-          <th>{{ t('links.table.expires') }}</th>
-          <th>{{ t('links.table.creator') }}</th>
-          <th>{{ t('links.table.actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.id">
-          <td v-if="linkCaps.can('links.bulk.manage')"><VCheckbox v-model="selected" :value="row.id" density="compact" hide-details :disabled="row.status === 'Deleted'" /></td>
-          <td><RouterLink :to="`/links/${row.id}`">{{ row.title }}</RouterLink></td>
-          <td dir="ltr">
-            <span class="link-url">{{ row.shortUrl }}</span>
-            <VBtn icon="ri-file-copy-line" size="x-small" variant="text" :aria-label="t('links.common.copy')" :title="t('links.common.copy')" @click="copy(row.shortUrl)" />
-          </td>
-          <td dir="ltr" class="link-destination-cell">{{ row.destinationUrl }}</td>
-          <td dir="ltr">{{ row.domain }}</td>
-          <td><VChip size="small" :color="statusColor(row.status)" variant="tonal" data-testid="link-status">{{ t(`links.status.${row.status.toLowerCase()}`) }}</VChip></td>
-          <td class="text-end">{{ row.totalClicks }}</td>
-          <td>{{ new Date(row.createdUtc).toLocaleString() }}</td>
-          <td>{{ row.expiresUtc ? new Date(row.expiresUtc).toLocaleDateString() : t('links.common.never') }}</td>
-          <td>{{ row.createdBy }}</td>
-          <td>
-            <VMenu>
-              <template #activator="{ props }">
-                <VBtn v-bind="props" icon="ri-more-2-line" size="small" variant="text" :disabled="busy" :aria-label="t('links.table.actions')" data-testid="link-actions" />
-              </template>
-              <VList density="compact">
-                <VListItem v-if="linkCaps.can('links.view')" :to="`/links/${row.id}`" :title="t('links.common.details')" />
-                <VListItem v-if="linkCaps.can('links.update') && row.status !== 'Deleted'" :to="{ path: '/links/edit', query: { id: row.id } }" :title="t('links.common.edit')" />
-                <VListItem v-if="linkCaps.can('links.update') && row.status !== 'Deleted'" :title="row.status === 'Disabled' ? t('links.common.enable') : t('links.common.disable')" @click="toggle(row)" />
-                <VListItem v-if="linkCaps.can('links.create') && row.status !== 'Deleted'" :title="t('links.common.duplicate')" @click="duplicate(row)" />
-                <VListItem v-if="row.status === 'Deleted' && linkCaps.can('links.restore')" :title="t('links.common.restore')" @click="askConfirm('restore', row)" />
-                <VListItem v-if="row.status === 'Deleted' && linkCaps.can('links.purge')" :title="t('links.common.purge')" base-color="error" @click="askConfirm('purge', row)" />
-                <VListItem v-if="row.status !== 'Deleted' && linkCaps.can('links.delete')" :title="t('links.common.delete')" @click="askConfirm('delete', row)" />
-              </VList>
-            </VMenu>
-          </td>
-        </tr>
-        <tr v-if="!rows.length && !loading">
-          <td :colspan="linkCaps.can('links.bulk.manage') ? 11 : 10" class="text-center text-medium-emphasis py-6">{{ t('links.common.empty') }}</td>
-        </tr>
-      </tbody>
-    </VTable>
+    <TaraDataTable
+      :headers="tableHeaders"
+      :items="rows"
+      :loading="loading"
+      :mobile="false"
+      item-value="id"
+      density="compact"
+      class="text-no-wrap"
+      :items-per-page="-1"
+      hide-default-footer
+      :empty-title="t('links.common.empty')"
+      empty-icon="ri-links-line"
+    >
+      <template #item.select="{ item }">
+        <VCheckbox
+          v-model="selected"
+          :value="dataTableItem(item).id"
+          density="compact"
+          hide-details
+          :disabled="dataTableItem(item).status === 'Deleted'"
+          :aria-label="`${t('links.common.select')} ${dataTableItem(item).title}`"
+        />
+      </template>
+      <template #item.title="{ item }">
+        <RouterLink :to="`/links/${dataTableItem(item).id}`">{{ dataTableItem(item).title }}</RouterLink>
+      </template>
+      <template #item.shortUrl="{ item }">
+        <div
+          dir="ltr"
+          class="d-inline-flex align-center gap-1"
+        >
+          <span class="link-url">{{ dataTableItem(item).shortUrl }}</span>
+          <TaraIconButton
+            icon="ri-file-copy-line"
+            :aria-label="t('links.common.copy')"
+            size="x-small"
+            @click="copy(dataTableItem(item).shortUrl)"
+          />
+        </div>
+      </template>
+      <template #item.destination="{ item }">
+        <div
+          dir="ltr"
+          class="link-destination-cell"
+          :title="dataTableItem(item).destinationUrl"
+        >
+          {{ dataTableItem(item).destinationUrl }}
+        </div>
+      </template>
+      <template #item.domain="{ item }">
+        <span dir="ltr">{{ dataTableItem(item).domain }}</span>
+      </template>
+      <template #item.status="{ item }">
+        <TaraStatusBadge
+          :status="dataTableItem(item).status"
+          :label="t(`links.status.${dataTableItem(item).status.toLowerCase()}`)"
+          data-testid="link-status"
+        />
+      </template>
+      <template #item.clicks="{ item }">
+        <div class="text-end">{{ dataTableItem(item).totalClicks.toLocaleString() }}</div>
+      </template>
+      <template #item.created="{ item }">
+        {{ formatDateTime(dataTableItem(item).createdUtc) }}
+      </template>
+      <template #item.expires="{ item }">
+        {{ dataTableItem(item).expiresUtc ? formatDate(dataTableItem(item).expiresUtc) : t('links.common.never') }}
+      </template>
+      <template #item.creator="{ item }">
+        {{ dataTableItem(item).createdBy }}
+      </template>
+      <template #item.actions="{ item }">
+        <TaraActionMenu
+          :items="rowActions(dataTableItem(item))"
+          :aria-label="t('links.table.actions')"
+          :disabled="busy"
+          data-testid="link-actions"
+        />
+      </template>
+    </TaraDataTable>
     <div class="d-flex justify-center mt-4">
       <TaraPagination v-model="page" :length="pageCount" />
     </div>
   </TaraPageCard>
 
-  <VDialog v-model="confirmOpen" max-width="520">
-    <VCard :title="pending?.action === 'purge' ? t('links.confirm.purgeTitle') : pending?.action === 'restore' ? t('links.confirm.restoreTitle') : t('links.confirm.deleteTitle')">
-      <VCardText>
-        <p class="mb-3">{{ pending?.row.title }}</p>
-        <VAlert v-if="pending?.action === 'purge'" type="error" variant="tonal" class="mb-3">
-          {{ t('links.confirm.purgeBody') }}
-        </VAlert>
-        <VAlert v-else-if="pending?.action === 'delete'" type="warning" variant="tonal" class="mb-3">
-          {{ t('links.confirm.deleteBody') }}
-        </VAlert>
-        <VAlert v-else type="info" variant="tonal" class="mb-3">
-          {{ t('links.confirm.restoreBody') }}
-        </VAlert>
-        <VCheckbox
-          v-if="pending?.action === 'purge'"
-          v-model="confirmAck"
-          :label="t('links.confirm.purgeAck')"
-        />
-      </VCardText>
-      <VCardActions>
-        <VSpacer />
-        <VBtn variant="tonal" :disabled="busy" @click="confirmOpen = false">{{ t('links.common.cancel') }}</VBtn>
-        <VBtn
-          :color="pending?.action === 'purge' ? 'error' : 'primary'"
-          :loading="busy"
-          :disabled="!confirmCanSubmit"
-          data-testid="confirm-action"
-          @click="runConfirm"
-        >
-          {{ pending?.action === 'purge' ? t('links.common.purge') : pending?.action === 'restore' ? t('links.common.restore') : t('links.common.delete') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+  <TaraDialog
+    v-model="confirmOpen"
+    :title="confirmTitle"
+    :type="pending?.action === 'restore' ? 'info' : 'danger'"
+    :max-width="520"
+    :persistent="busy"
+  >
+    <p class="mb-3">{{ pending?.row.title }}</p>
+    <VAlert v-if="pending?.action === 'purge'" type="error" variant="tonal" class="mb-3">
+      {{ t('links.confirm.purgeBody') }}
+    </VAlert>
+    <VAlert v-else-if="pending?.action === 'delete'" type="warning" variant="tonal" class="mb-3">
+      {{ t('links.confirm.deleteBody') }}
+    </VAlert>
+    <VAlert v-else type="info" variant="tonal" class="mb-3">
+      {{ t('links.confirm.restoreBody') }}
+    </VAlert>
+    <VCheckbox
+      v-if="pending?.action === 'purge'"
+      v-model="confirmAck"
+      :label="t('links.confirm.purgeAck')"
+    />
+    <template #actions>
+      <TaraActionButton action="cancel" :disabled="busy" @click="confirmOpen = false">{{ t('links.common.cancel') }}</TaraActionButton>
+      <TaraActionButton
+        :action="confirmAction"
+        :loading="busy"
+        :disabled="!confirmCanSubmit"
+        data-testid="confirm-action"
+        @click="runConfirm"
+      >
+        {{ confirmLabel }}
+      </TaraActionButton>
+    </template>
+  </TaraDialog>
 </template>
 
 <style scoped>

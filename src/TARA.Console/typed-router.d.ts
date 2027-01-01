@@ -24,6 +24,7 @@ declare module 'vue-router/auto-routes' {
     'analytics': RouteRecordInfo<'analytics', '/analytics', Record<never, never>, Record<never, never>>,
     'clusters': RouteRecordInfo<'clusters', '/clusters', Record<never, never>, Record<never, never>>,
     'configuration': RouteRecordInfo<'configuration', '/configuration', Record<never, never>, Record<never, never>>,
+    'design-system': RouteRecordInfo<'design-system', '/design-system', Record<never, never>, Record<never, never>>,
     'errors': RouteRecordInfo<'errors', '/errors', Record<never, never>, Record<never, never>>,
     'errors-public-public-id': RouteRecordInfo<'errors-public-public-id', '/errors/public/:publicId', { publicId: ParamValue<true> }, { publicId: ParamValue<false> }>,
     'gateway': RouteRecordInfo<'gateway', '/gateway', Record<never, never>, Record<never, never>>,

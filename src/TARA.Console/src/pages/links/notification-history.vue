@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatL4Date, useLinkL4Base } from '@/composables/useLinkL4'
 
-const { linkCaps, loading, t, environmentId, whenReady, watchEnvironment, error, canIntegrations, enterprise, feature, envBase, init } = useLinkL4Base()
+const { linkCaps, loading, t, environmentId, whenReady, watchEnvironment, error, canIntegrations, enterprise, feature, envBase, init, handleError } = useLinkL4Base()
 const notifications = ref<any[]>([])
 const rules = ref<any[]>([])
 const filter = reactive({ status: '', ruleId: '' })
@@ -55,7 +55,7 @@ whenReady(load)
       </VRow>
       <div class="tara-table-responsive">
         <VTable density="compact" data-testid="l4-notifications-table">
-          <thead><tr><th>{{ t('links.l4.common.time') }}</th><th>{{ t('links.l4.notifications.channel') }}</th><th>{{ t('links.l4.notifications.severity') }}</th><th>{{ t('links.l4.notifications.recipient') }}</th><th>{{ t('links.l4.notifications.template') }}</th><th>{{ t('links.l4.common.status') }}</th><th>{{ t('links.l4.notifications.provider') }}</th><th>{{ t('links.l4.notifications.attempts') }}</th><th>{{ t('links.l4.common.error') }}</th></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.l4.common.time') }}</th><th scope="col">{{ t('links.l4.notifications.channel') }}</th><th scope="col">{{ t('links.l4.notifications.severity') }}</th><th scope="col">{{ t('links.l4.notifications.recipient') }}</th><th scope="col">{{ t('links.l4.notifications.template') }}</th><th scope="col">{{ t('links.l4.common.status') }}</th><th scope="col">{{ t('links.l4.notifications.provider') }}</th><th scope="col">{{ t('links.l4.notifications.attempts') }}</th><th scope="col">{{ t('links.l4.common.error') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in notifications" :key="row.id" :data-testid="`l4-notification-row-${row.status}`">
               <td class="text-caption">{{ formatL4Date(row.createdUtc) }}</td><td>{{ row.channel }}</td><td>{{ row.severity }}</td>

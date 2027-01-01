@@ -47,15 +47,18 @@ onMounted(loadAvatar)
     color="success"
     class="user-profile-badge"
   >
-    <VAvatar
-      class="cursor-pointer"
-      size="38"
+    <IconBtn
+      :aria-label="t('profile.menuAria')"
+      :title="t('profile.menuAria')"
+      class="user-profile-trigger"
     >
-      <VImg :src="resolvedAvatar" />
+      <VAvatar size="38">
+        <VImg :src="resolvedAvatar" :alt="t('profile.avatarAlt')" />
+      </VAvatar>
 
       <VMenu
         activator="parent"
-        width="230"
+        width="240"
         location="bottom end"
         offset="15px"
       >
@@ -63,14 +66,14 @@ onMounted(loadAvatar)
           <VListItem class="px-4">
             <div class="d-flex gap-x-2 align-center">
               <VAvatar>
-                <VImg :src="resolvedAvatar" />
+                <VImg :src="resolvedAvatar" :alt="t('profile.avatarAlt')" />
               </VAvatar>
 
               <div>
                 <div class="text-body-2 font-weight-medium text-high-emphasis">
                   {{ auth.userName || '—' }}
                 </div>
-                <div class="text-capitalize text-caption text-disabled">
+                <div class="text-caption text-medium-emphasis">
                   {{ roleCaption }}
                 </div>
               </div>
@@ -105,6 +108,7 @@ onMounted(loadAvatar)
               <VBtn
                 block
                 color="error"
+                variant="tonal"
                 size="small"
                 append-icon="ri-logout-box-r-line"
                 :to="{ name: 'login' }"
@@ -116,7 +120,7 @@ onMounted(loadAvatar)
           </PerfectScrollbar>
         </VList>
       </VMenu>
-    </VAvatar>
+    </IconBtn>
   </VBadge>
 </template>
 
@@ -124,6 +128,12 @@ onMounted(loadAvatar)
 .user-profile-badge {
   &.v-badge--bordered.v-badge--dot .v-badge__badge::after {
     color: rgb(var(--v-theme-background));
+  }
+
+  .user-profile-trigger {
+    block-size: 42px;
+    inline-size: 42px;
+    min-inline-size: 42px;
   }
 }
 </style>

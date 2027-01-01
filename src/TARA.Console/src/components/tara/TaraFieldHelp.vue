@@ -30,6 +30,7 @@ const text = computed(() => t(props.hintKey))
         class="text-medium-emphasis"
         style="cursor: help; vertical-align: middle;"
         role="button"
+        tabindex="0"
         :aria-label="t('fieldHelp.tooltipAria')"
       />
     </template>

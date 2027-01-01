@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
 
 const { t } = useI18n()
+const { formatDate, formatDateTime } = useTaraLocaleFormat()
 const route = useRoute()
 const router = useRouter()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
-const linkId = computed(() => String(route.params.id ?? ''))
+const linkId = computed(() => String((route.params as { id?: string }).id ?? ''))
 
 interface LinkDto {
   id: string
@@ -64,10 +66,30 @@ const confirmOpen = computed({
 const confirmCanSubmit = computed(() =>
   !!confirmAction.value && !busy.value && (confirmAction.value !== 'purge' || confirmAck.value),
 )
+const confirmTitle = computed(() =>
+  confirmAction.value === 'purge'
+    ? t('links.confirm.purgeTitle')
+    : confirmAction.value === 'restore'
+      ? t('links.confirm.restoreTitle')
+      : t('links.confirm.deleteTitle'),
+)
+const confirmDialogAction = computed(() => {
+  if (confirmAction.value === 'purge')
+    return 'purge' as const
+  if (confirmAction.value === 'restore')
+    return 'restore' as const
+  return 'delete' as const
+})
+const confirmLabel = computed(() =>
+  confirmAction.value === 'purge'
+    ? t('links.common.purge')
+    : confirmAction.value === 'restore'
+      ? t('links.common.restore')
+      : t('links.common.delete'),
+)
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 async function load() {
@@ -204,11 +226,24 @@ whenReady(load)
             <VListItem :title="t('links.table.shortUrl')">
               <template #append>
                 <span dir="ltr" class="link-url">{{ link.shortUrl }}</span>
-                <VBtn icon="ri-file-copy-line" size="x-small" variant="text" :aria-label="t('links.common.copy')" @click="copyShortUrl" />
+                <TaraIconButton
+                  icon="ri-file-copy-line"
+                  :aria-label="t('links.common.copy')"
+                  size="x-small"
+                  @click="copyShortUrl"
+                />
               </template>
             </VListItem>
             <VListItem :title="t('links.table.destination')"><template #append><span dir="ltr" class="text-wrap">{{ link.destinationUrl }}</span></template></VListItem>
-            <VListItem :title="t('links.table.status')"><template #append><VChip size="small" variant="tonal" data-testid="link-status">{{ t(`links.status.${link.status.toLowerCase()}`) }}</VChip></template></VListItem>
+            <VListItem :title="t('links.table.status')">
+              <template #append>
+                <TaraStatusBadge
+                  :status="link.status"
+                  :label="t(`links.status.${link.status.toLowerCase()}`)"
+                  data-testid="link-status"
+                />
+              </template>
+            </VListItem>
             <VListItem :title="t('links.table.domain')"><template #append><span dir="ltr">{{ link.domain }}</span></template></VListItem>
             <VListItem :title="t('links.form.slug')"><template #append><span dir="ltr">{{ link.slug }}</span></template></VListItem>
             <VListItem :title="t('links.form.redirectType')"><template #append>{{ link.redirectType }}</template></VListItem>
@@ -219,9 +254,9 @@ whenReady(load)
             <VListItem :title="t('links.form.description')"><template #append>{{ link.description || '—' }}</template></VListItem>
             <VListItem :title="t('links.form.category')"><template #append>{{ link.categoryName || '—' }}</template></VListItem>
             <VListItem :title="t('links.form.tags')"><template #append>{{ link.tags.map(x => x.name).join(', ') || '—' }}</template></VListItem>
-            <VListItem :title="t('links.form.validFrom')"><template #append>{{ link.validFromUtc ? new Date(link.validFromUtc).toLocaleString() : '—' }}</template></VListItem>
-            <VListItem :title="t('links.form.validUntil')"><template #append>{{ link.validUntilUtc ? new Date(link.validUntilUtc).toLocaleString() : t('links.common.never') }}</template></VListItem>
-            <VListItem :title="t('links.table.creator')"><template #append>{{ link.createdBy }} — {{ new Date(link.createdUtc).toLocaleString() }}</template></VListItem>
+            <VListItem :title="t('links.form.validFrom')"><template #append>{{ link.validFromUtc ? formatDateTime(link.validFromUtc) : '—' }}</template></VListItem>
+            <VListItem :title="t('links.form.validUntil')"><template #append>{{ link.validUntilUtc ? formatDateTime(link.validUntilUtc) : t('links.common.never') }}</template></VListItem>
+            <VListItem :title="t('links.table.creator')"><template #append>{{ link.createdBy }} — {{ formatDateTime(link.createdUtc) }}</template></VListItem>
             <VListItem :title="t('links.details.queryPolicy')"><template #append>{{ link.queryPolicy?.mode }}</template></VListItem>
           </VList>
         </VCol>
@@ -238,10 +273,10 @@ whenReady(load)
           <VCol cols="6" md="2"><VChip variant="tonal">{{ t('links.analytics.avgMs') }}: {{ analytics.averageResolutionMs }}</VChip></VCol>
         </VRow>
         <VTable density="compact">
-          <thead><tr><th>{{ t('links.table.date') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th><th class="text-end">{{ t('links.table.errors') }}</th></tr></thead>
+          <thead><tr><th scope="col">{{ t('links.table.date') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th><th scope="col" class="text-end">{{ t('links.table.errors') }}</th></tr></thead>
           <tbody>
             <tr v-for="row in analytics.byDay" :key="row.bucketStartUtc">
-              <td>{{ new Date(row.bucketStartUtc).toLocaleDateString() }}</td>
+              <td>{{ formatDate(row.bucketStartUtc) }}</td>
               <td class="text-end">{{ row.clicks }}</td>
               <td class="text-end">{{ row.errors }}</td>
             </tr>
@@ -252,27 +287,34 @@ whenReady(load)
     </template>
   </TaraPageCard>
 
-  <VDialog v-model="confirmOpen" max-width="520">
-    <VCard :title="confirmAction === 'purge' ? t('links.confirm.purgeTitle') : confirmAction === 'restore' ? t('links.confirm.restoreTitle') : t('links.confirm.deleteTitle')">
-      <VCardText>
-        <VAlert v-if="confirmAction === 'purge'" type="error" variant="tonal" class="mb-3">{{ t('links.confirm.purgeBody') }}</VAlert>
-        <VAlert v-else-if="confirmAction === 'delete'" type="warning" variant="tonal" class="mb-3">{{ t('links.confirm.deleteBody') }}</VAlert>
-        <VAlert v-else type="info" variant="tonal" class="mb-3">{{ t('links.confirm.restoreBody') }}</VAlert>
-        <VCheckbox
-          v-if="confirmAction === 'purge'"
-          v-model="confirmAck"
-          :label="t('links.confirm.purgeAck')"
-        />
-      </VCardText>
-      <VCardActions>
-        <VSpacer />
-        <VBtn variant="tonal" :disabled="busy" @click="confirmOpen = false">{{ t('links.common.cancel') }}</VBtn>
-        <VBtn :color="confirmAction === 'purge' ? 'error' : 'primary'" :loading="busy" :disabled="!confirmCanSubmit" data-testid="confirm-action" @click="runConfirm">
-          {{ confirmAction === 'purge' ? t('links.common.purge') : confirmAction === 'restore' ? t('links.common.restore') : t('links.common.delete') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+  <TaraDialog
+    v-model="confirmOpen"
+    :title="confirmTitle"
+    :type="confirmAction === 'restore' ? 'info' : 'danger'"
+    :max-width="520"
+    :persistent="busy"
+  >
+    <VAlert v-if="confirmAction === 'purge'" type="error" variant="tonal" class="mb-3">{{ t('links.confirm.purgeBody') }}</VAlert>
+    <VAlert v-else-if="confirmAction === 'delete'" type="warning" variant="tonal" class="mb-3">{{ t('links.confirm.deleteBody') }}</VAlert>
+    <VAlert v-else type="info" variant="tonal" class="mb-3">{{ t('links.confirm.restoreBody') }}</VAlert>
+    <VCheckbox
+      v-if="confirmAction === 'purge'"
+      v-model="confirmAck"
+      :label="t('links.confirm.purgeAck')"
+    />
+    <template #actions>
+      <TaraActionButton action="cancel" :disabled="busy" @click="confirmOpen = false">{{ t('links.common.cancel') }}</TaraActionButton>
+      <TaraActionButton
+        :action="confirmDialogAction"
+        :loading="busy"
+        :disabled="!confirmCanSubmit"
+        data-testid="confirm-action"
+        @click="runConfirm"
+      >
+        {{ confirmLabel }}
+      </TaraActionButton>
+    </template>
+  </TaraDialog>
 </template>
 
 <style scoped>

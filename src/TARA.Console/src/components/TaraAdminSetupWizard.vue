@@ -3,7 +3,16 @@ import { USER_GUIDE_SCENARIO_CUSTOMER_URL, USER_GUIDE_URL } from '@/constants/us
 
 const { t } = useI18n()
 
-const expanded = ref(true)
+const OPEN_KEY = 'tara-setup-wizard-open-v1'
+const expanded = ref(localStorage.getItem(OPEN_KEY) !== '0')
+
+watch(expanded, value => {
+  localStorage.setItem(OPEN_KEY, value ? '1' : '0')
+})
+
+function toggleExpanded() {
+  expanded.value = !expanded.value
+}
 
 const steps = computed(() => [
   {
@@ -53,16 +62,25 @@ const steps = computed(() => [
   <VCard class="mb-4">
     <VCardTitle
       class="d-flex align-center justify-space-between cursor-pointer"
-      @click="expanded = !expanded"
+      role="button"
+      tabindex="0"
+      :aria-expanded="expanded"
+      @click="toggleExpanded"
+      @keydown.enter.prevent="toggleExpanded"
+      @keydown.space.prevent="toggleExpanded"
     >
       <span>
         <VIcon
           icon="ri-compass-3-line"
           class="me-2"
+          aria-hidden="true"
         />
         {{ t('wizard.title') }}
       </span>
-      <VIcon :icon="expanded ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'" />
+      <VIcon
+        :icon="expanded ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"
+        aria-hidden="true"
+      />
     </VCardTitle>
     <VExpandTransition>
       <VCardText v-show="expanded">

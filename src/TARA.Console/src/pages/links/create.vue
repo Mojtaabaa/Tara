@@ -9,9 +9,13 @@ onMounted(() => { void linkCaps.ensureLoaded() })
 <template>
   <TaraEnvironmentBar />
   <TaraPageCard :title="t('links.menu.create')" :subtitle="t('links.create.subtitle')">
-    <VAlert v-if="linkCaps.loaded && !linkCaps.can('links.create')" type="error" variant="tonal" data-testid="permission-denied">
-      {{ t('links.common.forbidden') }}
-    </VAlert>
-    <LinkForm v-else-if="!linkCaps.loaded || linkCaps.can('links.create')" />
+    <TaraPermissionGuard
+      :allowed="linkCaps.can('links.create')"
+      :loading="!linkCaps.loaded"
+      :message="t('links.common.forbidden')"
+      test-id="permission-denied"
+    >
+      <LinkForm />
+    </TaraPermissionGuard>
   </TaraPageCard>
 </template>

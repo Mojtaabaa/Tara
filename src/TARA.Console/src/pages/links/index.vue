@@ -4,6 +4,7 @@ import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
 
 const { t } = useI18n()
+const { formatDate } = useTaraLocaleFormat()
 const router = useRouter()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
@@ -100,7 +101,7 @@ watchEnvironment(load)
         <VCol cols="12" md="6">
           <h3 class="text-subtitle-1 mb-2">{{ t('links.dashboard.topLinks') }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.title') }}</th><th>{{ t('links.table.shortUrl') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.title') }}</th><th scope="col">{{ t('links.table.shortUrl') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in summary.topLinks" :key="row.linkId">
                 <td><RouterLink :to="`/links/${row.linkId}`">{{ row.title }}</RouterLink></td>
@@ -114,7 +115,7 @@ watchEnvironment(load)
         <VCol cols="12" md="6">
           <h3 class="text-subtitle-1 mb-2">{{ t('links.dashboard.topDomains') }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.domain') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.domain') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in summary.topDomains" :key="row.name">
                 <td dir="ltr">{{ row.name }}</td><td class="text-end">{{ row.clicks }}</td>
@@ -124,10 +125,10 @@ watchEnvironment(load)
           </VTable>
           <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('links.dashboard.timeline') }}</h3>
           <VTable density="compact">
-            <thead><tr><th>{{ t('links.table.date') }}</th><th class="text-end">{{ t('links.table.clicks') }}</th><th class="text-end">{{ t('links.table.errors') }}</th></tr></thead>
+            <thead><tr><th scope="col">{{ t('links.table.date') }}</th><th scope="col" class="text-end">{{ t('links.table.clicks') }}</th><th scope="col" class="text-end">{{ t('links.table.errors') }}</th></tr></thead>
             <tbody>
               <tr v-for="row in summary.timeline" :key="row.bucketStartUtc">
-                <td>{{ new Date(row.bucketStartUtc).toLocaleDateString() }}</td>
+                <td>{{ formatDate(row.bucketStartUtc) }}</td>
                 <td class="text-end">{{ row.clicks }}</td>
                 <td class="text-end">{{ row.errors }}</td>
               </tr>

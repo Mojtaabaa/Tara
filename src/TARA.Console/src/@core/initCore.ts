@@ -1,12 +1,14 @@
 import { useStorage } from '@vueuse/core'
-import { useTheme } from 'vuetify'
+import { useLocale, useTheme } from 'vuetify'
 import { useConfigStore } from '@core/stores/config'
 import { cookieRef, namespaceConfig } from '@layouts/stores/config'
+import { setTaraDateLocale } from '@/utils/taraDate'
 import { themeConfig } from '@themeConfig'
 
 const _syncAppRtl = () => {
   const configStore = useConfigStore()
   const storedLang = cookieRef<string | null>('language', null)
+  const { current: vuetifyLocale } = useLocale()
 
   const { locale } = useI18n({ useScope: 'global' })
 
@@ -18,18 +20,23 @@ const _syncAppRtl = () => {
   watch(
     locale,
     val => {
+      const lang = String(val || 'fa')
       // Update lang attribute of html tag
       if (typeof document !== 'undefined')
-        document.documentElement.setAttribute('lang', val as string)
+        document.documentElement.setAttribute('lang', lang)
 
       // Store selected language in cookie
-      storedLang.value = val as string
+      storedLang.value = lang
+
+      // Keep Vuetify messages and all date formatting/calendar on the same language.
+      vuetifyLocale.value = lang === 'fa' ? 'fa' : 'en'
+      setTaraDateLocale(lang)
 
       // set isAppRtl value based on selected language
       if (themeConfig.app.i18n.langConfig && themeConfig.app.i18n.langConfig.length) {
-        themeConfig.app.i18n.langConfig.forEach(lang => {
-          if (lang.i18nLang === storedLang.value)
-            configStore.isAppRTL = lang.isRTL
+        themeConfig.app.i18n.langConfig.forEach(langConfig => {
+          if (langConfig.i18nLang === storedLang.value)
+            configStore.isAppRTL = langConfig.isRTL
         })
       }
     },
@@ -69,13 +76,19 @@ const _handleSkinChanges = () => {
   */
 const _syncInitialLoaderTheme = () => {
   const vuetifyTheme = useTheme()
+  const configStore = useConfigStore()
+  const loaderBg = useStorage<string | null>(namespaceConfig('initial-loader-bg'), null)
+  const loaderColor = useStorage<string | null>(namespaceConfig('initial-loader-color'), null)
 
   watch(
-    () => useConfigStore().theme,
+    [
+      () => configStore.theme,
+      () => vuetifyTheme.current.value.colors.surface,
+      () => vuetifyTheme.current.value.colors.primary,
+    ],
     () => {
-      // ℹ️ We are not using theme.current.colors.surface because watcher is independent and when this watcher is ran `theme` computed is not updated
-      useStorage<string | null>(namespaceConfig('initial-loader-bg'), null).value = vuetifyTheme.current.value.colors.surface
-      useStorage<string | null>(namespaceConfig('initial-loader-color'), null).value = vuetifyTheme.current.value.colors.primary
+      loaderBg.value = vuetifyTheme.current.value.colors.surface
+      loaderColor.value = vuetifyTheme.current.value.colors.primary
     },
     { immediate: true },
   )

@@ -37,7 +37,7 @@ export function useSlaWebhookAlert(
   })
 
   async function tick() {
-    if (!isAdmin.value)
+    if (!isAdmin.value || (typeof document !== 'undefined' && document.visibilityState !== 'visible'))
       return
     const alert = settings.value?.slaAlert
     if (alert?.dispatchFromServer !== false)
@@ -73,11 +73,32 @@ export function useSlaWebhookAlert(
   }
 
   let timer: ReturnType<typeof setInterval> | undefined
-  onMounted(() => {
+  function startTimer() {
+    if (timer || (typeof document !== 'undefined' && document.visibilityState !== 'visible'))
+      return
     timer = setInterval(tick, 60_000)
+  }
+  function stopTimer() {
+    if (timer) {
+      clearInterval(timer)
+      timer = undefined
+    }
+  }
+  function onVisibilityChange() {
+    if (document.visibilityState === 'visible') {
+      startTimer()
+      void tick()
+    }
+    else {
+      stopTimer()
+    }
+  }
+  onMounted(() => {
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    startTimer()
   })
   onUnmounted(() => {
-    if (timer)
-      clearInterval(timer)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+    stopTimer()
   })
 }

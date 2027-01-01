@@ -66,6 +66,24 @@ const maskSrc = computed(() =>
   isDark.value ? '/branding/login/mask-dark.webp' : '/branding/login/mask-light.webp',
 )
 
+function resolveApiStatus(error: unknown): number | undefined {
+  const candidate = error as { statusCode?: number; status?: number; response?: { status?: number } }
+  return candidate?.statusCode ?? candidate?.status ?? candidate?.response?.status
+}
+
+function loginErrorMessage(error: unknown): string {
+  const status = resolveApiStatus(error)
+  if (status === 400 || status === 401)
+    return t('login.errorInvalid')
+  if (status === 429)
+    return t('login.errorRateLimited')
+  if (status && status >= 500)
+    return t('login.errorServer')
+  if (!status)
+    return t('login.errorNetwork')
+  return t('login.error')
+}
+
 async function onSubmit() {
   if (!(await validateForm(loginFormRef.value)))
     return
@@ -75,18 +93,20 @@ async function onSubmit() {
     const response = await $api<LoginResponse>('/auth/login', {
       method: 'POST',
       body: {
-        username: form.value.email,
+        username: form.value.email.trim(),
         password: form.value.password,
       },
     })
-    auth.setSession(response.accessToken, response.role, response.displayName)
+    auth.setSession(response.accessToken, response.role, response.displayName, form.value.remember)
     inbox.hydrate()
     inbox.maybeEnqueueWelcome(t, response.displayName, response.role)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
+      ? route.query.redirect
+      : '/'
     await router.push(redirect)
   }
-  catch {
-    loginError.value = t('login.error')
+  catch (error) {
+    loginError.value = loginErrorMessage(error)
   }
   finally {
     loading.value = false
@@ -100,7 +120,7 @@ async function onSubmit() {
 
     <div class="auth-logo-wrap">
       <div class="app-logo auth-logo">
-        <TaraBrandLogo variant="vertical" locale="fa" />
+        <TaraBrandLogo variant="vertical" />
       </div>
     </div>
 
@@ -148,7 +168,13 @@ async function onSubmit() {
             >
               <VRow>
                 <VCol v-if="loginError" cols="12">
-                  <VAlert type="error" variant="tonal" density="compact">
+                  <VAlert
+                    type="error"
+                    variant="tonal"
+                    density="compact"
+                    role="alert"
+                    aria-live="assertive"
+                  >
                     {{ loginError }}
                   </VAlert>
                 </VCol>
@@ -157,6 +183,10 @@ async function onSubmit() {
                     v-model="form.email"
                     autofocus
                     type="text"
+                    name="username"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
                     placeholder="admin@tara.local"
                     hide-details="auto"
                     :rules="loginFieldRules"
@@ -173,20 +203,32 @@ async function onSubmit() {
                 <VCol cols="12">
                   <VTextField
                     v-model="form.password"
-                    placeholder="············"
+                    name="password"
+                    placeholder="••••••••••••"
                     :type="isPasswordVisible ? 'text' : 'password'"
                     autocomplete="current-password"
-                    :append-inner-icon="isPasswordVisible ? 'ri-eye-off-line' : 'ri-eye-line'"
                     hide-details="auto"
                     :rules="loginFieldRules"
                     :maxlength="256"
-                    @click:append-inner="isPasswordVisible = !isPasswordVisible"
                   >
                     <template #label>
                       <TaraFieldLabel
                         :label="t('login.password')"
                         hint-key="login.fieldHints.password"
                       />
+                    </template>
+                    <template #append-inner>
+                      <IconBtn
+                        size="small"
+                        class="me-n2"
+                        :aria-label="isPasswordVisible ? t('login.hidePassword') : t('login.showPassword')"
+                        :title="isPasswordVisible ? t('login.hidePassword') : t('login.showPassword')"
+                        :aria-pressed="isPasswordVisible"
+                        @mousedown.prevent
+                        @click="isPasswordVisible = !isPasswordVisible"
+                      >
+                        <VIcon :icon="isPasswordVisible ? 'ri-eye-off-line' : 'ri-eye-line'" />
+                      </IconBtn>
                     </template>
                   </VTextField>
                   <VCheckbox
@@ -200,8 +242,14 @@ async function onSubmit() {
                       />
                     </template>
                   </VCheckbox>
-                  <VBtn block type="submit" class="mt-4" :loading="loading">
-                    {{ t('login.submit') }}
+                  <VBtn
+                    block
+                    type="submit"
+                    class="mt-4"
+                    :loading="loading"
+                    :aria-busy="loading"
+                  >
+                    {{ loading ? t('login.submitting') : t('login.submit') }}
                   </VBtn>
                   <template v-if="oidcStatus?.enabled">
                     <div class="d-flex align-center gap-3 my-4">

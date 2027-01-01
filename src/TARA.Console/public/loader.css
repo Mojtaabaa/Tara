@@ -18,6 +18,23 @@ html {
   inline-size: 100%;
 }
 
+.loader-logo-light,
+.loader-logo-dark {
+  display: block;
+}
+
+.loader-logo-dark {
+  display: none;
+}
+
+html[data-theme='dark'] .loader-logo-light {
+  display: none;
+}
+
+html[data-theme='dark'] .loader-logo-dark {
+  display: block;
+}
+
 .loading {
   position: relative;
   box-sizing: border-box;
@@ -74,5 +91,13 @@ html {
   100% {
     opacity: 1;
     transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading .effect-1,
+  .loading .effect-2,
+  .loading .effect-3 {
+    animation: none !important;
   }
 }

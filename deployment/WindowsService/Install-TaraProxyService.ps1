@@ -8,7 +8,9 @@ param(
     [string] $InstallRoot,
     [string] $RepoRoot,
     [switch] $SkipPublish,
-    [switch] $Force
+    [switch] $Force,
+    [switch] $SkipHealthCheck,
+    [int] $HealthCheckTimeoutSeconds = 60
 )
 
 $ErrorActionPreference = 'Stop'
@@ -99,29 +101,22 @@ try {
     Write-Host "Starting service '$serviceName'..."
     Start-TaraWindowsService -ServiceName $serviceName -InstallRoot $InstallRoot -ExePath $exePath -SandboxRoot $sandboxRoot
 
-    $liveUrl = 'http://127.0.0.1:5080/health/live'
-    Write-Host "Waiting for health endpoint ($liveUrl)..."
-    $healthy = $false
-    for ($i = 0; $i -lt 30; $i++) {
-        try {
-            $response = Invoke-WebRequest -Uri $liveUrl -UseBasicParsing -TimeoutSec 2
-            if ($response.StatusCode -eq 200) {
-                $healthy = $true
-                break
-            }
-        }
-        catch {
-            Start-Sleep -Seconds 2
-        }
-    }
-
-    if (-not $healthy) {
-        Write-TaraInstallGuidance -Topic ProxyHealthTimeout -InstallRoot $InstallRoot `
-            -Detail 'Install continued; you can fix configuration and restart the service.'
-        Write-Warning '[TARA-HEALTH-001] Proxy health check did not succeed (see guidance above).'
+    $healthBase = Get-TaraKestrelHealthBaseUrl -HostDirectory $proxyDest -DefaultPort 5080
+    $liveUrl = "$healthBase/health/live"
+    if ($SkipHealthCheck) {
+        Write-Host "[INFO] Proxy health check skipped (-SkipHealthCheck). Check $liveUrl manually."
     }
     else {
-        Write-Host '[OK] TARA.Proxy is running.'
+        Write-Host "Waiting for health endpoint ($liveUrl)..."
+        $healthy = Wait-TaraHttpHealth -Url $liveUrl -TimeoutSeconds $HealthCheckTimeoutSeconds
+        if (-not $healthy) {
+            Write-TaraInstallGuidance -Topic ProxyHealthTimeout -InstallRoot $InstallRoot `
+                -Detail "Install continued; check configuration and restart the service. Health URL: $liveUrl"
+            Write-Warning '[TARA-HEALTH-001] Proxy health check did not succeed (see guidance above).'
+        }
+        else {
+            Write-Host '[OK] TARA.Proxy is running.'
+        }
     }
 
     Write-Host @"

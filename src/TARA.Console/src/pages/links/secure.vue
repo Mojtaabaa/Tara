@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTaraNotify } from '@/composables/useTaraNotify'
 import { useTaraEnvironmentScope } from '@/composables/useTaraEnvironmentScope'
 import { useLinkCapabilitiesStore } from '@/stores/linkCapabilities'
 import { parseApiError } from '@/utils/parseApiError'
@@ -33,6 +34,7 @@ interface SecurityDto {
 }
 
 const { t } = useI18n()
+const { formatDateTime } = useTaraLocaleFormat()
 const linkCaps = useLinkCapabilitiesStore()
 const { environmentId, whenReady, watchEnvironment } = useTaraEnvironmentScope()
 
@@ -75,8 +77,7 @@ const usageEnabled = computed(() => linkCaps.feature('usage'))
 const accessPolicyEnabled = computed(() => linkCaps.feature('accessPolicy'))
 
 function showNotice(message: string) {
-  notice.value = message
-  setTimeout(() => { if (notice.value === message) notice.value = null }, 3500)
+  useTaraNotify().success(message)
 }
 
 function splitList(value: string) {
@@ -277,7 +278,7 @@ whenReady(load)
                 <VChip :color="security.hasPassword ? 'success' : 'default'" variant="tonal">
                   {{ security.hasPassword ? t('links.l2.secure.passwordProtected') : t('links.l2.secure.passwordNotSet') }}
                 </VChip>
-                <span v-if="security.passwordUpdatedUtc" class="text-caption ms-2">{{ t('links.l2.secure.passwordUpdated') }}: {{ new Date(security.passwordUpdatedUtc).toLocaleString() }}</span>
+                <span v-if="security.passwordUpdatedUtc" class="text-caption ms-2">{{ t('links.l2.secure.passwordUpdated') }}: {{ formatDateTime(security.passwordUpdatedUtc) }}</span>
               </div>
               <VTextField
                 v-model="password"
@@ -313,8 +314,8 @@ whenReady(load)
 
       <TaraPageCard class="mt-4" :title="t('links.l2.secure.scheduleSection')">
         <VRow>
-          <VCol cols="12" md="4"><VTextField v-model="scheduleFrom" type="datetime-local" :label="t('links.l2.secure.validFrom')" data-testid="schedule-from" /></VCol>
-          <VCol cols="12" md="4"><VTextField v-model="scheduleUntil" type="datetime-local" :label="t('links.l2.secure.validUntil')" data-testid="schedule-until" /></VCol>
+          <VCol cols="12" md="4"><TaraDatePicker v-model="scheduleFrom" type="datetime-local" :label="t('links.l2.secure.validFrom')" data-testid="schedule-from" /></VCol>
+          <VCol cols="12" md="4"><TaraDatePicker v-model="scheduleUntil" type="datetime-local" :label="t('links.l2.secure.validUntil')" data-testid="schedule-until" /></VCol>
           <VCol cols="12" md="4" class="d-flex align-center">
             <VBtn color="primary" :loading="busy" prepend-icon="ri-save-3-line" data-testid="schedule-save" @click="saveSchedule">{{ t('links.l2.secure.saveSchedule') }}</VBtn>
           </VCol>

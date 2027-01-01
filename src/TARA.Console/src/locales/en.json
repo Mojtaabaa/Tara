@@ -87,7 +87,8 @@
     "prev": "Previous page",
     "next": "Next page",
     "last": "Last page",
-    "page": "Page {page}"
+    "page": "Page {page}",
+    "label": "Pagination"
   },
   "validation": {
     "required": "This field is required.",
@@ -109,7 +110,115 @@
   },
   "common": {
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "unsavedChanges": "You have unsaved changes. Leave this page?",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "noResults": "No results found.",
+    "forbidden": "You do not have permission to perform this action."
+  },
+  "actions": {
+    "create": "Create",
+    "add": "Add",
+    "save": "Save",
+    "submit": "Submit",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "view": "View",
+    "delete": "Delete",
+    "purge": "Permanent delete",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "reject": "Reject",
+    "warning": "Warning",
+    "restore": "Restore",
+    "archive": "Archive",
+    "enable": "Enable",
+    "disable": "Disable",
+    "search": "Search",
+    "reset": "Clear filters",
+    "download": "Download",
+    "export": "Export",
+    "upload": "Upload",
+    "import": "Import",
+    "refresh": "Refresh",
+    "print": "Print",
+    "copy": "Copy",
+    "retry": "Retry",
+    "duplicate": "Duplicate",
+    "preview": "Preview",
+    "more": "More actions"
+  },
+  "status": {
+    "active": "Active",
+    "enabled": "Enabled",
+    "healthy": "Healthy",
+    "online": "Online",
+    "applied": "Applied",
+    "published": "Published",
+    "completed": "Completed",
+    "approved": "Approved",
+    "verified": "Verified",
+    "success": "Success",
+    "pending": "Pending",
+    "inProgress": "In progress",
+    "draining": "Draining",
+    "degraded": "Degraded",
+    "warning": "Warning",
+    "unknown": "Unknown",
+    "draft": "Draft",
+    "upcoming": "Upcoming",
+    "failed": "Failed",
+    "error": "Error",
+    "unhealthy": "Unhealthy",
+    "offline": "Offline",
+    "rejected": "Rejected",
+    "expired": "Expired",
+    "disabled": "Disabled",
+    "inactive": "Inactive",
+    "cancelled": "Cancelled",
+    "archived": "Archived"
+  },
+  "notification": {
+    "close": "Close notification",
+    "successTitle": "Done",
+    "errorTitle": "Error",
+    "warningTitle": "Warning",
+    "infoTitle": "Information",
+    "progressTitle": "In progress…"
+  },
+  "designSystem": {
+    "title": "Design System Catalog",
+    "subtitle": "Internal reference for TARA tokens, components and standard states",
+    "adminOnlyHint": "This page is an internal reference for developers and product teams and is accessible to Admin only.",
+    "sampleField": "Sample field",
+    "samplePlaceholder": "Sample value",
+    "sampleHint": "Short field guidance shown next to the label.",
+    "sampleSelect": "Sample select",
+    "emptyDescription": "A recommended next action or explanation appears here.",
+    "errorMessage": "A user-friendly error message with retry guidance.",
+    "demoSuccess": "Sample success notification",
+    "demoWarning": "Sample warning notification",
+    "demoError": "Sample error notification",
+    "openDialog": "Open dialog",
+    "openConfirm": "Open confirm",
+    "openFormDialog": "Open form dialog",
+    "formDialogTitle": "Sample form",
+    "formDialogSubtitle": "Standard header, body and actions",
+    "confirmTitle": "Delete sample",
+    "confirmMessage": "This action cannot be undone.",
+    "sections": {
+      "colors": "Semantic colors",
+      "typography": "Typography",
+      "actions": "Buttons and actions",
+      "statuses": "Statuses",
+      "forms": "Forms and fields",
+      "states": "Loading / Empty / Error",
+      "feedback": "Notifications and dialogs",
+      "table": "Standard table",
+      "dialogs": "About dialogs"
+    }
   },
   "environment": {
     "none": "No environments in the database. Create one or ask an admin to seed pilot data.",
@@ -154,7 +263,9 @@
     "cropApply": "Apply and upload",
     "fieldHints": {
       "displayName": "Shown in the user menu and dashboard — 1–128 characters; Unicode allowed."
-    }
+    },
+    "menuAria": "Account menu",
+    "avatarAlt": "Account avatar"
   },
   "login": {
     "title": "Sign in to TARA Console",
@@ -172,7 +283,14 @@
       "email": "Console username — usually email (e.g. admin{'@'}tara.local) or an OIDC account.",
       "password": "Password for that user in DevAuth or your IdP; minimum length follows server policy.",
       "remember": "Longer session in this browser — not recommended on shared workstations."
-    }
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submitting": "Signing in…",
+    "errorInvalid": "Incorrect username or password.",
+    "errorRateLimited": "Too many sign-in attempts. Please wait and try again.",
+    "errorNetwork": "Could not reach the server. Check your network connection.",
+    "errorServer": "Temporary server error. Please try again shortly."
   },
   "settings": {
     "menu": "Settings",
@@ -289,6 +407,10 @@
   },
   "clusters": {
     "title": "Clusters",
+    "createSingleRoute": "Create single route",
+    "singleRoutePromptTitle": "Create a route for the new cluster?",
+    "singleRoutePromptBody": "Cluster \"{clusterId}\" was saved. Create a single catch-all route for all requests to this cluster now?",
+    "singleRoutePromptNo": "Not now",
     "environment": "Environment",
     "add": "New cluster",
     "policy": "Load balancing policy",
@@ -412,6 +534,7 @@
     "lastSeen": "Last seen",
     "register": "Register node",
     "refresh": "Refresh",
+    "empty": "No nodes registered yet.",
     "save": "Save",
     "cancel": "Cancel",
     "runtimeStatus": "Runtime health",
@@ -457,6 +580,15 @@
   },
   "routes": {
     "title": "YARP routes",
+    "singleRouteTitle": "Create single route for cluster \"{clusterId}\"",
+    "singleRouteHint": "Creates a catch-all route for every request: Path {path}, Order 10000 and no prefix removal. The backend keeps the original request path.",
+    "singleRouteHostHint": "Optional; empty = all hosts. Separate multiple hosts with commas.",
+    "singleRouteConflictWarning": "Another catch-all route exists ({routes}). The new route will be created with Order 10000 and existing routes keep their precedence.",
+    "singleRouteExistingSameCluster": "This cluster already has a single catch-all route ({routeId}). Open the Routes page to edit it.",
+    "singleRouteCreated": "Route \"{routeId}\" was created. Run Validate and Publish on the Routes page to apply it.",
+    "singleRouteNoPrefix": "No prefix removal (request path is preserved)",
+    "singleRouteCreate": "Create route",
+    "goToRoutes": "Go to routes",
     "none": "No routes defined yet",
     "emptyHint": "Routes connect domain traffic to clusters. Create clusters and destinations first, then add routes and run Validate/Publish.",
     "goClusters": "Clusters",
@@ -466,7 +598,7 @@
     "cluster": "Cluster",
     "matchPath": "Path pattern",
     "matchHosts": "Hosts",
-    "hostsHint": "Optional; comma-separated",
+    "hostsHint": "Optional; comma-separated host names (no https or path). Empty = any host",
     "order": "Order",
     "pathRemovePrefix": "Path remove prefix",
     "sandboxFallback": "No routes in the database — validate/publish only see your clusters. Add at least one route (e.g. app → backend) to forward traffic.",
@@ -478,10 +610,10 @@
     "fieldHints": {
       "routeId": "Unique ID in this environment — used in canary and logs.",
       "cluster": "Cluster whose destinations receive traffic for this route.",
-      "matchPath": "URL path pattern after the host, e.g. /api/*.",
-      "matchHosts": "Optional — limit to specific Host headers; comma-separated. Empty = any host.",
-      "order": "Lower numbers match first — put broader catch-alls at higher order.",
-      "pathRemovePrefix": "When set, the matched prefix is stripped before forwarding to the backend."
+      "matchPath": "YARP path pattern; for every subpath under a prefix use a double-star catch-all (two stars inside braces at the end of the prefix), e.g. /lms/... for subpaths or /api/status for an exact path. Must start with /.",
+      "matchHosts": "Optional — limit to specific Host headers; comma-separated, e.g. api.school.local, admin.school.local. Empty = any host.",
+      "order": "Number 0–10000; lower matches first. Give specific routes a small Order and a final catch-all a high Order (e.g. 1000).",
+      "pathRemovePrefix": "Optional — path prefix to strip before forwarding, e.g. /lms (no star or catch-all syntax). Empty = unchanged."
     }
   },
   "config": {
@@ -834,7 +966,8 @@
       "import": "Bulk & import",
       "jobs": "Job history",
       "policies": "Policies & maintenance",
-      "moderation": "Moderation"
+      "moderation": "Moderation",
+      "detail": "Link details"
     },
     "common": {
       "refresh": "Refresh",
@@ -863,7 +996,9 @@
       "purge": "Purge permanently",
       "copyFailed": "Could not copy to clipboard.",
       "forbidden": "You do not have permission to perform this action.",
-      "search": "Search"
+      "search": "Search",
+      "select": "Select",
+      "loading": "Loading…"
     },
     "status": {
       "all": "All",
@@ -890,7 +1025,12 @@
       "subtitle": "Search, filter and manage all short links.",
       "bulkEnable": "Bulk enable",
       "bulkDisable": "Bulk disable",
-      "onlyDeleted": "Show deleted links only"
+      "onlyDeleted": "Show deleted links only",
+      "resultCount": "Showing {from}–{to} of {total}",
+      "total": "{total} links",
+      "clearFilters": "Clear filters",
+      "selectedCount": "{count} selected",
+      "searchPlaceholder": "Search title, short URL or destination…"
     },
     "create": {
       "subtitle": "Create a new short link on a verified domain."
@@ -942,7 +1082,10 @@
       "allowedParamsHint": "Comma-separated parameter names; kept only in AllowList mode.",
       "fixedParams": "Fixed query parameters",
       "fixedParamsHint": "One key=value per line. Fixed values override incoming values.",
-      "utmOverride": "UTM parameters override existing values"
+      "utmOverride": "UTM parameters override existing values",
+      "destinationProtocol": "Only http or https URLs are allowed.",
+      "destinationNoAuth": "Destination URL must not include credentials.",
+      "destinationInvalid": "Destination must be a valid URL."
     },
     "domains": {
       "subtitle": "Manage short domains, ownership verification and TLS metadata.",
@@ -1917,5 +2060,48 @@
         "dismiss": "Dismiss"
       }
     }
+  },
+  "Releases": "Releases",
+  "Analytics": "Analytics & SLA",
+  "Intelligence": "Routing Intelligence",
+  "Maintenance": "Maintenance",
+  "footer": {
+    "tagline": "Routing and load-balancing management console"
+  },
+  "auth": {
+    "logout": "Sign out"
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content",
+    "breadcrumb": "Breadcrumb",
+    "navigationMenu": "Open navigation menu",
+    "homeLink": "Go to home"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "switch": "Change theme"
+  },
+  "language": {
+    "select": "Select language"
+  },
+  "commandPalette": {
+    "title": "Quick page search",
+    "open": "Search pages (Ctrl+K)",
+    "placeholder": "Type a page or section name…",
+    "noResults": "No matching page found.",
+    "navigate": "Navigate",
+    "select": "Select",
+    "close": "Close"
+  },
+  "datePicker": {
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "clear": "Clear",
+    "time": "Time",
+    "chooseDate": "Choose date",
+    "chooseDateTime": "Choose date and time"
   }
 }

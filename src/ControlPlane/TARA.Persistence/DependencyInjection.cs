@@ -2,7 +2,9 @@ using TARA.Common.Links;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TARA.Application.Abstractions;
+using TARA.Persistence.Caching;
 using TARA.Persistence.Health;
 using TARA.Persistence.Nodes;
 using TARA.Persistence.Snapshots;
@@ -32,6 +34,14 @@ public static class DependencyInjection
             services.AddDbContext<TaraDbContext>(options =>
                 options.UseSqlServer(connectionString));
         }
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IAppCache>(sp => new MemoryAppCache(
+            TimeProvider.System,
+            sp.GetService<ILogger<MemoryAppCache>>(),
+            configuration.GetValue("Tara:Cache:Enabled", true),
+            configuration.GetValue("Tara:Cache:MaxEntries", 10_000)));
+        services.AddSingleton<ICacheInvalidationPublisher, InProcessCacheInvalidationPublisher>();
 
         services.AddScoped<IClusterStore, ClusterStore>();
         services.AddScoped<TARA.Application.Abstractions.IRouteStore, RouteStore>();

@@ -5,14 +5,22 @@
 #>
 [CmdletBinding()]
 param(
+    [string] $PackageRoot,
     [string] $SiteName
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $PackageRoot) { $PackageRoot = $PSScriptRoot }
 
-$settingsPath = Join-Path $PSScriptRoot 'deployment\WindowsService\tara.install.settings.psd1'
+$settingsPath = Join-Path $PackageRoot 'deployment\WindowsService\tara.install.settings.psd1'
+if (-not (Test-Path -LiteralPath $settingsPath)) {
+    $settingsPath = Join-Path $PSScriptRoot 'deployment\WindowsService\tara.install.settings.psd1'
+}
 if (-not (Test-Path -LiteralPath $settingsPath)) {
     $settingsPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'WindowsService\tara.install.settings.psd1'
+}
+if (-not (Test-Path -LiteralPath $settingsPath)) {
+    throw "tara.install.settings.psd1 not found under '$PackageRoot' or '$PSScriptRoot'."
 }
 $settings = Import-PowerShellDataFile -Path $settingsPath
 if (-not $SiteName) { $SiteName = $settings.DefaultIisSiteName }

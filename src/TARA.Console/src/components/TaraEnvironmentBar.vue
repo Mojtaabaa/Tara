@@ -10,6 +10,13 @@ const envNameRules = [required, maxLength(TARA_LIMITS.environmentName)]
 const auth = useAuthStore()
 const envStore = useTaraEnvironmentStore()
 
+const HINT_KEY = 'tara-env-hint-dismissed-v1'
+const showHint = ref(localStorage.getItem(HINT_KEY) !== '1')
+function dismissHint() {
+  showHint.value = false
+  localStorage.setItem(HINT_KEY, '1')
+}
+
 const createOpen = ref(false)
 const newEnvName = ref('')
 const newEnvProd = ref(false)
@@ -222,11 +229,13 @@ async function confirmDelete() {
   </div>
 
   <VAlert
-    v-if="auth.isAdmin"
+    v-if="auth.isAdmin && showHint"
     type="info"
     variant="tonal"
     density="compact"
     class="mb-4"
+    closable
+    @click:close="dismissHint"
   >
     {{ t('environment.barHint') }}
   </VAlert>

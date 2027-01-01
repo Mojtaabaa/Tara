@@ -8,7 +8,9 @@ param(
     [string] $InstallRoot,
     [string] $RepoRoot,
     [switch] $SkipPublish,
-    [switch] $Force
+    [switch] $Force,
+    [switch] $SkipHealthCheck,
+    [int] $HealthCheckTimeoutSeconds = 60
 )
 
 $ErrorActionPreference = 'Stop'
@@ -93,7 +95,23 @@ try {
 
     Write-Host "Starting service '$serviceName'..."
     Start-TaraWindowsService -ServiceName $serviceName -InstallRoot $InstallRoot -ExePath $exePath -SandboxRoot $sandboxRoot
-    Write-Host "[OK] $serviceName installed. Configure SQL in $sandboxRoot\$($settings.ManagementFolderName)\appsettings.Production.json"
+
+    $healthBase = Get-TaraKestrelHealthBaseUrl -HostDirectory $apiDest -DefaultPort 5116
+    $liveUrl = "$healthBase/health/live"
+    if ($SkipHealthCheck) {
+        Write-Host "[INFO] Management API health check skipped (-SkipHealthCheck). Check $liveUrl manually."
+    }
+    else {
+        Write-Host "Waiting for health endpoint ($liveUrl)..."
+        $healthy = Wait-TaraHttpHealth -Url $liveUrl -TimeoutSeconds $HealthCheckTimeoutSeconds
+        if (-not $healthy) {
+            Write-Warning "[TARA-HEALTH-002] Management API started but $liveUrl did not return HTTP 200. Check SQL connection and logs, then restart the service."
+        }
+        else {
+            Write-Host '[OK] Management API is running.'
+        }
+    }
+    Write-Host "[OK] $serviceName installed. Configure SQL in $sandboxRoot\$($settings.ManagementFolderName)\appsettings.Production.json if not configured yet."
 }
 catch {
     $msg = $_.Exception.Message

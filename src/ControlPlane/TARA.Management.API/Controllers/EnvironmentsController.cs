@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TARA.Application.Abstractions;
 using TARA.Contracts;
 using TARA.Contracts.Security;
 using TARA.Persistence;
@@ -11,19 +12,33 @@ namespace TARA.Management.API.Controllers;
 [ApiController]
 [Authorize(Policy = TaraPolicies.Viewer)]
 [Route($"{ApiRoutes.ManagementApiBase}/environments")]
-public sealed class EnvironmentsController(TaraDbContext db) : ControllerBase
+public sealed class EnvironmentsController(TaraDbContext db, IAppCache? cache = null) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<EnvironmentSummary>>> ListAsync(CancellationToken cancellationToken)
     {
-        var items = await db.Environments
+        if (cache is not { Enabled: true })
+            return Ok(await LoadEnvironmentsAsync(cancellationToken));
+
+        var items = await cache.GetOrCreateAsync(
+            "environments:list",
+            _ => LoadEnvironmentsAsync(cancellationToken),
+            new CacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1),
+                Tags = [CacheTags.Environments],
+            },
+            cancellationToken);
+
+        return Ok(items ?? []);
+    }
+
+    private async Task<List<EnvironmentSummary>> LoadEnvironmentsAsync(CancellationToken cancellationToken) =>
+        await db.Environments
             .AsNoTracking()
             .OrderBy(e => e.Name)
             .Select(e => new EnvironmentSummary(e.Id, e.Name, e.IsProduction))
             .ToListAsync(cancellationToken);
-
-        return Ok(items);
-    }
 
     [HttpPost]
     [Authorize(Policy = TaraPolicies.Admin)]
@@ -52,6 +67,7 @@ public sealed class EnvironmentsController(TaraDbContext db) : ControllerBase
 
         db.Environments.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
+        InvalidateEnvironments();
         var summary = new EnvironmentSummary(entity.Id, entity.Name, entity.IsProduction);
         return StatusCode(StatusCodes.Status201Created, summary);
     }
@@ -89,6 +105,7 @@ public sealed class EnvironmentsController(TaraDbContext db) : ControllerBase
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        InvalidateEnvironments();
         return Ok(new EnvironmentSummary(entity.Id, entity.Name, entity.IsProduction));
     }
 
@@ -125,7 +142,22 @@ public sealed class EnvironmentsController(TaraDbContext db) : ControllerBase
 
         db.Environments.Remove(entity);
         await db.SaveChangesAsync(cancellationToken);
+        InvalidateEnvironments();
+        if (cache is { Enabled: true })
+        {
+            cache.RemoveByTag(CacheTags.Environment(environmentId));
+            cache.RemoveByTag(CacheTags.EnvironmentClusters(environmentId));
+            cache.RemoveByTag(CacheTags.EnvironmentRoutes(environmentId));
+            cache.RemoveByTag(CacheTags.EnvironmentHealth(environmentId));
+            cache.RemoveByTag(CacheTags.EnvironmentAnalytics(environmentId));
+        }
         return NoContent();
+    }
+
+    private void InvalidateEnvironments()
+    {
+        if (cache is { Enabled: true })
+            cache.RemoveByTag(CacheTags.Environments);
     }
 
     private async Task<EnvironmentDependencyCounts> CountDependenciesAsync(
